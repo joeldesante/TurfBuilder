@@ -1,0 +1,54 @@
+name: Build & Deploy Serverless Functions
+
+on:
+  push:
+    branches: [main, staging]
+
+jobs:
+  # Tests run on the pull request (see test.yml), before the merge.
+  deploy:
+    # One deploy per branch at a time, so migrations never run in parallel. A
+    # newer push waits for the running one; every run applies all pending
+    # migrations in order, so none is skipped if an in-between run is replaced.
+    concurrency:
+      group: deploy-functions-${{ github.ref_name }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set environment
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "DO_F_NAMESPACE=turfbuilder-production" >> $GITHUB_ENV
+          else
+            echo "DO_F_NAMESPACE=turfbuilder-staging" >> $GITHUB_ENV
+          fi
+
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Connect to the functions namespace
+        run: |
+          doctl serverless install
+          doctl serverless connect ${{ env.DO_F_NAMESPACE }}
+
+      - name: Deploy the functions
+        env:
+          DATABASE_URL: ${{ secrets.FUNCTIONS_DATABASE_URL }}
+          SPACES_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
+          SPACES_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+          SPACES_ENDPOINT: ${{ vars.SPACES_ENDPOINT }}
+          SPACES_REGION: ${{ vars.SPACES_REGION }}
+          SPACES_BUCKET: ${{ vars.SPACES_BUCKET }}
+          IMPORT_BATCH_SIZE: ${{ vars.IMPORT_BATCH_SIZE }}
+          IMPORT_PACE_RATIO: ${{ vars.IMPORT_PACE_RATIO }}
+        run: |
+          printenv | grep -E '^(DATABASE_URL|SPACES_|IMPORT_)' > functions/.env
+          doctl serverless deploy functions
