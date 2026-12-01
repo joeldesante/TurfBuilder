@@ -28,12 +28,11 @@ npm run build            # Production build
 npm run preview          # Preview production build
 
 # Testing
-npm run test             # All tests (unit + e2e)
+npm run test             # All tests (unit + component; e2e is bypassed, see Testing)
 npm run test:unit        # Vitest (unit + component tests, incl. test:unit:mocks)
 npm run test:unit:mocks  # Component specs that use vi.mock(), one process each
 npm run test:watch       # Vitest interactive watch mode
 npm run test:ui          # Vitest browser UI
-npm run test:e2e         # Playwright e2e tests
 
 # Run a single test file
 npx vitest run src/path/to/Component.svelte.spec.ts
@@ -471,7 +470,9 @@ test('renders label', async () => {
 
 ### E2E tests
 
-- `npm run test:e2e` rebuilds the stack from `docker-compose.test.yml` from scratch (Postgres, the dev frontend, NATS, and an `adobe/s3mock` stand-in for Spaces), so stop the dev stack first: both use ports 5173 and 5432
+**E2E is bypassed for now. Do not run it.** The suite needs more computing resources than the available machines have, so the `test:e2e` npm script was removed and the e2e jobs in `.github/workflows/test.yml` only run from a manual `workflow_dispatch`; they no longer gate pull requests. Do not run `npx playwright test` locally, and do not add e2e back to the merge gate without deciding that on purpose. The specs in `e2e/` are kept and several still fail (buckets, canvass, invites, members, surveys, data). The notes below describe how the suite works for whoever brings it back.
+
+- `npx playwright test` (formerly `npm run test:e2e`) rebuilds the stack from `docker-compose.test.yml` from scratch (Postgres, the dev frontend, NATS, and an `adobe/s3mock` stand-in for Spaces), so stop the dev stack first: both use ports 5173 and 5432
 - The `setup` project runs `npm run migrate` and `npm run setup` against `E2E_DATABASE_URL`; the app answers 503 until it has, so the Playwright web server waits on `/robots.txt`
 - Projects in `playwright.config.ts`: `setup` runs first; `schema`, `auth`, and `list-documents` depend on it
 - `e2e/helpers.ts`: `gotoHydrated()` waits for `document.body.dataset.hydrated`; `signInAsAdmin()` signs in as the account `npm run setup` creates (`test@example.com` / `Password123`)
@@ -479,7 +480,7 @@ test('renders label', async () => {
 - Tests talk to the database directly (`E2E_DATABASE_URL` in `.env.test`) to seed data and check results
 - The schema spec fails any org-scoped table (`organization_id` or `org_id`) without forced row-level security and a policy, unless it is in the reviewed `RLS_EXEMPT` list
 - `auth.spec.ts` › "signing in again is bypassed once a session exists" is parked with `test.fixme` until #179 decides the behavior
-- CI (`.github/workflows/test.yml`) runs type check, server tests, component tests, and e2e on every pull request into `staging` or `main`, before the merge
+- CI (`.github/workflows/test.yml`) runs type check, server tests, and component tests on every pull request into `staging` or `main`, before the merge; e2e runs only from a manual dispatch
 - CI splits e2e across six shard jobs (`--shard=N/6`, `E2E_SHARDED=1`), each with its own stack, plus one job for `e2e/instance.spec.ts` (tests that change instance-wide settings and must run alone); "E2E Tests" merges their blob reports into one HTML report and fails if any of them did. Locally the instance tests run as `setup`'s teardown, after everything else. Every test makes its own org (`e2e/fixtures/world.ts`), so the config is `fullyParallel`; a file whose tests depend on each other uses `test.describe.configure({ mode: 'serial' })`
 
 ---

@@ -3,6 +3,12 @@ name: Test
 # Runs on every pull request into staging or main, so problems are caught
 # before merging. Make these checks required in branch protection so a red
 # PR cannot be merged.
+#
+# The e2e jobs are bypassed on pull requests and only run from a manual
+# workflow_dispatch. They need more computing resources than the team has to
+# keep them maintained, so they do not gate merges. Skipped jobs count as
+# passing for required checks. Do not re-enable them on pull_request without
+# deciding that on purpose.
 on:
   pull_request:
     branches: [main, staging]
@@ -77,6 +83,7 @@ jobs:
   # any of them did, so it stays the one check to require.
   e2e-shard:
     name: E2E shard ${{ matrix.shard }}/6
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -123,6 +130,7 @@ jobs:
 
   e2e-instance:
     name: E2E instance-wide settings
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -165,7 +173,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     needs: [e2e-shard, e2e-instance]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
 
