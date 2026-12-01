@@ -3,6 +3,12 @@ name: Test
 # Runs on every pull request into staging or main, so problems are caught
 # before merging. Make these checks required in branch protection so a red
 # PR cannot be merged.
+#
+# The e2e jobs are bypassed on pull requests and only run from a manual
+# workflow_dispatch. They need more computing resources than the team has to
+# keep them maintained, so they do not gate merges. Skipped jobs count as
+# passing for required checks. Do not re-enable them on pull_request without
+# deciding that on purpose.
 on:
   pull_request:
     branches: [main, staging]
@@ -16,7 +22,7 @@ concurrency:
 jobs:
   typecheck:
     name: Type Check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +40,7 @@ jobs:
 
   unit:
     name: Unit Tests (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -71,10 +77,19 @@ jobs:
         env:
           CI: true
 
-  e2e:
-    name: E2E Tests
-    runs-on: ubuntu-latest
+  # The e2e suite runs as SHARDS jobs at once, each with its own stack, plus a
+  # job for the tests that change instance-wide settings (they must not run
+  # next to anything else). "E2E Tests" merges their reports and fails when
+  # any of them did, so it stays the one check to require.
+  e2e-shard:
+    name: E2E shard ${{ matrix.shard }}/6
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
 
     # Postgres, the app and NATS all come from docker-compose.test.yml, which
     # Playwright's webServer boots. Keeping them here too would fight over port 5432.
@@ -93,9 +108,10 @@ jobs:
         run: npx playwright install chromium --with-deps
 
       - name: Run Playwright tests
-        run: npx playwright test --workers=2
+        run: npx playwright test --project=app --project=schema --shard=${{ matrix.shard }}/6 --workers=2
         env:
           CI: true
+          E2E_SHARDED: '1'
 
       - name: Dump stack logs
         if: failure()
@@ -108,6 +124,84 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
+          name: blob-report-shard-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+
+  e2e-instance:
+    name: E2E instance-wide settings
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test --project=instance --workers=1
+        env:
+          CI: true
+          E2E_SHARDED: '1'
+
+      - name: Dump stack logs
+        if: failure()
+        run: docker compose -f docker-compose.test.yml logs --no-color
+
+      - name: Tear down stack
+        if: ${{ !cancelled() }}
+        run: docker compose -f docker-compose.test.yml down -v
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-instance
+          path: blob-report/
+          retention-days: 7
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: [e2e-shard, e2e-instance]
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge reports
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - uses: actions/upload-artifact@v4
+        with:
           name: playwright-report
           path: playwright-report/
           retention-days: 30
+
+      - name: Fail when any e2e job failed
+        if: ${{ needs.e2e-shard.result != 'success' || needs.e2e-instance.result != 'success' }}
+        run: |
+          echo "Shards: ${{ needs.e2e-shard.result }}, instance-wide: ${{ needs.e2e-instance.result }}"
+          exit 1

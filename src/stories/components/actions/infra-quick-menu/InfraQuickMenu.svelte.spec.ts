@@ -4,6 +4,8 @@ import { describe, expect, test } from 'vitest';
 import InfraQuickMenu from './InfraQuickMenu.svelte';
 import { buildInfraNav } from '$lib/shared/utils/infra-nav';
 import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
+// The real stylesheet, so positioning and sizing classes apply as they do in the app.
+import '/src/app.css';
 
 const everything = buildInfraNav([...INFRA_PERMISSIONS], [{ label: 'Analytics', url: 'https://analytics.example.com' }]);
 
@@ -29,6 +31,30 @@ describe('InfraQuickMenu', () => {
 
 		const wrapper = page.getByRole('button', { name: 'Infrastructure menu' }).element().closest('.fixed')!;
 		expect(wrapper.className).not.toContain('max-md:right-');
+	});
+
+	test('can be dragged and remembers where it was left', async () => {
+		localStorage.removeItem('infra-quick-menu-position');
+		render(InfraQuickMenu, { props: { groups: everything } });
+
+		const button = page.getByRole('button', { name: 'Infrastructure menu' }).element();
+		const wrapper = button.closest('.fixed') as HTMLElement;
+		const rect = button.getBoundingClientRect();
+		const fire = (type: string, x: number, y: number, target: Element | Window = wrapper) =>
+			target.dispatchEvent(
+				new PointerEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, pointerId: 1 })
+			);
+
+		fire('pointerdown', rect.left + 5, rect.top + 5, button);
+		fire('pointermove', rect.left - 95, rect.top - 95);
+		fire('pointerup', rect.left - 95, rect.top - 95);
+
+		const saved = JSON.parse(localStorage.getItem('infra-quick-menu-position')!);
+		expect(saved.x).toBeCloseTo(rect.left - 100, 0);
+		expect(saved.y).toBeCloseTo(rect.top - 100, 0);
+		// Svelte writes the new position to the element on its next update, not synchronously.
+		await expect.poll(() => wrapper.style.left).toBe(`${saved.x}px`);
+		localStorage.removeItem('infra-quick-menu-position');
 	});
 
 	test('lists only the pages the admin can open', async () => {
