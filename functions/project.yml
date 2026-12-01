@@ -7,7 +7,7 @@ packages:
   - name: imports
     functions:
       - name: import-contacts
-        runtime: nodejs:20
+        runtime: nodejs:22
         limits:
           timeout: 600000
           memory: 512

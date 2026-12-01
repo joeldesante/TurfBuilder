@@ -7,7 +7,7 @@ DigitalOcean Functions that run outside the app. Each function sits in
 
 Reads an uploaded contacts CSV from Spaces (the `universe.contact_import_file`
 row names the file) and writes its rows into the database. Called with
-`{ "orgId": "...", "jobId": "..." }`, where the job is a `universe.contact_import_job` row the app creates first. Node.js 20, plain JavaScript, because
+`{ "orgId": "...", "jobId": "..." }`, where the job is a `universe.contact_import_job` row the app creates first. Node.js 22, plain JavaScript, because
 DigitalOcean installs the dependencies and runs the file as it is, with no build step.
 
 Progress: every batch is its own transaction and updates `rows_processed` on the job row, so the browser can poll the row (`rows_processed / rows_total`). After each batch the function rests for the time the batch took times `IMPORT_PACE_RATIO`, so the database is not driven flat out. A failed or timed-out job can be called again and skips the rows already written.
