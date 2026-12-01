@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import LayerCatalogue from './LayerCatalogue.svelte';
 import { CITIES } from '$lib/shared/registries/cities';
+import { resetOpenDataPhillyCache } from '$lib/client/opendataphilly';
 
 /** Answers each provider's search from a stub, so no test reaches the network. */
 function stubSearch(opts: { hub?: unknown[]; hubFails?: boolean; datagov?: unknown[]; philly?: unknown[] } = {}) {
@@ -43,7 +44,11 @@ const hubItem = (id: string, name: string, over: Record<string, unknown> = {}) =
 
 const area = () => [-75.3, 39.85, -74.95, 40.15] as [number, number, number, number];
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+	vi.unstubAllGlobals();
+	// OpenDataPhilly's catalogue is cached for the page, so one test's stub would otherwise answer the next.
+	resetOpenDataPhillyCache();
+});
 
 describe('LayerCatalogue', () => {
 	it('lists the built-in Census boundaries before anything is typed', async () => {
@@ -201,7 +206,7 @@ describe('LayerCatalogue', () => {
 		await userEvent.fill(page.getByRole('searchbox', { name: 'Search layers' }), 'wards');
 		await expect.element(page.getByRole('listitem', { name: /Wards B/ })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Publisher' }).click();
+		await page.getByRole('button', { name: 'Publisher', exact: true }).click();
 		await page.getByRole('option', { name: /City of Chicago/ }).click();
 
 		await expect.element(page.getByRole('listitem', { name: /Wards A/ })).not.toBeInTheDocument();
@@ -245,7 +250,7 @@ describe('LayerCatalogue', () => {
 		const onPick = vi.fn();
 		render(LayerCatalogue, { props: { onPick, getViewBounds: area } });
 
-		await page.getByRole('listitem', { name: /Counties/ }).click();
+		await page.getByRole('listitem', { name: /Counties/ }).getByRole('button').click();
 
 		expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 'census-counties' }));
 	});
@@ -254,6 +259,8 @@ describe('LayerCatalogue', () => {
 		stubSearch();
 		render(LayerCatalogue, { props: { onPick: vi.fn(), loadingId: 'census-states', getViewBounds: area } });
 
-		await expect.element(page.getByRole('listitem', { name: /Counties/ })).toBeDisabled();
+		await expect
+			.element(page.getByRole('listitem', { name: /Counties/ }).getByRole('button'))
+			.toBeDisabled();
 	});
 });

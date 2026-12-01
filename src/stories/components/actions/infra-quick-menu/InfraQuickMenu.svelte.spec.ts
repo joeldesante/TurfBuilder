@@ -4,6 +4,8 @@ import { describe, expect, test } from 'vitest';
 import InfraQuickMenu from './InfraQuickMenu.svelte';
 import { buildInfraNav } from '$lib/shared/utils/infra-nav';
 import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
+// The real stylesheet, so positioning and sizing classes apply as they do in the app.
+import '/src/app.css';
 
 const everything = buildInfraNav([...INFRA_PERMISSIONS], [{ label: 'Analytics', url: 'https://analytics.example.com' }]);
 
@@ -50,7 +52,8 @@ describe('InfraQuickMenu', () => {
 		const saved = JSON.parse(localStorage.getItem('infra-quick-menu-position')!);
 		expect(saved.x).toBeCloseTo(rect.left - 100, 0);
 		expect(saved.y).toBeCloseTo(rect.top - 100, 0);
-		expect(wrapper.style.left).toBe(`${saved.x}px`);
+		// Svelte writes the new position to the element on its next update, not synchronously.
+		await expect.poll(() => wrapper.style.left).toBe(`${saved.x}px`);
 		localStorage.removeItem('infra-quick-menu-position');
 	});
 

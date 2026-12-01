@@ -1,6 +1,8 @@
 import { describe, test, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from '@vitest/browser/context';
+// The real stylesheet, so positioning and sizing classes apply as they do in the app.
+import '/src/app.css';
 import StaffDashboardPage from './StaffDashboardPage.svelte';
 
 describe('StaffDashboardPage', () => {

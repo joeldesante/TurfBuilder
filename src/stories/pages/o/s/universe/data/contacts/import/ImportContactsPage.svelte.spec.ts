@@ -377,7 +377,7 @@ describe('ImportContactsPage', () => {
 				new File(['Name,Phone #\nCorner Cafe,555-0100\n'], 'bare.csv', { type: 'text/csv' });
 
 			async function openWith(file: File, onBeginImport = vi.fn()) {
-				const onUpload = vi.fn().mockResolvedValue(undefined);
+				const onUpload = vi.fn().mockResolvedValue({ importId: 'imp1' });
 				render(ImportContactsPage, {
 					props: { orgSlug: 'acme', schemas: [schemas[0]], onUpload, onBeginImport }
 				});
@@ -435,6 +435,7 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						importId: 'imp1',
 						schemaId: 's1',
 						mapping: {
 							f1: 0,
@@ -497,6 +498,7 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						importId: 'imp1',
 						schemaId: 's1',
 						mapping: expect.objectContaining({
 							'contact.address_line_1': 1,
@@ -537,6 +539,7 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						importId: 'imp1',
 						schemaId: 's1',
 						mapping: {
 							f1: 0,

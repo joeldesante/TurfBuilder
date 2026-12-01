@@ -91,14 +91,14 @@ describe('contacts import page load', () => {
 		it('restores the file, tab, schema and mapping from the address', async () => {
 			const result = (await run(
 				locals,
-				`?file=${FILE}&tab=spreadsheet&schema=${SCHEMA}&m=${FIELD},`
+				`?file=${FILE}&tab=spreadsheet&schema=${SCHEMA}&m=${FIELD}:2,contact.latitude:0`
 			)) as { restore: unknown };
 
 			expect(result.restore).toEqual({
 				fileId: FILE,
 				tab: 'spreadsheet',
 				schemaId: SCHEMA,
-				mapping: [FIELD, '']
+				mapping: { [FIELD]: 2, 'contact.latitude': 0 }
 			});
 		});
 

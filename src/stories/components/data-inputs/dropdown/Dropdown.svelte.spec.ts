@@ -1,6 +1,8 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import Dropdown from './Dropdown.svelte';
+// The real stylesheet, so positioning and sizing classes apply as they do in the app.
+import '/src/app.css';
 
 const items = [
 	{ value: 'and', label: 'All of the following' },
@@ -138,8 +140,11 @@ test('a long list scrolls inside the screen instead of running off it', async ()
 
 	const list = getByRole('listbox').element() as HTMLElement;
 	expect(list.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
-	expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
-	expect(getComputedStyle(list).overflowY).not.toBe('visible');
+	// The list's viewport scrolls inside the capped box, keeping the search box in place above it.
+	const scrollers = [list, ...list.querySelectorAll<HTMLElement>('*')].filter(
+		(el) => el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible'
+	);
+	expect(scrollers.length).toBeGreaterThan(0);
 });
 
 test('a long list has a search box that filters the options', async () => {

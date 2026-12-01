@@ -175,10 +175,13 @@
 
 	<div class="relative h-[min(28rem,50dvh)] overflow-y-auto rounded-md border border-outline-subtle" role="list" aria-label="Catalogue layers">
 		{#each visible as entry (entry.id)}
-			<div class="flex items-start border-b border-outline-subtle last:border-b-0 hover:bg-surface-container-high">
+			<div
+				role="listitem"
+				aria-label={entry.name}
+				class="flex items-start border-b border-outline-subtle last:border-b-0 hover:bg-surface-container-high"
+			>
 				<button
 					type="button"
-					role="listitem"
 					class="flex min-w-0 flex-1 items-start gap-3 px-3 py-2 text-left outline-none focus-visible:bg-surface-container-high disabled:opacity-50"
 					disabled={loadingId !== null}
 					onclick={() => onPick(entry)}

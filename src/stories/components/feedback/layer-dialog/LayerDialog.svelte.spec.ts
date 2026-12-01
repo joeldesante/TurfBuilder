@@ -209,12 +209,12 @@ describe('LayerDialog catalogue', () => {
 		stubNetwork(wardData);
 		const { onSave } = open({ getViewBounds: () => [-75.3, 39.85, -74.95, 40.15] });
 
-		await page.getByRole('listitem', { name: /Congressional districts/ }).click();
+		await page.getByRole('listitem', { name: /Congressional districts/ }).getByRole('button').click();
 
 		await expect.element(page.getByLabelText('Layer name')).toHaveValue('Congressional districts');
 		const source = page.getByRole('link', { name: /US Census Bureau/ });
 		await expect.element(source).toHaveAttribute('target', '_blank');
-		await expect.element(source).toHaveAttribute('href', /tigerweb\.geo\.census\.gov/);
+		await expect.element(source).toHaveAttribute('href', expect.stringMatching(/tigerweb\.geo\.census\.gov/));
 		await expect.element(page.getByLabelText('Label field')).toHaveTextContent('BASENAME');
 		await page.getByRole('button', { name: 'Add layer' }).click();
 
@@ -228,7 +228,7 @@ describe('LayerDialog catalogue', () => {
 		open({ getViewBounds: () => [-75.3, 39.85, -74.95, 40.15] });
 
 		await userEvent.fill(page.getByRole('searchbox', { name: 'Search layers' }), 'housing');
-		await page.getByRole('listitem', { name: /Public housing developments/ }).click();
+		await page.getByRole('listitem', { name: /Public housing developments/ }).getByRole('button').click();
 
 		await expect.element(page.getByText('Points (2)')).toBeVisible();
 	});
@@ -237,10 +237,10 @@ describe('LayerDialog catalogue', () => {
 		stubNetwork({}, false);
 		const { onSave } = open({ getViewBounds: () => [-75.3, 39.85, -74.95, 40.15] });
 
-		await page.getByRole('listitem', { name: /Congressional districts/ }).click();
+		await page.getByRole('listitem', { name: /Congressional districts/ }).getByRole('button').click();
 
 		await expect.element(page.getByRole('alert')).toHaveTextContent('did not return the layer');
-		await expect.element(page.getByText('Step 1 of 2')).toBeVisible();
+		await expect.element(page.getByRole('searchbox', { name: 'Search layers' })).toBeVisible();
 		expect(onSave).not.toHaveBeenCalled();
 	});
 });
