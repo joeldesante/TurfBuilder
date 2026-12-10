@@ -161,10 +161,12 @@ export function buildJob(
 	const { prefix, idArg } = JOBS[name];
 	const id = String(args[idArg] ?? '').toLowerCase();
 	// A Job name is a DNS label: lowercase letters, digits and dashes, at most 63 characters.
-	if (!/^[a-z0-9][a-z0-9-]{0,50}$/.test(id)) {
+	if (!/^[a-z0-9][a-z0-9-]{0,35}$/.test(id)) {
 		throw new FunctionInvokeError('The function arguments cannot name a job');
 	}
-	const jobName = `${prefix}-${id}`;
+	// Unique per call, so a retry within the Job's retention is a new run, not a 409. The
+	// function itself refuses to run one import twice at once.
+	const jobName = `${prefix}-${id}-${Date.now().toString(36)}`;
 	const secretEnv = (key: string) => ({
 		name: key,
 		valueFrom: { secretKeyRef: { name: config.secretName, key } }
@@ -210,7 +212,12 @@ export function buildJob(
 								requests: { memory: '128Mi', cpu: '50m' },
 								limits: { memory: '512Mi' }
 							},
-							securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true },
+							// A numeric user: Kubernetes cannot verify a named one (`node`) is not root. 1000 is `node`.
+							securityContext: {
+								allowPrivilegeEscalation: false,
+								runAsNonRoot: true,
+								runAsUser: 1000
+							},
 							volumeMounts: [{ name: 'db-ca', mountPath: '/etc/ssl/db-ca', readOnly: true }]
 						}
 					],
@@ -259,7 +266,7 @@ export function createKubernetesProvider(config: KubernetesConfig): FunctionProv
 				throw new FunctionInvokeError('The cluster could not be reached');
 			}
 
-			// 409: the Job already exists, so this call was made twice. One run is what we want.
+			// 409 is a name clash in the same millisecond: a double call, and one run is what we want.
 			if (res.status !== 201 && res.status !== 409) {
 				throw new FunctionInvokeError('The cluster refused the job', res.status);
 			}

@@ -61,7 +61,7 @@ WORKDIR /app
 COPY functions/packages/imports/import-contacts/package*.json ./
 RUN npm ci --omit=dev
 COPY functions/packages/imports/import-contacts/ ./
-USER node
+USER 1000
 CMD ["node", "run-job.js"]
 
 # --- Production stage ---

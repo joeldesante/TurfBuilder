@@ -171,7 +171,8 @@ describe('buildJob', () => {
 			SPACES_BUCKET: 'bucket'
 		});
 
-		expect(job.metadata.name).toBe(`import-${JOB_ID}`);
+		expect(job.metadata.name).toMatch(new RegExp(`^import-${JOB_ID}-[a-z0-9]+$`));
+		expect(job.metadata.name.length).toBeLessThanOrEqual(63);
 		expect(job.metadata.labels).toMatchObject({ app: 'turfbuilder-import', env: 'staging' });
 		const container = job.spec.template.spec.containers[0];
 		expect(container.image).toBe(k8s.image);
@@ -194,6 +195,15 @@ describe('buildJob', () => {
 				valueFrom: { secretKeyRef: { name: k8s.secretName, key } }
 			});
 		}
+	});
+
+	it('runs as a numeric non-root user, which Kubernetes can verify', () => {
+		const job = buildJob('import-contacts', { orgId: 'o', jobId: JOB_ID }, k8s);
+
+		expect(job.spec.template.spec.containers[0].securityContext).toMatchObject({
+			runAsNonRoot: true,
+			runAsUser: 1000
+		});
 	});
 
 	it('does not let Kubernetes retry, since the function resumes its own job', () => {
@@ -237,7 +247,7 @@ describe('createKubernetesProvider', () => {
 			{ wait: false }
 		);
 
-		expect(result).toEqual({ activationId: `import-${JOB_ID}` });
+		expect(result.activationId).toMatch(new RegExp(`^import-${JOB_ID}-`));
 		const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
 		expect(url).toBe('https://10.0.0.1:443/apis/batch/v1/namespaces/turfbuilder/jobs');
 		expect(init.method).toBe('POST');
@@ -252,7 +262,7 @@ describe('createKubernetesProvider', () => {
 
 		await expect(
 			p.invoke('import-contacts', { orgId: 'o', jobId: JOB_ID }, { wait: false })
-		).resolves.toEqual({ activationId: `import-${JOB_ID}` });
+		).resolves.toHaveProperty('activationId');
 	});
 
 	it('throws with the status when the cluster refuses, for example without permission', async () => {
