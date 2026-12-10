@@ -5,6 +5,7 @@
 	import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVertical';
 	import PlusIcon from 'phosphor-svelte/lib/Plus';
 	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import CopyIcon from 'phosphor-svelte/lib/Copy';
 	import ShieldIcon from 'phosphor-svelte/lib/Shield';
 
 	interface Role {
@@ -23,16 +24,19 @@
 		roleDetailHref: (id: string) => string;
 		onCreate: (name: string) => Promise<void>;
 		onDelete: (id: string) => Promise<void>;
+		/** Called with the id of the role to copy. The copy keeps the same permissions. */
+		onDuplicate?: (id: string) => Promise<void>;
 		/** Called when New Role is pressed. Until the create flow exists nothing is wired to it. */
 		onNewRole?: () => void;
 	}
 
-	const { roles, roleDetailHref, onCreate, onDelete, onNewRole }: Props = $props();
+	const { roles, roleDetailHref, onCreate, onDelete, onDuplicate, onNewRole }: Props = $props();
 
 	let newRoleName = $state('');
 	let creating = $state(false);
 	let createError = $state<string | null>(null);
 	let deletingId = $state<string | null>(null);
+	let duplicatingId = $state<string | null>(null);
 
 	async function handleCreate() {
 		if (!newRoleName.trim()) return;
@@ -54,6 +58,15 @@
 			await onDelete(id);
 		} finally {
 			deletingId = null;
+		}
+	}
+
+	async function handleDuplicate(id: string) {
+		duplicatingId = id;
+		try {
+			await onDuplicate?.(id);
+		} finally {
+			duplicatingId = null;
 		}
 	}
 
@@ -87,7 +100,7 @@
 
 {#snippet roleRow(role: Role, dragging: boolean)}
 	<div
-		class="relative grid grid-cols-[1.5rem_1fr_10rem_5rem_2.5rem] items-center gap-3 rounded-md border bg-surface px-3 py-2 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary {dragging
+		class="relative grid grid-cols-[1.5rem_1fr_10rem_5rem_5.5rem] items-center gap-3 rounded-md border bg-surface px-3 py-2 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary {dragging
 			? 'border-outline shadow-md'
 			: 'border-outline-subtle hover:bg-surface-container-high'}"
 	>
@@ -122,6 +135,18 @@
 		</span>
 		<span class="text-on-surface-subtle">{role.is_default ? 'Yes' : '—'}</span>
 		<span class="relative z-10 flex justify-end">
+			{#if onDuplicate && !isTop(role)}
+				<Button
+					variant="ghost"
+					size="sm"
+					iconOnly
+					aria-label="Duplicate role"
+					loading={duplicatingId === role.id}
+					onclick={() => handleDuplicate(role.id)}
+				>
+					<CopyIcon />
+				</Button>
+			{/if}
 			{#if !isTop(role) && !role.is_default}
 				<Button
 					variant="ghost"
@@ -152,7 +177,7 @@
 		<p class="text-on-surface-subtle">No roles yet.</p>
 	{:else}
 		<div
-			class="grid grid-cols-[1.5rem_1fr_10rem_5rem_2.5rem] items-center gap-3 px-3 text-sm text-on-surface-subtle"
+			class="grid grid-cols-[1.5rem_1fr_10rem_5rem_5.5rem] items-center gap-3 px-3 text-sm text-on-surface-subtle"
 			aria-hidden="true"
 		>
 			<span></span>

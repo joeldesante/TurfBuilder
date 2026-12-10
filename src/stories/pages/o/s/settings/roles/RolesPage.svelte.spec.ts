@@ -140,6 +140,32 @@ describe('RolesPage', () => {
 		});
 	});
 
+	describe('duplicate button', () => {
+		it('renders no duplicate button when onDuplicate is not given', async () => {
+			render(RolesPage, baseProps);
+			await expect
+				.element(page.getByRole('button', { name: 'Duplicate role' }))
+				.not.toBeInTheDocument();
+		});
+
+		it('renders a duplicate button for each role except the owner', async () => {
+			render(RolesPage, { ...baseProps, onDuplicate: vi.fn() });
+			const buttons = page.getByRole('button', { name: 'Duplicate role' });
+			expect((await buttons.all()).length).toBe(2);
+		});
+
+		it('calls onDuplicate with the role id when clicked', async () => {
+			const onDuplicate = vi.fn().mockResolvedValue(undefined);
+			render(RolesPage, { ...baseProps, onDuplicate });
+			await page
+				.getByRole('listitem')
+				.filter({ hasText: 'Volunteer' })
+				.getByRole('button', { name: 'Duplicate role' })
+				.click();
+			expect(onDuplicate).toHaveBeenCalledWith('r3');
+		});
+	});
+
 	// The create-role form was removed from RolesPage in 98badd4 while the page
 	// still takes onCreate. Skipped until #196 decides whether it comes back.
 	describe.skip('create role form', () => {
