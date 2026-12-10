@@ -15,6 +15,8 @@ spec:
         app: turfbuilder
         env: staging
     spec:
+      # Lets the app create import Jobs (the Role below).
+      serviceAccountName: turfbuilder-app-staging
       containers:
         - name: turfbuilder
           image: ghcr.io/joeldesante/turfbuilder:staging
@@ -41,6 +43,17 @@ spec:
               value: "0.0.0.0"
             - name: PORT
               value: "3000"
+            # Contact imports run as Kubernetes Jobs in this cluster, where the
+            # database trusts them. These override FUNCTIONS_* from the secret.
+            - name: FUNCTIONS_PROVIDER
+              value: kubernetes
+            - name: IMPORT_JOB_IMAGE
+              value: ghcr.io/joeldesante/turfbuilder-import:staging
+            - name: IMPORT_JOB_SECRET
+              value: turfbuilder-secrets-staging
+            # So fetch trusts the cluster API's certificate.
+            - name: NODE_EXTRA_CA_CERTS
+              value: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
           envFrom:
             - secretRef:
                 name: turfbuilder-secrets-staging
@@ -80,3 +93,35 @@ spec:
   ports:
     - port: 80
       targetPort: 3000
+---
+# The app's identity in the cluster. It may create import Jobs and read them back,
+# nothing else: no pods, no secrets, no deleting.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: turfbuilder-app-staging
+  namespace: turfbuilder
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: turfbuilder-import-jobs-staging
+  namespace: turfbuilder
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: turfbuilder-import-jobs-staging
+  namespace: turfbuilder
+subjects:
+  - kind: ServiceAccount
+    name: turfbuilder-app-staging
+    namespace: turfbuilder
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: turfbuilder-import-jobs-staging

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { env } from '$env/dynamic/private';
 import { logger } from '$lib/server/logger';
 
@@ -118,23 +120,221 @@ export function createDigitalOceanProvider(config: DigitalOceanConfig): Function
 	};
 }
 
+/** Where Kubernetes mounts the pod's service account, in every pod. */
+const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
+
+/** How each function runs as a Kubernetes Job: the job name's prefix, and the argument that makes it unique. */
+const JOBS: Record<FunctionName, { prefix: string; idArg: string }> = {
+	'import-contacts': { prefix: 'import', idArg: 'jobId' }
+};
+
+export interface KubernetesConfig {
+	/** Base URL of the Kubernetes API, e.g. https://10.245.0.1:443. */
+	apiUrl: string;
+	/** The namespace the Jobs are created in. */
+	namespace: string;
+	/** Container image the Jobs run. It holds the function's code and a `run-job.js` entrypoint. */
+	image: string;
+	/** The Secret holding DATABASE_URL, SPACES_ACCESS_KEY_ID and SPACES_SECRET_ACCESS_KEY. */
+	secretName: string;
+	/** The deployment environment, put on the Job as a label. */
+	environment?: string;
+	/** The service account token. Read on every call, because Kubernetes rotates it. */
+	token: () => Promise<string>;
+	/** Extra environment for the Job (settings the app keeps in its database). */
+	extraEnv?: () => Promise<Record<string, string>>;
+	fetch?: typeof fetch;
+}
+
+/** ORG_ID for orgId, JOB_ID for jobId: the argument names as environment variables. */
+function envName(key: string): string {
+	return key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+}
+
+/** The Job that runs one call of a function. Arguments become environment variables. */
+export function buildJob(
+	name: FunctionName,
+	args: Record<string, unknown>,
+	config: Pick<KubernetesConfig, 'namespace' | 'image' | 'secretName' | 'environment'>,
+	extraEnv: Record<string, string> = {}
+) {
+	const { prefix, idArg } = JOBS[name];
+	const id = String(args[idArg] ?? '').toLowerCase();
+	// A Job name is a DNS label: lowercase letters, digits and dashes, at most 63 characters.
+	if (!/^[a-z0-9][a-z0-9-]{0,50}$/.test(id)) {
+		throw new FunctionInvokeError('The function arguments cannot name a job');
+	}
+	const jobName = `${prefix}-${id}`;
+	const secretEnv = (key: string) => ({
+		name: key,
+		valueFrom: { secretKeyRef: { name: config.secretName, key } }
+	});
+
+	return {
+		apiVersion: 'batch/v1',
+		kind: 'Job',
+		metadata: {
+			name: jobName,
+			namespace: config.namespace,
+			labels: {
+				app: 'turfbuilder-import',
+				function: name,
+				...(config.environment ? { env: config.environment } : {})
+			}
+		},
+		spec: {
+			// The function resumes a failed or stalled job itself, so Kubernetes does not retry.
+			backoffLimit: 0,
+			activeDeadlineSeconds: 900,
+			ttlSecondsAfterFinished: 3600,
+			template: {
+				metadata: { labels: { app: 'turfbuilder-import', function: name } },
+				spec: {
+					restartPolicy: 'Never',
+					containers: [
+						{
+							name: 'import',
+							image: config.image,
+							imagePullPolicy: 'Always',
+							env: [
+								...Object.entries(args).map(([key, value]) => ({
+									name: envName(key),
+									value: String(value)
+								})),
+								...Object.entries(extraEnv).map(([key, value]) => ({ name: key, value })),
+								secretEnv('DATABASE_URL'),
+								secretEnv('SPACES_ACCESS_KEY_ID'),
+								secretEnv('SPACES_SECRET_ACCESS_KEY')
+							],
+							resources: {
+								requests: { memory: '128Mi', cpu: '50m' },
+								limits: { memory: '512Mi' }
+							},
+							securityContext: { allowPrivilegeEscalation: false, runAsNonRoot: true },
+							volumeMounts: [{ name: 'db-ca', mountPath: '/etc/ssl/db-ca', readOnly: true }]
+						}
+					],
+					volumes: [{ name: 'db-ca', secret: { secretName: 'turfbuilder-db-ca' } }]
+				}
+			}
+		}
+	};
+}
+
+/**
+ * Runs functions as Kubernetes Jobs in the cluster the app runs in. The pod reaches the
+ * database over the cluster's own trusted connection, which a hosted function cannot.
+ * Creating the Job is the whole call: the run reports its progress in the database.
+ */
+export function createKubernetesProvider(config: KubernetesConfig): FunctionProvider {
+	const base = config.apiUrl.replace(/\/+$/, '');
+
+	return {
+		async invoke(name, args, { wait }): Promise<FunctionInvocation> {
+			if (wait) throw new FunctionInvokeError('Kubernetes jobs cannot be waited for');
+
+			const job = buildJob(
+				name,
+				(args ?? {}) as Record<string, unknown>,
+				config,
+				await config.extraEnv?.()
+			);
+			const jobName = job.metadata.name;
+
+			let res: Response;
+			try {
+				res = await (config.fetch ?? fetch)(
+					`${base}/apis/batch/v1/namespaces/${encodeURIComponent(config.namespace)}/jobs`,
+					{
+						method: 'POST',
+						headers: {
+							authorization: `Bearer ${await config.token()}`,
+							'content-type': 'application/json'
+						},
+						body: JSON.stringify(job),
+						signal: AbortSignal.timeout(START_TIMEOUT_MS)
+					}
+				);
+			} catch {
+				throw new FunctionInvokeError('The cluster could not be reached');
+			}
+
+			// 409: the Job already exists, so this call was made twice. One run is what we want.
+			if (res.status !== 201 && res.status !== 409) {
+				throw new FunctionInvokeError('The cluster refused the job', res.status);
+			}
+			return { activationId: jobName };
+		}
+	};
+}
+
 /**
  * Serverless functions, behind one interface so the platform is a setting and not
  * a dependency. Services call `invokeFunction`; nothing else knows which platform
  * runs the code. Credentials come from the environment, never the database.
  *
- *   FUNCTIONS_PROVIDER   `digitalocean` (default). Also covers the local dev server.
+ *   FUNCTIONS_PROVIDER   `digitalocean` (default, also the local dev server), or `kubernetes`.
  *   FUNCTIONS_API_URL    Base URL of the invoke API, e.g. http://localhost:3233
  *   FUNCTIONS_NAMESPACE  DigitalOcean namespace id. Defaults to `_`.
- *   FUNCTIONS_API_KEY    The namespace key, or FUNCTIONS_LOCAL_KEY in dev.
+ *   FUNCTIONS_API_KEY    The namespace access key (`id:secret`), or FUNCTIONS_LOCAL_KEY in dev.
+ *
+ * The `kubernetes` provider needs no URL or key (the pod's service account is used) but:
+ *   IMPORT_JOB_IMAGE      The image the Jobs run (the `import-worker` Dockerfile stage).
+ *   IMPORT_JOB_SECRET     The Secret holding DATABASE_URL and the SPACES_ACCESS_KEY_* pair.
+ *   IMPORT_JOB_NAMESPACE  Where Jobs are created. Defaults to the pod's own namespace.
+ *   NODE_EXTRA_CA_CERTS   Set to the service account's ca.crt, so fetch trusts the cluster API.
  *
  * Callers pass ids only. Arguments are never logged.
  */
 
 let cached: { key: string; provider: FunctionProvider } | undefined;
 
+function kubernetesProvider(): FunctionProvider {
+	const image = env.IMPORT_JOB_IMAGE;
+	const secretName = env.IMPORT_JOB_SECRET;
+	const host = env.KUBERNETES_SERVICE_HOST;
+	if (!image || !secretName || !host) throw new FunctionsNotConfiguredError();
+
+	let namespace = env.IMPORT_JOB_NAMESPACE;
+	if (!namespace) {
+		try {
+			namespace = readFileSync(`${SERVICE_ACCOUNT_DIR}/namespace`, 'utf8').trim();
+		} catch {
+			throw new FunctionsNotConfiguredError();
+		}
+	}
+
+	const key = ['kubernetes', host, namespace, image, secretName, env.APP_ENV].join('|');
+	if (cached?.key === key) return cached.provider;
+
+	const provider = createKubernetesProvider({
+		apiUrl: `https://${host.includes(':') ? `[${host}]` : host}:${env.KUBERNETES_SERVICE_PORT || 443}`,
+		namespace,
+		image,
+		secretName,
+		environment: env.APP_ENV,
+		token: () => readFile(`${SERVICE_ACCOUNT_DIR}/token`, 'utf8').then((t) => t.trim()),
+		extraEnv: async () => {
+			// Storage settings live in the database, so the Job is told them at the moment it is made.
+			const { loadSpacesSettings } = await import('$lib/server/storage');
+			const spaces = await loadSpacesSettings();
+			return {
+				SPACES_ENDPOINT: spaces.endpoint,
+				SPACES_REGION: spaces.region,
+				SPACES_BUCKET: spaces.bucket,
+				...(env.IMPORT_BATCH_SIZE ? { IMPORT_BATCH_SIZE: env.IMPORT_BATCH_SIZE } : {}),
+				...(env.IMPORT_PACE_RATIO ? { IMPORT_PACE_RATIO: env.IMPORT_PACE_RATIO } : {})
+			};
+		}
+	});
+	cached = { key, provider };
+	return provider;
+}
+
 function createProvider(): FunctionProvider {
 	const kind = env.FUNCTIONS_PROVIDER || 'digitalocean';
+	if (kind === 'kubernetes') return kubernetesProvider();
+
 	const apiUrl = env.FUNCTIONS_API_URL;
 	const apiKey = env.FUNCTIONS_API_KEY;
 	if (!apiUrl || !apiKey) throw new FunctionsNotConfiguredError();

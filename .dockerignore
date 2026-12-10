@@ -15,4 +15,7 @@ node_modules
 build
 package
 **/.env
-*.crtfunctions
+*.crt
+functions/.env
+functions/node_modules
+functions/packages/**/node_modules

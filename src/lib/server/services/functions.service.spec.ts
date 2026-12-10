@@ -4,7 +4,9 @@ const { env } = vi.hoisted(() => ({ env: {} as Record<string, string | undefined
 vi.mock('$env/dynamic/private', () => ({ env }));
 
 import {
+	buildJob,
 	createDigitalOceanProvider,
+	createKubernetesProvider,
 	invokeFunction,
 	FunctionInvokeError,
 	FunctionsNotConfiguredError
@@ -152,5 +154,151 @@ describe('invokeFunction', () => {
 
 		expect(result).toEqual({ activationId: 'abc', result: 1 });
 		expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toContain('blocking=true');
+	});
+});
+
+const JOB_ID = '79f863fe-c99e-4102-b210-01db3c779976';
+const k8s = {
+	namespace: 'turfbuilder',
+	image: 'ghcr.io/example/turfbuilder-import:staging',
+	secretName: 'turfbuilder-secrets-staging',
+	environment: 'staging'
+};
+
+describe('buildJob', () => {
+	it('names the job after the import job and passes the arguments as environment', () => {
+		const job = buildJob('import-contacts', { orgId: 'org-1', jobId: JOB_ID }, k8s, {
+			SPACES_BUCKET: 'bucket'
+		});
+
+		expect(job.metadata.name).toBe(`import-${JOB_ID}`);
+		expect(job.metadata.labels).toMatchObject({ app: 'turfbuilder-import', env: 'staging' });
+		const container = job.spec.template.spec.containers[0];
+		expect(container.image).toBe(k8s.image);
+		expect(container.env).toEqual(
+			expect.arrayContaining([
+				{ name: 'ORG_ID', value: 'org-1' },
+				{ name: 'JOB_ID', value: JOB_ID },
+				{ name: 'SPACES_BUCKET', value: 'bucket' }
+			])
+		);
+	});
+
+	it('takes the database url and storage keys from the secret, never as plain values', () => {
+		const job = buildJob('import-contacts', { orgId: 'o', jobId: JOB_ID }, k8s);
+		const env = job.spec.template.spec.containers[0].env as { name: string; value?: string }[];
+
+		for (const key of ['DATABASE_URL', 'SPACES_ACCESS_KEY_ID', 'SPACES_SECRET_ACCESS_KEY']) {
+			expect(env.find((e) => e.name === key)).toEqual({
+				name: key,
+				valueFrom: { secretKeyRef: { name: k8s.secretName, key } }
+			});
+		}
+	});
+
+	it('does not let Kubernetes retry, since the function resumes its own job', () => {
+		const job = buildJob('import-contacts', { orgId: 'o', jobId: JOB_ID }, k8s);
+
+		expect(job.spec.backoffLimit).toBe(0);
+		expect(job.spec.template.spec.restartPolicy).toBe('Never');
+	});
+
+	it.each(['', 'Has Space', '../etc', 'x'.repeat(60)])('refuses the job id %j', (jobId) => {
+		expect(() => buildJob('import-contacts', { orgId: 'o', jobId }, k8s)).toThrow(
+			FunctionInvokeError
+		);
+	});
+});
+
+describe('createKubernetesProvider', () => {
+	function make(response: Response | Error) {
+		const fetchMock = vi.fn(async () => {
+			if (response instanceof Error) throw response;
+			return response;
+		});
+		return {
+			fetchMock,
+			provider: createKubernetesProvider({
+				...k8s,
+				apiUrl: 'https://10.0.0.1:443/',
+				token: async () => 'sa-token',
+				extraEnv: async () => ({ SPACES_REGION: 'nyc3' }),
+				fetch: fetchMock as unknown as typeof fetch
+			})
+		};
+	}
+
+	it('creates the job with the service account token and returns its name', async () => {
+		const { provider: p, fetchMock } = make(json({}, 201));
+
+		const result = await p.invoke(
+			'import-contacts',
+			{ orgId: 'o', jobId: JOB_ID },
+			{ wait: false }
+		);
+
+		expect(result).toEqual({ activationId: `import-${JOB_ID}` });
+		const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+		expect(url).toBe('https://10.0.0.1:443/apis/batch/v1/namespaces/turfbuilder/jobs');
+		expect(init.method).toBe('POST');
+		expect((init.headers as Record<string, string>).authorization).toBe('Bearer sa-token');
+		const body = JSON.parse(init.body as string);
+		expect(body.kind).toBe('Job');
+		expect(JSON.stringify(body)).toContain('SPACES_REGION');
+	});
+
+	it('treats a job that already exists as started', async () => {
+		const { provider: p } = make(json({ reason: 'AlreadyExists' }, 409));
+
+		await expect(
+			p.invoke('import-contacts', { orgId: 'o', jobId: JOB_ID }, { wait: false })
+		).resolves.toEqual({ activationId: `import-${JOB_ID}` });
+	});
+
+	it('throws with the status when the cluster refuses, for example without permission', async () => {
+		const { provider: p } = make(json({ message: 'forbidden' }, 403));
+
+		await expect(
+			p.invoke('import-contacts', { orgId: 'o', jobId: JOB_ID }, { wait: false })
+		).rejects.toMatchObject({ name: 'FunctionInvokeError', status: 403 });
+	});
+
+	it('throws without the underlying message when the cluster cannot be reached', async () => {
+		const { provider: p } = make(new Error('connect ECONNREFUSED 10.0.0.1:443'));
+
+		await expect(
+			p.invoke('import-contacts', { orgId: 'o', jobId: JOB_ID }, { wait: false })
+		).rejects.toThrow('The cluster could not be reached');
+	});
+
+	it('cannot wait for a result', async () => {
+		const { provider: p, fetchMock } = make(json({}, 201));
+
+		await expect(
+			p.invoke('import-contacts', { orgId: 'o', jobId: JOB_ID }, { wait: true })
+		).rejects.toThrow(FunctionInvokeError);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
+
+describe('invokeFunction with the kubernetes provider', () => {
+	it('is not configured without an image, a secret or a cluster', async () => {
+		env.FUNCTIONS_PROVIDER = 'kubernetes';
+		env.IMPORT_JOB_IMAGE = 'img';
+
+		await expect(invokeFunction('import-contacts', { orgId: 'o', jobId: 'j' })).rejects.toThrow(
+			FunctionsNotConfiguredError
+		);
+	});
+
+	it('is not configured outside a cluster when it cannot tell the namespace', async () => {
+		env.FUNCTIONS_PROVIDER = 'kubernetes';
+		env.IMPORT_JOB_IMAGE = 'img';
+		env.IMPORT_JOB_SECRET = 'secret';
+		env.KUBERNETES_SERVICE_HOST = '10.0.0.1';
+
+		await expect(invokeFunction('import-contacts', { orgId: 'o', jobId: 'j' })).rejects.toThrow(
+			FunctionsNotConfiguredError
+		);
 	});
 });

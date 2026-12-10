@@ -14,6 +14,21 @@ Progress: every batch is its own transaction and updates `rows_processed` on the
 
 `importBatch` is a stub. It needs the column mapping from the contact schema.
 
+## Run as a Kubernetes Job
+
+DigitalOcean Functions have no fixed address, so they cannot be a trusted source of a managed
+database. In a cluster the app runs the same code as a Job instead (`FUNCTIONS_PROVIDER=kubernetes`).
+`createKubernetesProvider` in `functions.service.ts` creates one Job per import, named
+`import-<jobId>`, with `ORG_ID` and `JOB_ID` in its environment. The pod runs `run-job.js`, which
+calls `main` and exits non-zero on failure. The image is the `import-worker` stage of the
+`Dockerfile`, built by `deploy.yml`. The app needs the Role in `.k8s/staging.yaml` to create Jobs;
+the database URL and storage keys come from the Secret named by `IMPORT_JOB_SECRET`.
+
+```bash
+kubectl get jobs -n turfbuilder -l app=turfbuilder-import
+kubectl logs job/import-<jobId> -n turfbuilder
+```
+
 ## Run locally
 
 No upload needed. `run-local.js` calls the function the way DigitalOcean does, with the env

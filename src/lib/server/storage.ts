@@ -47,7 +47,7 @@ export class StorageNotConfiguredError extends Error {
 	}
 }
 
-async function loadSpacesSettings(): Promise<SpacesSettings> {
+export async function loadSpacesSettings(): Promise<SpacesSettings> {
 	const result = await POOL.query<{ key: string; value: string }>(
 		`SELECT key, value FROM system_setting WHERE key IN (
 			'spaces.endpoint', 'spaces.region', 'spaces.bucket'

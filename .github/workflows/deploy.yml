@@ -6,6 +6,7 @@ on:
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/turfbuilder
+  IMPORT_IMAGE: ghcr.io/${{ github.repository_owner }}/turfbuilder-import
 
 jobs:
   # Tests run on the pull request (see test.yml), before the merge.
@@ -63,6 +64,19 @@ jobs:
             ${{ env.EXTRA_TAG }}
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
           cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max
+
+      # The image the app's contact import Jobs run (Dockerfile stage import-worker).
+      - name: Build and push the import worker
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: import-worker
+          push: true
+          tags: |
+            ${{ env.IMPORT_IMAGE }}:${{ env.TAG }}
+            ${{ env.IMPORT_IMAGE }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ env.IMPORT_IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMPORT_IMAGE }}:buildcache,mode=max
 
       - name: Install doctl
         uses: digitalocean/action-doctl@v2
