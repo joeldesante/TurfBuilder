@@ -53,6 +53,77 @@ describe('RolesPage', () => {
 		});
 	});
 
+	describe('new role button', () => {
+		it('renders a New Role button in the header', async () => {
+			render(RolesPage, baseProps);
+			await expect.element(page.getByRole('button', { name: 'New Role' })).toBeVisible();
+		});
+
+		it('calls onNewRole when pressed', async () => {
+			const onNewRole = vi.fn();
+			render(RolesPage, { ...baseProps, onNewRole });
+			await page.getByRole('button', { name: 'New Role' }).click();
+			expect(onNewRole).toHaveBeenCalledOnce();
+		});
+	});
+
+	describe('reordering', () => {
+		it('renders a drag handle for each unlocked role', async () => {
+			render(RolesPage, baseProps);
+			await expect.element(page.getByLabelText('Drag to reorder Volunteer')).toBeVisible();
+		});
+
+		it('gives the owner role no drag handle', async () => {
+			render(RolesPage, baseProps);
+			await expect.element(page.getByLabelText('Drag to reorder Owner')).not.toBeInTheDocument();
+		});
+
+		it('keeps the owner role first even when it is not first in the data', async () => {
+			render(RolesPage, { ...baseProps, roles: [roles[1], roles[2], roles[0]] });
+			const items = page.getByRole('listitem');
+			await expect.element(items.nth(0)).toHaveTextContent('Owner');
+			await expect.element(items.nth(1)).toHaveTextContent('Volunteer');
+		});
+
+		it('locks the weight 0 administrator role at the top', async () => {
+			const admin = {
+				id: 'r5',
+				name: 'Administrator',
+				is_default: false,
+				weight: 0,
+				permissions: []
+			};
+			render(RolesPage, { ...baseProps, roles: [roles[2], admin, roles[1]] });
+			await expect
+				.element(page.getByLabelText('Drag to reorder Administrator'))
+				.not.toBeInTheDocument();
+			await expect.element(page.getByRole('listitem').nth(0)).toHaveTextContent('Administrator');
+		});
+
+		it('gives the default role no drag handle', async () => {
+			render(RolesPage, baseProps);
+			await expect.element(page.getByLabelText('Drag to reorder Member')).not.toBeInTheDocument();
+		});
+
+		it('keeps the default role last even when it is not last in the data', async () => {
+			const extra = { id: 'r4', name: 'Canvasser', is_default: false, permissions: [] };
+			render(RolesPage, { ...baseProps, roles: [roles[1], roles[0], roles[2], extra] });
+			const items = page.getByRole('listitem');
+			await expect.element(items.nth(0)).toHaveTextContent('Owner');
+			await expect.element(items.nth(1)).toHaveTextContent('Volunteer');
+			await expect.element(items.nth(2)).toHaveTextContent('Canvasser');
+			await expect.element(items.nth(3)).toHaveTextContent('Member');
+		});
+
+		it('lists the owner first, the others in order, and the default role last', async () => {
+			render(RolesPage, baseProps);
+			const items = page.getByRole('listitem');
+			await expect.element(items.nth(0)).toHaveTextContent('Owner');
+			await expect.element(items.nth(1)).toHaveTextContent('Volunteer');
+			await expect.element(items.nth(2)).toHaveTextContent('Member');
+		});
+	});
+
 	describe('delete button', () => {
 		it('does not render delete button for owner role', async () => {
 			render(RolesPage, baseProps);
