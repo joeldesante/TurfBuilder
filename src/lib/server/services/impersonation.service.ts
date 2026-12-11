@@ -1,7 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import { POOL } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { audit } from './audit.service';
 
 function statusOf(e: unknown): number | undefined {
@@ -21,7 +20,6 @@ export async function startImpersonation(
 	targetId: string,
 	headers: Headers
 ): Promise<{ userId: string; expiresAt: string }> {
-	await requireInfraPermission(userId, 'users.impersonate');
 
 	const target = await POOL.query<{ name: string; email: string; deleted_at: Date | null }>(
 		`SELECT name, email, deleted_at FROM auth.user WHERE id = $1`,

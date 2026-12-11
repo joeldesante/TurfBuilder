@@ -1,7 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { POOL, withTransaction } from '$lib/server/database';
 import { deliverEmail, isMailConfigured } from '$lib/server/mail';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { audit } from './audit.service';
 import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates';
 import { fillTemplate } from '$lib/shared/utils/email-template';
@@ -43,7 +42,6 @@ async function findTemplate(key: string): Promise<EmailTemplateDetail> {
 
 /** Every template, for the list page. 403 without `settings.manage`. */
 export async function listEmailTemplates(userId: string): Promise<EmailTemplateSummary[]> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const result = await POOL.query<TemplateRow>(
 		`SELECT key, subject, html_body, variables, updated_at FROM email_template ORDER BY key`
 	);
@@ -55,13 +53,11 @@ export async function listEmailTemplates(userId: string): Promise<EmailTemplateS
 
 /** One template with its body. 403 without `settings.manage`, 404 for an unknown key. */
 export async function getEmailTemplate(userId: string, key: string): Promise<EmailTemplateDetail> {
-	await requireInfraPermission(userId, 'settings.manage');
 	return findTemplate(key);
 }
 
 /** Saves a template's subject and body. The variables a template offers are fixed by the code that sends it. */
 export async function updateEmailTemplate(userId: string, key: string, body: EmailTemplateBody): Promise<EmailTemplateDetail> {
-	await requireInfraPermission(userId, 'settings.manage');
 	return withTransaction(async (client) => {
 		const result = await client.query<TemplateRow>(
 			`UPDATE email_template SET subject = $2, html_body = $3, updated_at = now()
@@ -77,7 +73,6 @@ export async function updateEmailTemplate(userId: string, key: string, body: Ema
 
 /** Puts a template back to the text the app shipped with. 404 when the app has no default for it. */
 export async function resetEmailTemplate(userId: string, key: string): Promise<EmailTemplateDetail> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const fallback = EMAIL_TEMPLATES_BY_KEY.get(key);
 	if (!fallback) throw error(404, 'This template has no default to go back to.');
 
@@ -104,7 +99,6 @@ export async function sendTemplateTest(
 	key: string,
 	body: Partial<EmailTemplateBody> = {}
 ): Promise<{ to: string }> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const template = await findTemplate(key);
 	if (!(await isMailConfigured())) throw error(409, 'Mail is not set up. Set a sending domain in Settings first.');
 

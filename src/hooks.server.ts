@@ -2,7 +2,6 @@ import { getAuth } from '$lib/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
 import { redirect, error, isHttpError, isRedirect, type Handle } from '@sveltejs/kit';
-import { resolveInfraPermissions } from '$lib/server/permissions';
 import { resolveRequestOrganization } from '$lib/server/services/request-organization.service';
 import { getAllSettings, NotReadyError } from '$lib/server/settings';
 import { errorPage } from '$lib/server/utils/error-page';
@@ -88,10 +87,6 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 		const impersonatedBy =
 			(session.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
 
-		// An impersonation session is the target user, so it never carries infra
-		// access: the infra panel is closed to it and the infra services answer 403.
-		const infraPermissions = impersonatedBy ? [] : await resolveInfraPermissions(session.user.id);
-		event.locals.infrastructure = { permissions: infraPermissions };
 		event.locals.impersonatedBy = impersonatedBy;
 
 		if (impersonatedBy) {
@@ -125,9 +120,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	if (orgRouteMatch && session?.user) {
 		const slug = orgRouteMatch[1];
 
-		const organization = await resolveRequestOrganization(session.user.id, slug, {
-			infraAccess: event.locals.infrastructure?.permissions.includes('access') ?? false
-		});
+		const organization = await resolveRequestOrganization(session.user.id, slug);
 		if (organization) event.locals.organization = organization;
 	}
 

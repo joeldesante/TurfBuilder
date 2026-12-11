@@ -6,7 +6,6 @@ vi.mock('$env/dynamic/private', () => ({
 
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn(),
 	audit: vi.fn(),
 	deliverEmail: vi.fn(),
 	isMailConfigured: vi.fn(),
@@ -14,9 +13,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('$lib/server/database', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
-}));
 vi.mock('$lib/server/mail', () => ({
 	deliverEmail: mocks.deliverEmail,
 	isMailConfigured: mocks.isMailConfigured
@@ -38,7 +34,6 @@ const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	mocks.isMailConfigured.mockResolvedValue(true);
 	mocks.pool.query.mockResolvedValue({ rows: [{ email: 'grace@example.com' }] });
 });
@@ -74,12 +69,6 @@ describe('sendTestMail', () => {
 		expect(JSON.stringify(failure.body)).not.toContain('password');
 	});
 
-	it('needs settings.manage', async () => {
-		mocks.requireInfraPermission.mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-
-		await expect(sendTestMail(ADMIN)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.deliverEmail).not.toHaveBeenCalled();
-	});
 });
 
 describe('testStorageConnection', () => {

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireOrgPermission, requireSurveyOrg } from '$lib/server/list-access';
+import { requireSurveyOrg, requireActiveMembership } from '$lib/server/list-access';
 import { line1Sql, nameSql } from './contact-columns';
 
 /** Counts and survey results for the staff insight pages. */
@@ -11,7 +11,7 @@ export async function getUniverseStats(
 	userId: string,
 	orgId: string
 ): Promise<{ people: number; locations: number }> {
-	await requireOrgPermission(userId, orgId, 'system.access');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{ people: string; locations: string }>(
@@ -85,7 +85,7 @@ export async function getSurveyResults(
 	query: SurveyResultsQuery
 ): Promise<SurveyResultLocation[]> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
-	await requireOrgPermission(userId, orgId, 'response.read');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const bucket = await client.query(

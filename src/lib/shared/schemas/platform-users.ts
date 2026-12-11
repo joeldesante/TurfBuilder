@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const userFiltersSchema = z.object({
 	q: z.string().trim().max(200).optional().catch(undefined),
 	status: z
-		.enum(['all', 'unverified', 'suspended', 'two_factor', 'infra_admin', 'no_orgs', 'never_active'])
+		.enum(['all', 'unverified', 'suspended', 'two_factor', 'no_orgs', 'never_active'])
 		.optional()
 		.catch(undefined),
 	sort: z.enum(['newest', 'oldest', 'recently_active', 'name']).optional().catch(undefined)

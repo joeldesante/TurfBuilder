@@ -1,5 +1,4 @@
 import { POOL } from '$lib/server/database';
-import { requireInfraPermission, canInfra } from '$lib/server/permissions';
 import { isMailConfigured } from '$lib/server/mail';
 import { isStorageConfigured } from '$lib/server/storage';
 import { countBefore, earliest, rollingActiveUsers, timeSeries } from './time-series.service';
@@ -358,7 +357,6 @@ export async function getPlatformMetric(
 	range: DashboardRange,
 	granularity: Granularity
 ): Promise<{ window: MetricsWindow; metric: MetricResult }> {
-	await requireInfraPermission(userId, 'access');
 	const w = await resolveWindow(range, granularity);
 	return { window: windowOut(range, w), metric: await METRICS[metric](w) };
 }
@@ -369,7 +367,6 @@ export async function getPlatformMetrics(
 	range: DashboardRange,
 	granularity: Granularity
 ): Promise<PlatformMetrics> {
-	await requireInfraPermission(userId, 'access');
 	const w = await resolveWindow(range, granularity);
 	// A few at a time: each chart may run several queries, and all of them at
 	// once would hold most of the pool through one page view.
@@ -382,13 +379,12 @@ export async function getPlatformMetrics(
 
 /** The overview page: headline figures, growth, what needs attention. 403 without `access`. */
 export async function getPlatformOverview(userId: string): Promise<PlatformOverview> {
-	await requireInfraPermission(userId, 'access');
 
 	const now = new Date();
 	const thirtyDaysAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
 	const growthWindow = { from: thirtyDaysAgo, to: now, granularity: 'day' as const };
 
-	const [counts, signups, daily, [dau, wau, mau], users, orgs, emails, sizes, status, links, canAudit] = await Promise.all([
+	const [counts, signups, daily, [dau, wau, mau], users, orgs, emails, sizes, status, links] = await Promise.all([
 		POOL.query<Record<string, string>>(
 			`SELECT
 			   (SELECT COUNT(*) FROM auth.user WHERE deleted_at IS NULL) AS users,
@@ -414,8 +410,7 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 		emailLogTotals(7),
 		orgSizes(),
 		Promise.all([isMailConfigured(), isStorageConfigured().catch(() => false), emailLogTotals(1)]),
-		getExternalLinks(),
-		canInfra(userId, 'audit.read')
+		getExternalLinks()
 	]);
 
 	const c = counts.rows[0];
@@ -440,7 +435,7 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 		orgSizes: sizes,
 		recentUsers: users.rows.map((u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.created_at.toISOString() })),
 		recentOrgs: orgs.rows.map((o) => ({ id: o.id, name: o.name, slug: o.slug, createdAt: o.created_at.toISOString() })),
-		recentAudit: canAudit ? (await queryAuditPage({}, 1, 5)).items : null,
+		recentAudit: (await queryAuditPage({}, 1, 5)).items,
 		status: {
 			mailConfigured,
 			storageConfigured,
@@ -453,7 +448,6 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 
 /** One user's daily activity over the last 90 days, for their page. 403 without `access`. */
 export async function getUserActivitySeries(userId: string, targetId: string) {
-	await requireInfraPermission(userId, 'access');
 	const now = new Date();
 	const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89));
 	return [
@@ -467,7 +461,6 @@ export async function getUserActivitySeries(userId: string, targetId: string) {
 
 /** One org's activity over the last 90 days, for its page. 403 without `access`. */
 export async function getOrgActivitySeries(userId: string, orgId: string) {
-	await requireInfraPermission(userId, 'access');
 	const now = new Date();
 	const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89));
 	const window = { from, to: now, granularity: 'week' as const };

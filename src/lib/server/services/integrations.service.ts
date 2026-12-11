@@ -1,7 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { POOL, withTransaction } from '$lib/server/database';
-import { requireOrgPermission } from '$lib/server/list-access';
-import { requireInfraPermission } from '$lib/server/permissions';
+import { requireActiveMembership } from '$lib/server/list-access';
 import { INTEGRATIONS, settingKey } from '$lib/server/integrations';
 import type { IntegrationDef } from '$lib/server/integrations';
 import { audit } from './audit.service';
@@ -18,7 +17,7 @@ export async function listIntegrations(
 	userId: string,
 	orgId: string
 ): Promise<(IntegrationDef & { enabled: boolean })[]> {
-	await requireOrgPermission(userId, orgId, 'system.access');
+	await requireActiveMembership(userId, orgId);
 
 	const result = await POOL.query<{ key: string; value: string }>(
 		`SELECT key, value FROM system_setting WHERE key = ANY($1)`,
@@ -38,7 +37,6 @@ export async function setIntegrationEnabled(
 	integrationId: string,
 	enabled: boolean
 ): Promise<void> {
-	await requireInfraPermission(userId, 'settings.manage');
 	if (!INTEGRATIONS.some((i) => i.id === integrationId)) throw error(404, 'Unknown integration');
 
 	const key = settingKey(integrationId);

@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' } as Record<string, string>,
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn(),
 	audit: vi.fn(),
 	resetAuth: vi.fn(),
 	storageCredentialsPresent: vi.fn(() => ({ accessKeyId: true, secretAccessKey: false }))
@@ -13,9 +12,6 @@ vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/server/database', () => ({
 	POOL: mocks.pool,
 	withTransaction: async (fn: (c: unknown) => unknown) => fn(mocks.pool)
-}));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
 }));
 vi.mock('$lib/server/storage', () => ({
 	storageCredentialsPresent: mocks.storageCredentialsPresent
@@ -50,7 +46,6 @@ function stored(rows: Record<string, string>) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	stored({});
 });
 
@@ -71,12 +66,6 @@ describe('getSystemSettings', () => {
 		});
 	});
 
-	it('needs settings.manage', async () => {
-		mocks.requireInfraPermission.mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-
-		await expect(getSystemSettings(ADMIN)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.pool.query).not.toHaveBeenCalled();
-	});
 });
 
 describe('updateSystemSettings', () => {
@@ -132,13 +121,6 @@ describe('updateSystemSettings', () => {
 		expect(mocks.pool.query).not.toHaveBeenCalled();
 	});
 
-	it('needs settings.manage', async () => {
-		mocks.requireInfraPermission.mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-
-		await expect(updateSystemSettings(ADMIN, { application_name: 'x' })).rejects.toMatchObject({
-			status: 403
-		});
-	});
 });
 
 describe('getExternalLinks', () => {

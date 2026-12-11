@@ -6,9 +6,8 @@ import {
 	identifierSql,
 	line1Sql
 } from '$lib/server/services/contact-columns';
-import { requireContactSchemaOrg, requireOrgPermission } from '$lib/server/list-access';
+import { requireContactSchemaOrg, requireActiveMembership } from '$lib/server/list-access';
 import { buildFilterQuery } from '$lib/server/services/filters.service';
-import { requirePermission } from '$lib/server/utils/require-permission';
 import type {
 	ContactSchemaFieldInput,
 	CreateContactSchemaInput,
@@ -27,7 +26,6 @@ import type { FilterGroup } from '$lib/shared/types/filters';
 
 // There are no contact_schema.* permission keys yet, so schemas use the same
 // staff check as buckets and surveys.
-const PERMISSION = 'system.access';
 
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
@@ -86,7 +84,7 @@ function inUse(count: number): string {
 
 /** The org's contact schemas in the order staff arranged them. 404 unless the caller is a member, 403 without staff access. */
 export async function listContactSchemas(userId: string, orgId: string): Promise<ContactSchema[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<ContactSchema>(
@@ -109,7 +107,7 @@ export async function createContactSchema(
 	orgId: string,
 	input: CreateContactSchemaInput
 ): Promise<ContactSchema> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
@@ -154,7 +152,6 @@ export async function getContactSchema(userId: string, schemaId: string): Promis
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requirePermission(client, userId, orgId, PERMISSION);
 
 		const result = await client.query<ContactSchema>(
 			`${SELECT} WHERE cs.id = $1 AND cs.org_id = $2`,
@@ -182,7 +179,6 @@ export async function updateContactSchema(
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
-			await requirePermission(client, userId, orgId, PERMISSION);
 
 			// Locked so two edits of one schema cannot interleave.
 			const locked = await client.query<{ identifier_field_id: string | null }>(
@@ -336,7 +332,6 @@ export async function deleteContactSchema(userId: string, schemaId: string): Pro
 
 	try {
 		await withOrgTransaction(orgId, async (client) => {
-			await requirePermission(client, userId, orgId, PERMISSION);
 
 			// Locked so a contact cannot start using it between the count and the delete.
 			const schema = await client.query(
@@ -442,7 +437,6 @@ export async function listSchemaContacts(
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requirePermission(client, userId, orgId, PERMISSION);
 
 		const { where, params, param } = contactWhere(orgId, schemaId, options);
 		const count = await client.query<{ count: number }>(
@@ -476,7 +470,7 @@ export async function reorderContactSchemas(
 	orgId: string,
 	ids: string[]
 ): Promise<void> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		// Locked so a schema added or deleted meanwhile cannot slip past the comparison.
@@ -514,7 +508,7 @@ export async function listAllContacts(
 	requested: number,
 	options: ContactListOptions = {}
 ): Promise<Page<AllContact>> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { where, params, param } = contactWhere(orgId, null, options);
@@ -567,7 +561,7 @@ export async function listContactMarkers(
 	schemaId: string | null,
 	options: ContactListOptions = {}
 ): Promise<ContactMarker[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { where, params, param } = contactWhere(orgId, schemaId, options);

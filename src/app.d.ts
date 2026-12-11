@@ -23,15 +23,7 @@ declare global {
 				id: string;
 				name: string;
 				slug: string;
-				permissions: string[];
-				role?: {
-					id: string;
-					name: string;
-				};
 			};
-			infrastructure?: {
-				permissions: string[]
-			}
 			/** The infra admin's user id while they are signed in as this user. */
 			impersonatedBy?: string | null;
 		}
@@ -41,10 +33,6 @@ declare global {
 				id: string;
 				name: string;
 				slug: string;
-				role?: {
-					id: string;
-					name: string;
-				};
 			};
 		}
 		// interface PageState {}

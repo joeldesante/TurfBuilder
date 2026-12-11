@@ -1,5 +1,4 @@
 import { POOL } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
 import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity';
 
@@ -67,13 +66,11 @@ export async function listEmailLog(
 	filters: EmailLogFilters,
 	page: number
 ): Promise<Page<EmailLogEntry>> {
-	await requireInfraPermission(userId, 'settings.manage');
 	return queryEmailLogPage(filters, page);
 }
 
 /** Templates that appear in the log, for the template filter. */
 export async function emailLogTemplates(userId: string): Promise<string[]> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const result = await POOL.query<{ template: string }>(
 		`SELECT key AS template FROM email_template
 		 UNION

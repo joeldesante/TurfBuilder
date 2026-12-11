@@ -3,7 +3,6 @@ import { env } from '$env/dynamic/private';
 import { z } from 'zod';
 import { resetAuth } from '$lib/auth';
 import { POOL, withTransaction } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { storageCredentialsPresent } from '$lib/server/storage';
 import { audit } from './audit.service';
 import {
@@ -28,7 +27,6 @@ async function readValues(keys: string[]): Promise<Map<string, { value: string; 
 
 /** The settings page's values. 403 without `settings.manage`. */
 export async function getSystemSettings(userId: string): Promise<SystemSettingValue[]> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const values = await readValues(SYSTEM_SETTINGS.map((s) => s.key));
 	return SYSTEM_SETTINGS.map((s) => {
 		const v = values.get(s.key)!;
@@ -46,7 +44,6 @@ export async function updateSystemSettings(
 	userId: string,
 	values: Record<string, string>
 ): Promise<{ saved: string[]; restartRequired: boolean }> {
-	await requireInfraPermission(userId, 'settings.manage');
 
 	const keys = Object.keys(values);
 	for (const key of keys) {
@@ -121,7 +118,6 @@ export async function getCredentialStatus(userId: string): Promise<{
 	storageAccessKey: boolean;
 	storageSecretKey: boolean;
 }> {
-	await requireInfraPermission(userId, 'settings.manage');
 	const storage = storageCredentialsPresent();
 	return {
 		aws: Boolean(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY),

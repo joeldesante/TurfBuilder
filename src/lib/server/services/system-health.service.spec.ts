@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({
 	env: {} as Record<string, string>,
 	pool: { query: vi.fn(), totalCount: 4, idleCount: 3, waitingCount: 0 },
-	requireInfraPermission: vi.fn(),
 	isMailConfigured: vi.fn(),
 	isStorageConfigured: vi.fn(),
 	emailLogTotals: vi.fn()
@@ -11,9 +10,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/server/database', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
-}));
 vi.mock('$lib/server/mail', () => ({ isMailConfigured: mocks.isMailConfigured }));
 vi.mock('$lib/server/storage', () => ({ isStorageConfigured: mocks.isStorageConfigured }));
 vi.mock('./email-log.service', () => ({ emailLogTotals: mocks.emailLogTotals }));
@@ -26,7 +22,6 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	delete mocks.env.GIT_SHA;
 	delete mocks.env.PUPPETEER_EXECUTABLE_PATH;
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	mocks.isMailConfigured.mockResolvedValue(true);
 	mocks.isStorageConfigured.mockResolvedValue(true);
 	mocks.emailLogTotals.mockResolvedValue({ sent: 5, skipped: 0, failed: 1 });
@@ -43,14 +38,6 @@ beforeEach(() => {
 });
 
 describe('getSystemHealth', () => {
-	it('needs access and reads nothing without it', async () => {
-		mocks.requireInfraPermission.mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-
-		await expect(getSystemHealth(ADMIN)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'access');
-		expect(mocks.pool.query).not.toHaveBeenCalled();
-	});
-
 	it('reports the database, trimmed to what an admin reads', async () => {
 		const { database } = await getSystemHealth(ADMIN);
 

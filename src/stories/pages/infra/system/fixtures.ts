@@ -21,4 +21,3 @@ export const health: SystemHealth = {
 	}
 };
 
-export const permissions = ['access', 'settings.manage'];

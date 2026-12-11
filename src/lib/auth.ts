@@ -6,8 +6,7 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { organization } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins';
-import { ac, userRole } from '$lib/permissions';
-import { POOL, AUTH_POOL, withOrgTransaction } from '$lib/server/database';
+import { POOL, AUTH_POOL } from '$lib/server/database';
 import { recordEvent, touchActiveDay } from '$lib/server/services/activity.service';
 import { infraImpersonation } from '$lib/server/infra-impersonation-plugin';
 import { organizationStatusGuard } from '$lib/server/organization-status-guard';
@@ -167,74 +166,6 @@ async function buildAuth() {
 			organization({
 				organizationHooks: {
 					afterCreateOrganization: async ({ organization, member }) => {
-						try {
-							await withOrgTransaction(organization.id, async (client) => {
-							async function insertPerms(roleId: string, keys: string[]) {
-								if (keys.length === 0) return;
-								await client.query(
-									`INSERT INTO permission_role_entry (role_id, registered_permission_id, value)
-									 SELECT $1, id, true FROM registered_permission WHERE key = ANY($2::text[])`,
-									[roleId, keys]
-								);
-							}
-
-							// 1. Administrator — all org permissions
-							const { rows: [{ id: adminId }] } = await client.query(
-								`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-								 VALUES ('Administrator', 0, 'organization', $1, false) RETURNING id`,
-								[organization.id]
-							);
-							const { rows: allOrgPerms } = await client.query(
-								`SELECT key FROM registered_permission WHERE scope = 'organization'`
-							);
-							await insertPerms(adminId, allOrgPerms.map((r: { key: string }) => r.key));
-
-							// 2. Organizer — cuts turfs, manages surveys, onboards members
-							const { rows: [{ id: organizerId }] } = await client.query(
-								`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-								 VALUES ('Organizer', 100, 'organization', $1, false) RETURNING id`,
-								[organization.id]
-							);
-							await insertPerms(organizerId, [
-								'system.access',
-								'canvass.use',
-								'turf.read', 'turf.create', 'turf.update', 'turf.delete',
-								'survey.read', 'survey.create', 'survey.update', 'survey.delete',
-								'response.read', 'response.delete',
-								'member.read', 'member.update', 'member.delete'
-							]);
-
-							// 3. Analyst — read-only access to data and reports
-							const { rows: [{ id: analystId }] } = await client.query(
-								`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-								 VALUES ('Analyst', 200, 'organization', $1, false) RETURNING id`,
-								[organization.id]
-							);
-							await insertPerms(analystId, ['system.access', 'turf.read', 'survey.read', 'response.read']);
-
-							// 4. Everyone — default role, auto-assigned to all new members
-							const { rows: [{ id: everyoneId }] } = await client.query(
-								`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-								 VALUES ('Everyone', 999, 'organization', $1, true) RETURNING id`,
-								[organization.id]
-							);
-							await insertPerms(everyoneId, ['canvass.use']);
-
-							// Assign org creator to Administrator and Everyone
-							await client.query(
-								`INSERT INTO user_role_membership (user_id, member_id, role_id) VALUES ($1, $2, $3)`,
-								[member.userId, member.id, adminId]
-							);
-							await client.query(
-								`INSERT INTO user_role_membership (user_id, member_id, role_id) VALUES ($1, $2, $3)`,
-								[member.userId, member.id, everyoneId]
-							);
-						});
-						} catch (err) {
-							logger.error({ err, organizationId: organization.id }, '[afterCreateOrganization] error');
-							throw err;
-						}
-
 						await recordEvent('org.created', {
 							userId: member.userId,
 							orgId: organization.id,
@@ -298,10 +229,6 @@ async function buildAuth() {
 				}
 			}),
 			admin({
-				ac,
-				roles: {
-					user: userRole
-				},
 				defaultRole: 'user',
 				adminRoles: [],
 				schema: {

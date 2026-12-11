@@ -1,7 +1,6 @@
 import { env } from '$env/dynamic/private';
 import { POOL } from '$lib/server/database';
 import { isMailConfigured } from '$lib/server/mail';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { isStorageConfigured } from '$lib/server/storage';
 import { emailLogTotals } from './email-log.service';
 import type { SystemHealth } from '$lib/shared/types/system-health';
@@ -18,7 +17,6 @@ function shortVersion(full: string): string {
  * rest. 403 without `access`.
  */
 export async function getSystemHealth(userId: string): Promise<SystemHealth> {
-	await requireInfraPermission(userId, 'access');
 
 	const [version, postgis, size, tables, documents, mailConfigured, storageConfigured, emails] = await Promise.all([
 		POOL.query<{ v: string }>(`SELECT version() AS v`),

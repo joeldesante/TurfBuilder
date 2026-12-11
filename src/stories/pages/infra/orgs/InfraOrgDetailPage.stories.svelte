@@ -19,13 +19,12 @@
 		cancelInvitation: async () => {},
 		revokeLink: async () => {}
 	};
-	const permissions = ['access', 'orgs.manage', 'audit.read'];
 
 	const { Story } = defineMeta({
 		title: 'Pages/Infra/Organization detail',
 		component: InfraOrgDetailPage,
 		tags: ['autodocs'],
-		args: { org: orgDetail, tab: 'overview', members: pageOf(members), activitySeries, permissions, actions },
+		args: { org: orgDetail, tab: 'overview', members: pageOf(members), activitySeries, actions },
 		parameters: {
 			layout: 'fullscreen',
 			docs: { subtitle: 'One organization as an infrastructure admin sees it: who runs it, how active it is, and what can be done to it.' }
@@ -45,5 +44,3 @@
 />
 
 <Story name="Deleted" args={{ org: { ...orgDetail, deleted: true, deletedAt: '2026-10-05T10:00:00.000Z' } }} />
-
-<Story name="Read only" args={{ permissions: ['access'] }} />

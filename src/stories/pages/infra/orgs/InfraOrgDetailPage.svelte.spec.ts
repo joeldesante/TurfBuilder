@@ -17,8 +17,7 @@ function actions(): OrgActions {
 	};
 }
 
-const permissions = ['access', 'orgs.manage', 'audit.read'];
-const base = { org: orgDetail, tab: 'overview' as const, members: pageOf(members), permissions };
+const base = { org: orgDetail, tab: 'overview' as const, members: pageOf(members) };
 
 describe('InfraOrgDetailPage', () => {
 	test('shows who runs the org, linked to their pages', async () => {
@@ -106,12 +105,5 @@ describe('InfraOrgDetailPage', () => {
 		expect(a.cancelInvitation).toHaveBeenCalledWith(invitations[0].id);
 		await getByRole('button', { name: /Turn off link/ }).click();
 		expect(a.revokeLink).toHaveBeenCalledWith(inviteLinks[0].id);
-	});
-
-	test('hides every action without orgs.manage', async () => {
-		const { getByRole } = render(InfraOrgDetailPage, { props: { ...base, permissions: ['access'], tab: 'members', actions: actions() } });
-
-		await expect.element(getByRole('button', { name: /Actions/ })).not.toBeInTheDocument();
-		await expect.element(getByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
 	});
 });

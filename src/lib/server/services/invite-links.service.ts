@@ -1,8 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { nanoid } from 'nanoid';
 import { POOL } from '$lib/server/database';
-import { requireOrgPermission } from '$lib/server/list-access';
-import { canInfra } from '$lib/server/permissions';
+import { requireActiveMembership } from '$lib/server/list-access';
 import { recordEvent } from '$lib/server/services/activity.service';
 import type { InviteLink, InviteSettings } from '$lib/shared/types/members';
 
@@ -15,7 +14,6 @@ import type { InviteLink, InviteSettings } from '$lib/shared/types/members';
  * query filters by org_id itself.
  */
 
-const PERMISSION = 'member.invite';
 
 /**
  * The org's open invite links, newest first, and whether its slug invite is on.
@@ -23,7 +21,7 @@ const PERMISSION = 'member.invite';
  * that stays on record with an expiry of the moment it was closed.
  */
 export async function listInviteLinks(userId: string, orgId: string): Promise<InviteSettings> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const [links, slug] = await Promise.all([
 		POOL.query<InviteLink>(
@@ -50,7 +48,7 @@ export async function createInviteLink(
 	orgId: string,
 	expiresAt: string | null
 ): Promise<InviteLink> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 	if (expiresAt && /^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) expiresAt = `${expiresAt}T23:59:59Z`;
 
 	const result = await POOL.query<InviteLink>(
@@ -63,16 +61,9 @@ export async function createInviteLink(
 }
 
 /**
- * Closes an invite link. Infra admins with `orgs.manage` may close any org's
- * (audited, and the link stays on record as expired); staff with
- * `member.invite` delete their own org's. 404 when the caller cannot see it.
+ * Deletes one of the caller's org's invite links. 404 when the caller cannot see it.
  */
 export async function revokeInviteLink(userId: string, linkId: string): Promise<void> {
-	if (await canInfra(userId, 'orgs.manage')) {
-		const platform = await import('$lib/server/services/platform-organizations.service');
-		return platform.revokeInviteLink(userId, linkId);
-	}
-
 	const link = await POOL.query<{ org_id: string }>(
 		`SELECT org_id FROM org_invite_link WHERE id = $1`,
 		[linkId]
@@ -81,7 +72,7 @@ export async function revokeInviteLink(userId: string, linkId: string): Promise<
 	if (!orgId) throw error(404, 'Invite link not found.');
 
 	// A non-member gets 404 here too, so links in other orgs look unknown.
-	await requireOrgPermission(userId, orgId, PERMISSION).catch((e) => {
+	await requireActiveMembership(userId, orgId).catch((e) => {
 		throw e?.status === 404 ? error(404, 'Invite link not found.') : e;
 	});
 
@@ -94,7 +85,7 @@ export async function setSlugInvite(
 	orgId: string,
 	enabled: boolean
 ): Promise<void> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await POOL.query(
 		`INSERT INTO org_slug_invite (org_id, enabled) VALUES ($1, $2)

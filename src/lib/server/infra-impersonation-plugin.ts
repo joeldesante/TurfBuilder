@@ -2,7 +2,6 @@ import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
-import { canInfra } from '$lib/server/permissions';
 
 /** How long an impersonation session lasts before the admin has to start again. */
 export const IMPERSONATION_SECONDS = 60 * 60;
@@ -20,18 +19,12 @@ export async function impersonateHandler(ctx: ImpersonateContext) {
 	if ((admin.session as { impersonatedBy?: string | null }).impersonatedBy) {
 		throw new APIError('FORBIDDEN', { message: 'Stop impersonating before starting again.' });
 	}
-	if (!(await canInfra(admin.user.id, 'users.impersonate'))) {
-		throw new APIError('FORBIDDEN', { message: 'You are not allowed to impersonate users.' });
-	}
 	if (ctx.body.userId === admin.user.id) {
 		throw new APIError('BAD_REQUEST', { message: 'You cannot impersonate yourself.' });
 	}
 
 	const target = await ctx.context.internalAdapter.findUserById(ctx.body.userId);
 	if (!target) throw new APIError('NOT_FOUND', { message: 'User not found.' });
-	if (await canInfra(target.id, 'access')) {
-		throw new APIError('FORBIDDEN', { message: 'Infrastructure admins cannot be impersonated.' });
-	}
 
 	const session = await ctx.context.internalAdapter.createSession(
 		target.id,

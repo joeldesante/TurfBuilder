@@ -2,13 +2,7 @@ import { error } from '@sveltejs/kit';
 import { customAlphabet } from 'nanoid';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import {
-	requireActiveMembership,
-	requireListAccess,
-	requireListOrg,
-	requireTurfOrg
-} from '$lib/server/list-access';
-import { requirePermission } from '$lib/server/utils/require-permission';
+import { requireActiveMembership, requireListAccess, requireListOrg, requireTurfOrg } from '$lib/server/list-access';
 import { recordEvent } from './activity.service';
 import { line1Sql, nameSql } from './contact-columns';
 
@@ -98,7 +92,6 @@ export async function createListTurfs(
 	const expiresAt = input.expires_at ?? new Date(Date.now() + 7 * 86_400_000);
 
 	const turfs = await withOrgTransaction(orgId, async (client) => {
-		await requirePermission(client, userId, orgId, 'turf.create');
 
 		const created: CreatedTurf[] = [];
 		for (const polygon of input.polygons) {
@@ -254,7 +247,6 @@ export async function getTurfPreview(userId: string, turfId: string): Promise<Tu
 	const orgId = await requireTurfOrg(userId, turfId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requirePermission(client, userId, orgId, 'system.access');
 
 		const turf = await client.query<TurfPreview['turf']>(
 			`SELECT id, code, ST_AsGeoJSON(bounds)::text AS bounds
@@ -337,7 +329,6 @@ export async function getTurfReport(
 	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requirePermission(client, userId, orgId, 'system.access');
 
 		const turf = await client.query<TurfReport['turf']>(
 			`SELECT t.id, t.code, t.expires_at, t.created_at,

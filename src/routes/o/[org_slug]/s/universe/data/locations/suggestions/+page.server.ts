@@ -1,4 +1,3 @@
-import { can } from '$lib/auth-helpers';
 import { listPendingReviews } from '$lib/server/services/suggestions.service';
 
 export async function load({ locals }) {
@@ -6,9 +5,6 @@ export async function load({ locals }) {
 
 	return {
 		suggestions,
-		edits,
-		canApprove: can(locals.organization, 'location', 'create'),
-		canReject: can(locals.organization, 'location', 'delete'),
-		canReviewEdits: can(locals.organization, 'location', 'update')
+		edits
 	};
 }

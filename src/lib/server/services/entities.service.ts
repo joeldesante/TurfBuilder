@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireOrgPermission } from '$lib/server/list-access';
+import { requireActiveMembership } from '$lib/server/list-access';
 import { currentAddressJoin, line1Sql, line2Sql, nameSql } from './contact-columns';
 
 /**
@@ -65,7 +65,7 @@ export async function getEntity(
 	entityId: string,
 	versionId: string | null
 ): Promise<EntityView> {
-	await requireOrgPermission(userId, orgId, 'system.access');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const entity = await client.query<{ type_slug: string }>(

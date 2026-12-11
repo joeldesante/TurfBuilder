@@ -1,8 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { POOL, withOrgTransaction } from '$lib/server/database';
-import { requireBucketOrg, requireOrgPermission } from '$lib/server/list-access';
-import { canOrg } from '$lib/server/permissions';
+import { requireBucketOrg, requireActiveMembership } from '$lib/server/list-access';
 import { bucketFiltersSchema } from '$lib/shared/schemas/filters';
 import type { BucketFilters, FilterEntity, FilterGroup } from '$lib/shared/types/filters';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
@@ -42,7 +41,6 @@ interface BucketRow extends Omit<Bucket, 'filters'> {
 
 // There are no bucket.* permission keys yet, so buckets use the same staff
 // check as list documents.
-const PERMISSION = 'system.access';
 
 const COLUMNS = 'id, org_id, name, slug, filter, filters, created_at';
 
@@ -50,10 +48,6 @@ const UNIQUE_VIOLATION = '23505';
 
 function isSlugTaken(e: unknown): boolean {
 	return (e as { code?: string })?.code === UNIQUE_VIOLATION;
-}
-
-async function requireStaff(client: PoolClient, userId: string, orgId: string) {
-	if (!(await canOrg(client, userId, orgId, PERMISSION))) throw error(403, 'Forbidden');
 }
 
 // ---------------------------------------------------------------------------
@@ -420,7 +414,6 @@ export async function getBucketPage(
 	slug: string
 ): Promise<{ bucket: BucketForPage }> {
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const bucket = await findBucketForPage(client, orgId, slug);
 		if (!bucket) throw error(404, 'Bucket not found');
@@ -464,10 +457,9 @@ export async function listBucketNavigation(client: PoolClient, orgId: string) {
 	return buckets;
 }
 
-/** `listBucketNavigation` for the staff layout. 403 without staff access. */
+/** `listBucketNavigation` for the staff layout. */
 export async function getBucketNavigation(userId: string, orgId: string) {
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 		return listBucketNavigation(client, orgId);
 	});
 }
@@ -495,9 +487,9 @@ async function toBucket(client: PoolClient, orgId: string, row: BucketRow): Prom
 	}
 }
 
-/** The organization's buckets, newest first. 404 unless the caller is a member, 403 without staff access. */
+/** The organization's buckets, newest first. 404 unless the caller is a member. */
 export async function listBuckets(userId: string, orgId: string): Promise<Bucket[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<BucketRow>(
@@ -517,7 +509,7 @@ export async function createBucket(
 	orgId: string,
 	input: BucketInput
 ): Promise<Bucket> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
@@ -540,7 +532,6 @@ export async function getBucket(userId: string, bucketId: string): Promise<Bucke
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<BucketRow>(
 			`SELECT ${COLUMNS} FROM universe.bucket
@@ -574,7 +565,6 @@ export async function updateBucket(
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
-			await requireStaff(client, userId, orgId);
 
 			// COALESCE keeps the stored value for any field the caller left out.
 			const result = await client.query<BucketRow>(
@@ -605,13 +595,12 @@ export async function updateBucket(
  * Deletes a bucket without removing it: the row is marked deleted, so it drops
  * out of every list and its pages answer 404, while its lists, surveys, scripts,
  * and turfs stay as they are. Its slug is free to use again. 404 when it is in
- * none of the caller's orgs or is already deleted, 403 without staff access.
+ * none of the caller's orgs or is already deleted.
  */
 export async function deleteBucket(userId: string, bucketId: string): Promise<void> {
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	await withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query(
 			`UPDATE universe.bucket SET deleted_at = now()
@@ -625,7 +614,7 @@ export async function deleteBucket(userId: string, bucketId: string): Promise<vo
 /**
  * Runs `fn` with the filter group a bucket uses for one kind of record, or
  * answers `empty` when the bucket does not include that kind. 404 when the
- * bucket is in none of the caller's orgs, 403 without staff access.
+ * bucket is in none of the caller's orgs.
  */
 async function withBucketGroup<T>(
 	userId: string,
@@ -637,7 +626,6 @@ async function withBucketGroup<T>(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<BucketRow>(
 			`SELECT ${COLUMNS} FROM universe.bucket
@@ -711,7 +699,7 @@ function positionedLocations(orgId: string, group: FilterGroup) {
 /**
  * The bucket map's opening view: how many located matches there are and the
  * box around them. Empty when the bucket does not include locations. 404 when
- * it is in none of the caller's orgs, 403 without staff access.
+ * it is in none of the caller's orgs.
  */
 export function getBucketMapOverview(userId: string, bucketId: string): Promise<BucketMapOverview> {
 	return withBucketGroup(
@@ -751,7 +739,7 @@ export function getBucketMapOverview(userId: string, bucketId: string): Promise<
  * matches come back as single points. Past that they are merged per grid cell
  * (see clusterCellDegrees); a cell holding one location still comes back as a
  * point. Empty when the bucket does not include locations. 404 when it is in
- * none of the caller's orgs, 403 without staff access.
+ * none of the caller's orgs.
  */
 export function getBucketMapViewport(
 	userId: string,

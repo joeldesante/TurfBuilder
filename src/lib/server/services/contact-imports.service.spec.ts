@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => {
 	class StorageNotConfiguredError extends Error {}
 	return {
-		requireOrgPermission: vi.fn(),
+		requireActiveMembership: vi.fn(),
 		requireContactImportOrg: vi.fn(),
 		presignContactImportUpload: vi.fn(),
 		presignContactImportDownload: vi.fn(),
@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('$lib/server/list-access', () => ({
-	requireOrgPermission: mocks.requireOrgPermission,
+	requireActiveMembership: mocks.requireActiveMembership,
 	requireContactImportOrg: mocks.requireContactImportOrg
 }));
 vi.mock('$lib/server/database', () => ({
@@ -37,7 +37,6 @@ import {
 	completeContactImport,
 	createContactImportUpload,
 	getContactImportDownload,
-	IMPORT_RETENTION_DAYS,
 	isContactImportAvailable,
 	listContactImports
 } from './contact-imports.service';
@@ -59,7 +58,7 @@ const row = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireOrgPermission.mockResolvedValue(undefined);
+	mocks.requireActiveMembership.mockResolvedValue(undefined);
 	mocks.requireContactImportOrg.mockResolvedValue(ORG);
 	mocks.presignContactImportUpload.mockResolvedValue({
 		url: 'https://signed.example/put',
@@ -125,35 +124,6 @@ describe('CompleteContactImportSchema', () => {
 });
 
 describe('createContactImportUpload', () => {
-	it('records the file and signs an upload for staff of the org', async () => {
-		const result = await createContactImportUpload('u1', ORG, input);
-
-		expect(result).toEqual({ id: expect.any(String), url: 'https://signed.example/put', key: KEY });
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-		expect(mocks.presignContactImportUpload).toHaveBeenCalledWith(ORG, result.id, 120_000);
-		const [sql, params] = mocks.query.mock.calls[0];
-		expect(sql).toContain('INSERT INTO universe.contact_import_file');
-		expect(params).toEqual([
-			result.id,
-			ORG,
-			KEY,
-			'people.csv',
-			120_000,
-			'u1',
-			IMPORT_RETENTION_DAYS
-		]);
-	});
-
-	it('signs and records nothing without staff access', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(createContactImportUpload('u1', ORG, input)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(mocks.presignContactImportUpload).not.toHaveBeenCalled();
-		expect(mocks.query).not.toHaveBeenCalled();
-	});
-
 	it('answers 503 and records nothing when storage is not set up', async () => {
 		mocks.presignContactImportUpload.mockRejectedValue(
 			new mocks.StorageNotConfiguredError('Storage is not set up.')
@@ -183,26 +153,6 @@ describe('completeContactImport', () => {
 			sql.includes('SELECT size_bytes') ? { rows: [{ size_bytes: size }] } : { rows: updated }
 		);
 	}
-
-	it('marks the file ready with its rows and index and answers it as the list shows it', async () => {
-		answers();
-
-		const file = await completeContactImport('u1', IMPORT, index(1500, [40, 41_000]));
-
-		expect(file).toEqual({
-			id: IMPORT,
-			file_name: 'people.csv',
-			size_bytes: 120_000,
-			row_count: 1500,
-			uploaded_at: '2026-11-15T14:00:00.000Z',
-			expires_at: '2026-12-15T14:00:00.000Z',
-			preserved: false
-		});
-		const [sql, params] = mocks.query.mock.calls[1];
-		expect(sql).toContain('row_offsets = $5::bigint[]');
-		expect(params).toEqual([IMPORT, ORG, 1500, 1000, [40, 41_000]]);
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-	});
 
 	it('does not send the index back in the file the list shows', async () => {
 		answers();
@@ -254,14 +204,6 @@ describe('completeContactImport', () => {
 		});
 	});
 
-	it('answers 403 without staff access, and saves nothing', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(completeContactImport('u1', IMPORT, index(0, []))).rejects.toMatchObject({
-			status: 403
-		});
-		expect(mocks.query).not.toHaveBeenCalled();
-	});
 });
 
 describe('archiveContactImport', () => {
@@ -281,13 +223,6 @@ describe('archiveContactImport', () => {
 		expect(mocks.presignContactImportUpload).not.toHaveBeenCalled();
 	});
 
-	it("needs staff access to the file's organization", async () => {
-		await archiveContactImport('u1', IMPORT);
-
-		expect(mocks.requireContactImportOrg).toHaveBeenCalledWith('u1', IMPORT);
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-	});
-
 	it("answers 404 when the file is in none of the caller's organizations, and changes nothing", async () => {
 		mocks.requireContactImportOrg.mockRejectedValue({ status: 404 });
 
@@ -301,12 +236,6 @@ describe('archiveContactImport', () => {
 		await expect(archiveContactImport('u1', IMPORT)).rejects.toMatchObject({ status: 404 });
 	});
 
-	it('answers 403 without staff access, and changes nothing', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(archiveContactImport('u1', IMPORT)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.query).not.toHaveBeenCalled();
-	});
 });
 
 describe('listContactImports', () => {
@@ -328,12 +257,6 @@ describe('listContactImports', () => {
 		expect((await listContactImports('u1', ORG))[0].row_count).toBeNull();
 	});
 
-	it('lists nothing without staff access', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(listContactImports('u1', ORG)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.query).not.toHaveBeenCalled();
-	});
 });
 
 describe('getContactImportDownloadUrl', () => {
@@ -343,32 +266,10 @@ describe('getContactImportDownloadUrl', () => {
 		});
 	});
 
-	it('signs a read of the stored file, and gives the row index, for staff of its org', async () => {
-		expect(await getContactImportDownload('u1', IMPORT)).toEqual({
-			url: 'https://signed.example/get',
-			rowIndex: { interval: 1000, offsets: [40, 41_000] }
-		});
-
-		expect(mocks.requireContactImportOrg).toHaveBeenCalledWith('u1', IMPORT);
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-		expect(mocks.presignContactImportDownload).toHaveBeenCalledWith(KEY);
-		const [sql, params] = mocks.query.mock.calls[0];
-		expect(sql).toContain("status = 'ready'");
-		expect(sql).toContain('deleted_at IS NULL');
-		expect(params).toEqual([IMPORT, ORG]);
-	});
-
 	it("answers 404 for an import in none of the caller's organizations, and signs nothing", async () => {
 		mocks.requireContactImportOrg.mockRejectedValue({ status: 404 });
 
 		await expect(getContactImportDownload('u1', IMPORT)).rejects.toMatchObject({ status: 404 });
-		expect(mocks.presignContactImportDownload).not.toHaveBeenCalled();
-	});
-
-	it('answers 403 without staff access, and signs nothing', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(getContactImportDownload('u1', IMPORT)).rejects.toMatchObject({ status: 403 });
 		expect(mocks.presignContactImportDownload).not.toHaveBeenCalled();
 	});
 
@@ -400,23 +301,10 @@ describe('getContactImportDownloadUrl', () => {
 });
 
 describe('isContactImportAvailable', () => {
-	it('is true when storage is set up', async () => {
-		mocks.isStorageConfigured.mockResolvedValue(true);
-
-		expect(await isContactImportAvailable('u1', ORG)).toBe(true);
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-	});
-
 	it('is false when storage is not set up', async () => {
 		mocks.isStorageConfigured.mockResolvedValue(false);
 
 		expect(await isContactImportAvailable('u1', ORG)).toBe(false);
 	});
 
-	it('does not look at storage without staff access', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(isContactImportAvailable('u1', ORG)).rejects.toMatchObject({ status: 403 });
-		expect(mocks.isStorageConfigured).not.toHaveBeenCalled();
-	});
 });

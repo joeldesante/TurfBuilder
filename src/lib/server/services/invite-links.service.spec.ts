@@ -4,10 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg, canInfra, platformRevoke } = vi.hoisted(() => ({
+const { mockClient, platformRevoke } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn(),
-	canInfra: vi.fn(),
 	platformRevoke: vi.fn(async () => undefined)
 }));
 
@@ -23,7 +21,6 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/permissions', () => ({ canOrg, canInfra }));
 vi.mock('$lib/server/services/platform-organizations.service', () => ({
 	revokeInviteLink: platformRevoke
 }));
@@ -65,24 +62,9 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
-	canInfra.mockResolvedValue(false);
 	stub();
 });
 
-describe('every operation', () => {
-	it.each([
-		['listInviteLinks', () => listInviteLinks('u1', ORG)],
-		['createInviteLink', () => createInviteLink('u1', ORG, null)],
-		['setSlugInvite', () => setSlugInvite('u1', ORG, true)]
-	])('%s answers 403 without member.invite and changes nothing', async (_name, run) => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(run()).rejects.toMatchObject({ status: 403 });
-		const sql = mockClient.query.mock.calls.map((c) => String(c[0])).join('\n');
-		expect(sql).not.toMatch(/org_invite_link|org_slug_invite/);
-	});
-});
 
 describe('listInviteLinks', () => {
 	it("returns the org's links and treats a missing slug row as off", async () => {
@@ -133,15 +115,6 @@ describe('createInviteLink', () => {
 });
 
 describe('revokeInviteLink', () => {
-	it('hands an infra admin with orgs.manage to the audited platform revoke', async () => {
-		canInfra.mockResolvedValue(true);
-
-		await revokeInviteLink('u1', 'tok');
-
-		expect(platformRevoke).toHaveBeenCalledWith('u1', 'tok');
-		expect(sqlRun('DELETE FROM org_invite_link')).toBeUndefined();
-	});
-
 	it('answers 404 for an unknown link', async () => {
 		stub(() => ({ rowCount: 0, rows: [] }));
 

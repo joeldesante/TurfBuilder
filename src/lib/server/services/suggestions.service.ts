@@ -1,11 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/database';
-import {
-	requireLocationEditOrg,
-	requireOrgPermission,
-	requireSuggestionOrg
-} from '$lib/server/list-access';
+import { requireLocationEditOrg, requireSuggestionOrg, requireActiveMembership } from '$lib/server/list-access';
 import { currentAddressJoin, locationColumns } from './contact-columns';
 import {
 	applyApprovedProposal,
@@ -197,7 +193,7 @@ export async function listPendingReviews(
 	userId: string,
 	orgId: string
 ): Promise<{ suggestions: PendingSuggestion[]; edits: PendingEdit[] }> {
-	await requireOrgPermission(userId, orgId, 'location.read');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const suggestions = await client.query<PendingSuggestion>(
@@ -262,7 +258,7 @@ export async function approveSuggestion(
 	suggestionId: string
 ): Promise<{ entity_id: string }> {
 	const orgId = await requireSuggestionOrg(userId, suggestionId);
-	await requireOrgPermission(userId, orgId, 'location.create');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{ entity_id: string }>(
@@ -284,7 +280,7 @@ export async function approveSuggestion(
  */
 export async function rejectSuggestion(userId: string, suggestionId: string): Promise<void> {
 	const orgId = await requireSuggestionOrg(userId, suggestionId);
-	await requireOrgPermission(userId, orgId, 'location.delete');
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		const pending = await client.query<{ entity_id: string }>(
@@ -310,7 +306,7 @@ export async function approveLocationEdit(
 	editId: string
 ): Promise<{ entity_id: string }> {
 	const orgId = await requireLocationEditOrg(userId, editId);
-	await requireOrgPermission(userId, orgId, 'location.update');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const proposal = await findPendingProposal(client, editId, orgId);
@@ -336,7 +332,7 @@ export async function approveLocationEdit(
  */
 export async function rejectLocationEdit(userId: string, editId: string): Promise<void> {
 	const orgId = await requireLocationEditOrg(userId, editId);
-	await requireOrgPermission(userId, orgId, 'location.update');
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query(

@@ -10,7 +10,7 @@ import { listUsers } from '$lib/server/services/platform-users.service';
  *
  * @auth infra access
  * @query q {string} - Optional. Matches name, email, or username
- * @query status {'all'|'unverified'|'suspended'|'two_factor'|'infra_admin'|'no_orgs'|'never_active'} - Optional
+ * @query status {'all'|'unverified'|'suspended'|'two_factor'|'no_orgs'|'never_active'} - Optional
  * @query sort {'newest'|'oldest'|'recently_active'|'name'} - Optional. Default newest
  * @query page {number} - Optional. 1-based page of 100
  * @returns `{ items: PlatformUserRow[], totalCount, page, pageSize }`. 401 when signed out, 403 without infra access

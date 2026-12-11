@@ -2,7 +2,6 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import InfraQuickMenu from './InfraQuickMenu.svelte';
 	import { buildInfraNav } from '$lib/shared/utils/infra-nav';
-	import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
 
 	const links = [
 		{ label: 'Analytics', url: 'https://analytics.example.com' },
@@ -14,7 +13,7 @@
 		component: InfraQuickMenu,
 		tags: ['autodocs'],
 		argTypes: {
-			groups: { control: false, description: 'The infra pages and external tools the admin can open.' },
+			groups: { control: false, description: 'The infra pages and external tools.' },
 			currentOrg: { control: 'object', description: 'The organization being viewed, for a shortcut to its infra page.' },
 			open: { control: 'boolean' }
 		},
@@ -27,15 +26,13 @@
 	});
 </script>
 
-<Story name="Full access" args={{ groups: buildInfraNav([...INFRA_PERMISSIONS], links), open: true }} />
+<Story name="Default" args={{ groups: buildInfraNav(links), open: true }} />
 
 <Story
 	name="On an organization page"
 	args={{
-		groups: buildInfraNav([...INFRA_PERMISSIONS], links),
+		groups: buildInfraNav(links),
 		currentOrg: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', name: 'Riverside Canvass' },
 		open: true
 	}}
 />
-
-<Story name="Read-only admin" args={{ groups: buildInfraNav(['access']), open: true }} />

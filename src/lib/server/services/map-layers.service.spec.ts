@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 import {
 	listMapLayers,
@@ -62,7 +59,6 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
@@ -75,11 +71,6 @@ describe('listMapLayers', () => {
 		expect(values).toEqual([ORG]);
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listMapLayers('u1', ORG)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('the shapes', () => {
@@ -143,14 +134,6 @@ describe('createMapLayer', () => {
 		]);
 	});
 
-	it('answers 403 without staff access and writes nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(
-			createMapLayer('u1', ORG, { name: 'Wards', color: '#2f6fed', label_field: null, geojson })
-		).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('INSERT INTO public.map_layer')).toBeUndefined();
-	});
 });
 
 describe('updateMapLayer', () => {
@@ -180,12 +163,6 @@ describe('deleteMapLayer', () => {
 		expect(sqlRun('DELETE FROM public.map_layer')![1]).toEqual([LAYER, ORG]);
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(deleteMapLayer('u1', LAYER)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('DELETE FROM public.map_layer')).toBeUndefined();
-	});
 });
 
 describe('reorderMapLayers', () => {

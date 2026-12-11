@@ -6,9 +6,8 @@ vi.mock('$env/dynamic/private', () => ({
 
 // Hoisted so the mock factories, which vitest lifts above this file's consts,
 // can still reach them.
-const { mockClient, canOrg, presignDocumentDownload } = vi.hoisted(() => ({
+const { mockClient, presignDocumentDownload } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn(),
 	presignDocumentDownload: vi.fn()
 }));
 
@@ -25,7 +24,6 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 vi.mock('$lib/server/storage', () => ({ presignDocumentDownload }));
 
 import { GET, DELETE } from './+server';
@@ -68,7 +66,6 @@ function get(p = params) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	presignDocumentDownload.mockResolvedValue('https://signed.example/get');
 	stubDocument(pending);
 });
@@ -154,11 +151,6 @@ describe('GET list document', () => {
 		expect(members[1]).toEqual(['u1']);
 	});
 
-	it('returns 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(get()).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('DELETE list document', () => {
@@ -227,10 +219,4 @@ describe('DELETE list document', () => {
 		await expect(del(params, {})).rejects.toMatchObject({ status: 401 });
 	});
 
-	it('returns 403 without staff access and deletes nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(del()).rejects.toMatchObject({ status: 403 });
-		expect(softDelete()).toBeUndefined();
-	});
 });

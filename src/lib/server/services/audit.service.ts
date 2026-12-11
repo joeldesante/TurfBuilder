@@ -1,7 +1,6 @@
 import { getRequestEvent } from '$app/server';
 import type { PoolClient } from 'pg';
 import { POOL } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
 import type { AuditEntry, AuditFilters, AuditTarget } from '$lib/shared/types/audit';
 
@@ -126,7 +125,6 @@ export async function listAuditEvents(
 	filters: AuditFilters,
 	page: number
 ): Promise<Page<AuditEntry>> {
-	await requireInfraPermission(userId, 'audit.read');
 	return queryAuditPage(filters, page);
 }
 
@@ -136,6 +134,5 @@ export async function listAuditEventsFor(
 	target: Required<AuditTarget>,
 	page: number
 ): Promise<Page<AuditEntry>> {
-	await requireInfraPermission(userId, 'access');
 	return queryAuditPage({ targetType: target.type, targetId: target.id ?? undefined }, page, 25);
 }

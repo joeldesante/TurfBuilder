@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg';
 import Papa from 'papaparse';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireLocationOrg, requireOrgPermission } from '$lib/server/list-access';
+import { requireLocationOrg, requireActiveMembership } from '$lib/server/list-access';
 import type { AddressFields } from '$lib/schemas/address';
 import type { LocationFields, LocationPatch } from '$lib/schemas/location';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
@@ -666,7 +666,7 @@ export async function listOrgLocations(
 	orgId: string,
 	requested: number
 ): Promise<Page<OrgLocationRow>> {
-	await requireOrgPermission(userId, orgId, 'location.read');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, (client) => queryOrgLocationsPage(client, orgId, requested));
 }
@@ -704,7 +704,7 @@ export async function listLocationsInViewport(
 	orgId: string,
 	viewport: Viewport
 ): Promise<{ locations: OrgLocationRow[]; truncated: boolean }> {
-	await requireOrgPermission(userId, orgId, 'location.read');
+	await requireActiveMembership(userId, orgId);
 	const boxes = envelopes(viewport);
 
 	// $1 is the org, so each box's four corners start at $2.
@@ -748,7 +748,7 @@ export async function createOrgLocation(
 	orgId: string,
 	fields: LocationFields
 ): Promise<{ entity_id: string; id: string }> {
-	await requireOrgPermission(userId, orgId, 'location.create');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { entityId, versionId } = await insertLocation(client, orgId, fields, userId, 'manual');
@@ -767,7 +767,7 @@ export async function updateLocation(
 	patch: LocationPatch
 ): Promise<{ entity_id: string; id: string }> {
 	const orgId = await requireLocationOrg(userId, entityId);
-	await requireOrgPermission(userId, orgId, 'location.update');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const current = await readCurrentVersion(client, orgId, entityId);
@@ -793,7 +793,7 @@ export async function updateLocation(
  */
 export async function deleteLocation(userId: string, entityId: string): Promise<void> {
 	const orgId = await requireLocationOrg(userId, entityId);
-	await requireOrgPermission(userId, orgId, 'location.delete');
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		const closed = await softDeleteLocation(client, orgId, entityId);
@@ -841,7 +841,7 @@ export async function importLocationsCsv(
 	orgId: string,
 	text: string
 ): Promise<ImportResult> {
-	await requireOrgPermission(userId, orgId, 'location.create');
+	await requireActiveMembership(userId, orgId);
 
 	const candidates = Papa.parse<Record<string, unknown>>(text, {
 		header: true,
@@ -906,7 +906,7 @@ export async function getLocationsOverview(
 	orgId: string,
 	requested: number
 ): Promise<LocationsOverview> {
-	await requireOrgPermission(userId, orgId, 'location.read');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const page = await queryOrgLocationsPage(client, orgId, requested);
@@ -959,7 +959,7 @@ export async function getLocationByVersion(
 	orgId: string,
 	versionId: string
 ): Promise<LocationDetail> {
-	await requireOrgPermission(userId, orgId, 'system.access');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<LocationDetail>(

@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -48,25 +45,10 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
 describe('every operation', () => {
-	it.each([
-		['listBucketScripts', () => listBucketScripts('u1', BUCKET)],
-		['createScript', () => createScript('u1', BUCKET, { name: 'A' })],
-		['getScript', () => getScript('u1', SCRIPT)],
-		['updateScript', () => updateScript('u1', SCRIPT, { contents: 'Hi' })]
-	])('%s answers 403 without staff access and changes nothing', async (_name, run) => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(run()).rejects.toMatchObject({ status: 403 });
-
-		const sql = mockClient.query.mock.calls.map((c) => String(c[0])).join('\n');
-		expect(sql).not.toMatch(/INSERT INTO universe|UPDATE universe/);
-	});
-
 	it.each([
 		['getScript', () => getScript('u1', SCRIPT)],
 		['updateScript', () => updateScript('u1', SCRIPT, { name: 'A' })]

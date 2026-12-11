@@ -101,7 +101,7 @@
 					activeBucket.filter,
 					locationCount
 				)
-			: buildStaffNav(data.organization.slug, data.activePlugins, data.organization, data.buckets)
+			: buildStaffNav(data.organization.slug, data.activePlugins, data.buckets)
 	);
 	const panelTitle = $derived(activeBucket ? activeBucket.name : undefined);
 

@@ -3,7 +3,7 @@ import type { PoolClient } from 'pg';
 import Papa from 'papaparse';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireOrgPermission } from '$lib/server/list-access';
+import { requireActiveMembership } from '$lib/server/list-access';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
 import type { Page } from '$lib/shared/utils/pagination';
 
@@ -17,7 +17,6 @@ export interface OrgPersonRow {
 }
 
 // There are no person.* permission keys yet, so people use the staff check.
-const PERMISSION = 'system.access';
 
 /**
  * One page of the org's current people, by last then first name. For callers
@@ -58,7 +57,7 @@ export async function listOrgPeople(
 	orgId: string,
 	requested: number
 ): Promise<Page<OrgPersonRow>> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, (client) => queryOrgPeoplePage(client, orgId, requested));
 }
@@ -86,7 +85,7 @@ export async function getPerson(
 	orgId: string,
 	personId: string
 ): Promise<PersonProfileRow> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const person = await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<PersonProfileRow>(
@@ -142,7 +141,7 @@ export async function importPeopleCsv(
 	orgId: string,
 	csv: string
 ): Promise<ImportResult> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const candidates = Papa.parse<Record<string, unknown>>(csv, {
 		header: true,

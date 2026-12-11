@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -21,8 +20,6 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
-
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SURVEY = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -30,7 +27,6 @@ const found = { rowCount: 1, rows: [{ id: SURVEY }] };
 
 import {
 	listBucketSurveys,
-	listSurveyQuestions,
 	createSurvey,
 	getSurvey,
 	replaceSurvey,
@@ -57,29 +53,10 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
 describe('every operation', () => {
-	it.each([
-		['listBucketSurveys', () => listBucketSurveys('u1', BUCKET)],
-		['listSurveyQuestions', () => listSurveyQuestions('u1', SURVEY)],
-		['createSurvey', () => createSurvey('u1', BUCKET, { name: 'A' })],
-		['getSurvey', () => getSurvey('u1', SURVEY)],
-		['replaceSurvey', () => replaceSurvey('u1', SURVEY, { name: 'A' })],
-		['updateSurvey', () => updateSurvey('u1', SURVEY, { name: 'A' })],
-		['deleteSurvey', () => deleteSurvey('u1', SURVEY)],
-		['replaceSurveyQuestions', () => replaceSurveyQuestions('u1', SURVEY, [])]
-	])('%s answers 403 without staff access and changes nothing', async (_name, run) => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(run()).rejects.toMatchObject({ status: 403 });
-
-		const sql = mockClient.query.mock.calls.map((c) => String(c[0])).join('\n');
-		expect(sql).not.toMatch(/INSERT INTO universe|UPDATE universe|DELETE FROM universe/);
-	});
-
 	it.each([
 		['listBucketSurveys', () => listBucketSurveys('u1', BUCKET)],
 		['createSurvey', () => createSurvey('u1', BUCKET, { name: 'A' })]

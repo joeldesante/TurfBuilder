@@ -1,15 +1,9 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/database';
-import {
-	requireBucketOrg,
-	requireListAccess,
-	requireListOrg,
-	requireOrgPermission
-} from '$lib/server/list-access';
+import { requireBucketOrg, requireListAccess, requireListOrg, requireActiveMembership } from '$lib/server/list-access';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
 import type { Page } from '$lib/shared/utils/pagination';
-import { canOrg } from '$lib/server/permissions';
 import { recordEvent } from './activity.service';
 import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters';
 import { findBucketById } from './buckets.service';
@@ -32,7 +26,6 @@ export async function listBucketLists(userId: string, bucketId: string): Promise
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await canOrg(client, userId, orgId, 'system.access'))) throw error(403, 'Forbidden');
 
 		const result = await client.query<List>(
 			`SELECT l.id, l.name, l.bucket, l.entity_type, l.expires_at, l.created_at,
@@ -233,7 +226,6 @@ export async function createBucketList(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	const created = await withOrgTransaction(orgId, async (client) => {
-		if (!(await canOrg(client, userId, orgId, 'system.access'))) throw error(403, 'Forbidden');
 		return createList(client, orgId, bucketId, input);
 	});
 
@@ -261,7 +253,7 @@ export async function getBucketList(
 	bucketSlug: string,
 	listId: string
 ): Promise<BucketList> {
-	await requireOrgPermission(userId, orgId, 'system.access');
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<BucketList>(
@@ -314,7 +306,6 @@ export async function getListDetail(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await canOrg(client, userId, orgId, 'system.access'))) throw error(403, 'Forbidden');
 
 		const listResult = await client.query<ListDetail['list']>(
 			`SELECT id, name, entity_type, expires_at, created_at

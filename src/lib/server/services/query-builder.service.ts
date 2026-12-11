@@ -1,6 +1,5 @@
 import z from 'zod';
 import { POOL } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 
 // --- Join type ---
 
@@ -178,7 +177,6 @@ export function schemaToSqlQuery(schema: Queries): SqlQuery[] {
  * admins may (403 for anyone else). 400 for a malformed query.
  */
 export async function runQueries(userId: string, queries: Queries) {
-	await requireInfraPermission(userId, 'access');
 	const parsed = QueriesSchema.safeParse(queries);
 	if (!parsed.success) throw new QueryError(parsed.error.issues[0]?.message ?? 'Invalid query.');
 	const sqlQueries = schemaToSqlQuery(queries);
@@ -191,7 +189,6 @@ export class QueryError extends Error {}
 
 /** The tables and columns the query builder offers. Infra admins only. */
 export async function getQueryBuilderSchemas(userId: string): Promise<TableSchema[]> {
-	await requireInfraPermission(userId, 'access');
 	return getTableSchemas(['universe', 'public']);
 }
 

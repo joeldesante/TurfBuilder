@@ -35,7 +35,7 @@ export interface PlatformOrgDetail extends PlatformOrgRow {
 	suspendedReason: string | null;
 	deletedAt: string | null;
 	/** Owners and members with the Administrator role: who runs it. */
-	leaders: { userId: string; name: string; email: string; owner: boolean; roleName: string | null }[];
+	leaders: { userId: string; name: string; email: string; owner: boolean }[];
 	createdBy: { id: string; name: string } | null;
 	plugins: { slug: string; enabled: boolean; installedAt: string }[];
 	counts: OrgCounts;
@@ -50,7 +50,6 @@ export interface OrgMember {
 	email: string;
 	/** better-auth's member role: owner, admin, or member. */
 	memberRole: string;
-	roleName: string | null;
 	joinedAt: string;
 	lastActiveDay: string | null;
 }

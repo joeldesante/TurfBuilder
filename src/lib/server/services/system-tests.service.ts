@@ -1,14 +1,12 @@
 import { error } from '@sveltejs/kit';
 import { POOL } from '$lib/server/database';
 import { deliverEmail, isMailConfigured } from '$lib/server/mail';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { StorageNotConfiguredError, testStorage } from '$lib/server/storage';
 import { audit } from './audit.service';
 import { logger } from '$lib/server/logger';
 
 /** Sends a short test email to the admin's own address. 409 when mail is not set up, 502 when it is refused. */
 export async function sendTestMail(userId: string): Promise<{ to: string }> {
-	await requireInfraPermission(userId, 'settings.manage');
 	if (!(await isMailConfigured())) throw error(409, 'Mail is not set up. Set a sending domain first.');
 
 	const admin = await POOL.query<{ email: string }>(`SELECT email FROM auth.user WHERE id = $1`, [userId]);
@@ -27,7 +25,6 @@ export async function sendTestMail(userId: string): Promise<{ to: string }> {
 
 /** Writes and removes a probe object in the bucket. 409 when storage is not set up, 502 when it is unreachable. */
 export async function testStorageConnection(userId: string): Promise<void> {
-	await requireInfraPermission(userId, 'settings.manage');
 	try {
 		await testStorage();
 	} catch (e) {

@@ -10,7 +10,6 @@ export async function fireHook<K extends keyof PluginHooks>(
 	hookName: K,
 	orgId: string,
 	userId: string,
-	userRole: NonNullable<App.Locals['organization']>['role'],
 	...args: Parameters<NonNullable<PluginHooks[K]>> extends [...infer A, any] ? A : never
 ): Promise<void> {
 	const plugins = await getActivePlugins(orgId);
@@ -21,7 +20,6 @@ export async function fireHook<K extends keyof PluginHooks>(
 			const ctx: PluginContext = {
 				orgId,
 				userId,
-				userRole,
 				config
 			};
 			return hook(...(args as unknown[]), ctx);

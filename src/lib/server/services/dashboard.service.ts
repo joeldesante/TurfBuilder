@@ -1,7 +1,5 @@
-import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/database';
-import { canOrg } from '$lib/server/permissions';
 import { findBucketBySlug } from './buckets.service';
 import { buildFilterQuery, FILTER_COLUMNS } from './filters.service';
 import type { BucketFilters } from '$lib/shared/types/filters';
@@ -220,7 +218,6 @@ export async function getDashboard(
 	range: DashboardRange
 ): Promise<{ progress: DashboardProgress; points: DashboardPoint[] }> {
 	const bucket = await withOrgTransaction(orgId, async (client) => {
-		if (!(await canOrg(client, userId, orgId, 'system.access'))) throw error(403, 'Forbidden');
 		return bucketSlug ? findBucketBySlug(client, orgId, bucketSlug) : null;
 	});
 

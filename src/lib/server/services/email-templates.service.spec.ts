@@ -6,7 +6,6 @@ vi.mock('$env/dynamic/private', () => ({
 
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn(), connect: vi.fn() },
-	requireInfraPermission: vi.fn(),
 	audit: vi.fn(),
 	deliverEmail: vi.fn(),
 	isMailConfigured: vi.fn()
@@ -15,9 +14,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$lib/server/database', () => ({
 	POOL: mocks.pool,
 	withTransaction: async (fn: (c: unknown) => unknown) => fn(mocks.pool)
-}));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
 }));
 vi.mock('$lib/server/mail', () => ({
 	deliverEmail: mocks.deliverEmail,
@@ -48,7 +44,6 @@ const row = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	mocks.isMailConfigured.mockResolvedValue(true);
 	mocks.pool.query.mockImplementation(async (sql: string) => {
 		if (sql.includes('FROM auth.user'))
@@ -57,23 +52,6 @@ beforeEach(() => {
 	});
 });
 
-describe('access', () => {
-	it('needs settings.manage for every read and write', async () => {
-		mocks.requireInfraPermission.mockRejectedValue(Object.assign(new Error('no'), { status: 403 }));
-
-		for (const call of [
-			() => listEmailTemplates(ADMIN),
-			() => getEmailTemplate(ADMIN, KEY),
-			() => updateEmailTemplate(ADMIN, KEY, { subject: 's', htmlBody: 'b' }),
-			() => resetEmailTemplate(ADMIN, KEY),
-			() => sendTemplateTest(ADMIN, KEY)
-		]) {
-			await expect(call()).rejects.toMatchObject({ status: 403 });
-		}
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'settings.manage');
-		expect(mocks.pool.query).not.toHaveBeenCalled();
-	});
-});
 
 describe('reading', () => {
 	it('flags a template as customized only when its text differs from the default', async () => {

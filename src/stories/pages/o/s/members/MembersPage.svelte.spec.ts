@@ -4,27 +4,17 @@ import { page } from '@vitest/browser/context';
 import MembersPage from './MembersPage.svelte';
 
 const sampleMembers = [
-	{ id: '1', name: 'Alice Johnson', email: 'alice@example.com', role_id: 'r1', role_name: 'Owner' },
-	{ id: '2', name: 'Bob Smith', email: 'bob@example.com', role_id: 'r2', role_name: 'Member' },
-	{ id: '3', name: 'Carol White', email: 'carol@example.com', role_id: null, role_name: null }
-];
-
-const sampleRoles = [
-	{ id: 'r1', name: 'Owner' },
-	{ id: 'r2', name: 'Member' }
+	{ id: '1', name: 'Alice Johnson', email: 'alice@example.com' },
+	{ id: '2', name: 'Bob Smith', email: 'bob@example.com' },
+	{ id: '3', name: 'Carol White', email: 'carol@example.com' }
 ];
 
 const baseProps = {
 	members: sampleMembers,
-	roles: sampleRoles,
-	canRemoveMembers: false,
-	canManageRoles: false,
-	canInvite: false,
 	inviteLinks: [],
 	slugInviteEnabled: false,
 	orgSlug: 'test-org',
 	onRemove: vi.fn(),
-	onAssignRole: vi.fn(),
 	onCreateLink: vi.fn(),
 	onRevokeLink: vi.fn(),
 	onToggleSlugInvite: vi.fn()
@@ -43,47 +33,27 @@ describe('MembersPage', () => {
 		await expect.element(page.getByText('Bob Smith')).toBeVisible();
 	});
 
-	it('renders member role names', async () => {
-		render(MembersPage, baseProps);
-		await expect.element(page.getByText('Owner', { exact: true })).toBeVisible();
-		await expect.element(page.getByText('Member', { exact: true })).toBeVisible();
-	});
-
 	it('shows empty state when no members', async () => {
 		render(MembersPage, { ...baseProps, members: [] });
 		await expect.element(page.getByText('No members yet.')).toBeVisible();
 	});
 
-	it('shows remove buttons when canRemoveMembers is true', async () => {
-		render(MembersPage, { ...baseProps, canRemoveMembers: true });
+	it('shows a remove button for each member', async () => {
+		render(MembersPage, baseProps);
 		const removeButtons = page.getByRole('button', { name: 'Remove member' });
 		await expect.element(removeButtons.first()).toBeVisible();
 	});
 
-	it('hides remove buttons when canRemoveMembers is false', async () => {
-		render(MembersPage, baseProps);
-		await expect
-			.element(page.getByRole('button', { name: 'Remove member' }))
-			.not.toBeInTheDocument();
-	});
-
 	it('calls onRemove with the correct user id', async () => {
 		const onRemove = vi.fn().mockResolvedValue(undefined);
-		render(MembersPage, { ...baseProps, canRemoveMembers: true, onRemove });
+		render(MembersPage, { ...baseProps, onRemove });
 		await page.getByRole('button', { name: 'Remove member' }).first().click();
 		expect(onRemove).toHaveBeenCalledWith(sampleMembers[0].id);
 	});
 
-	it('shows InviteLinksSection when canInvite is true', async () => {
-		render(MembersPage, { ...baseProps, canInvite: true });
-		await expect.element(page.getByRole('heading', { name: 'Invite Links' })).toBeVisible();
-	});
-
-	it('hides InviteLinksSection when canInvite is false', async () => {
+	it('shows the invite links section', async () => {
 		render(MembersPage, baseProps);
-		await expect
-			.element(page.getByRole('heading', { name: 'Invite Links' }))
-			.not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Invite Links' })).toBeVisible();
 	});
 
 	it('shows no page links when every member fits on one page', async () => {
@@ -100,61 +70,5 @@ describe('MembersPage', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Next page' }).first())
 			.toHaveAttribute('href', '?page=3');
-	});
-
-	describe('assigning a role', () => {
-		const manage = { ...baseProps, canManageRoles: true };
-
-		it('shows plain text, not a dropdown, without permission to manage roles', async () => {
-			render(MembersPage, { props: baseProps });
-			await expect
-				.element(page.getByRole('button', { name: 'Role for Alice Johnson' }))
-				.not.toBeInTheDocument();
-		});
-
-		it("shows each member's role in a dropdown", async () => {
-			render(MembersPage, { props: manage });
-			await expect
-				.element(page.getByRole('button', { name: 'Role for Bob Smith' }))
-				.toHaveTextContent('Member');
-			await expect
-				.element(page.getByRole('button', { name: 'Role for Carol White' }))
-				.toHaveTextContent('— No role —');
-		});
-
-		it('assigns the chosen role', async () => {
-			const onAssignRole = vi.fn().mockResolvedValue(undefined);
-			render(MembersPage, { props: { ...manage, onAssignRole } });
-
-			await page.getByRole('button', { name: 'Role for Carol White' }).click();
-			await page.getByRole('option', { name: 'Owner' }).click();
-
-			expect(onAssignRole).toHaveBeenCalledWith('3', 'r1');
-		});
-
-		it('removes a role by choosing no role', async () => {
-			const onAssignRole = vi.fn().mockResolvedValue(undefined);
-			render(MembersPage, { props: { ...manage, onAssignRole } });
-
-			await page.getByRole('button', { name: 'Role for Bob Smith' }).click();
-			await page.getByRole('option', { name: '— No role —' }).click();
-
-			expect(onAssignRole).toHaveBeenCalledWith('2', null);
-		});
-
-		it('goes back to the real role when the change is refused', async () => {
-			const onAssignRole = vi.fn().mockRejectedValue(new Error('refused'));
-			render(MembersPage, { props: { ...manage, onAssignRole } });
-
-			await page.getByRole('button', { name: 'Role for Bob Smith' }).click();
-			await page
-				.getByRole('option', { name: 'Owner' })
-				.click()
-				.catch(() => {});
-
-			await expect
-				.element(page.getByRole('button', { name: 'Role for Bob Smith' }))
-				.toHaveTextContent('Member');
-		});
 	});
 });

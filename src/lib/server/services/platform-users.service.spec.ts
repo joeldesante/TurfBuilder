@@ -7,12 +7,7 @@ vi.mock('$env/dynamic/private', () => ({
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn(), connect: vi.fn() },
 	client: { query: vi.fn(), release: vi.fn() },
-	requireInfraPermission: vi.fn(),
-	canInfra: vi.fn(),
 	audit: vi.fn(),
-	lockAdminChanges: vi.fn(),
-	requireAnAdminLeft: vi.fn(),
-	requireNotStronger: vi.fn(),
 	isMailConfigured: vi.fn(),
 	requestPasswordReset: vi.fn(),
 	sendVerificationEmail: vi.fn()
@@ -23,10 +18,6 @@ vi.mock('$lib/server/database', () => ({
 	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
 	// Plain transactions run on the pool mock, so query assertions read one place.
 	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.pool))
-}));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission,
-	canInfra: mocks.canInfra
 }));
 vi.mock('$lib/server/mail', () => ({ isMailConfigured: mocks.isMailConfigured }));
 vi.mock('$lib/auth', () => ({
@@ -41,15 +32,11 @@ vi.mock('./audit.service', () => ({ audit: mocks.audit, listAuditEventsFor: vi.f
 vi.mock('./activity.service', () => ({ queryActivityPage: vi.fn() }));
 vi.mock('./email-log.service', () => ({ queryEmailLogPage: vi.fn() }));
 vi.mock('./infra-admins.service', () => ({
-	lockAdminChanges: mocks.lockAdminChanges,
-	requireAnAdminLeft: mocks.requireAnAdminLeft,
-	requireNotStronger: mocks.requireNotStronger
 }));
 
 import {
 	deleteUser,
 	getUser,
-	listUsers,
 	queryUsersPage,
 	revokeUserSessions,
 	sendPasswordReset,
@@ -102,22 +89,12 @@ function respond(overrides: (sql: string) => unknown = () => undefined) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
-	mocks.canInfra.mockResolvedValue(false);
-	mocks.lockAdminChanges.mockResolvedValue(undefined);
-	mocks.requireAnAdminLeft.mockResolvedValue(undefined);
-	mocks.requireNotStronger.mockResolvedValue(undefined);
 	mocks.isMailConfigured.mockResolvedValue(true);
 	mocks.pool.connect.mockResolvedValue(mocks.client);
 	respond();
 });
 
 describe('listing users', () => {
-	it('requires access', async () => {
-		await listUsers(ADMIN, {}, 1);
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'access');
-	});
-
 	it('picks the page first, then computes the costly columns for that page only', async () => {
 		await queryUsersPage({ sort: 'recently_active' }, 1);
 
@@ -136,8 +113,7 @@ describe('listing users', () => {
 		expect(page.items[0]).toMatchObject({
 			id: TARGET,
 			orgCount: 2,
-			lastActiveDay: '2026-10-01',
-			isInfraAdmin: false
+			lastActiveDay: '2026-10-01'
 		});
 	});
 
@@ -180,11 +156,6 @@ describe('getUser', () => {
 });
 
 describe('updateUser', () => {
-	it('requires users.manage', async () => {
-		await updateUser(ADMIN, TARGET, { name: 'Grace H' });
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'users.manage');
-	});
-
 	it('marks a new email unverified and records what changed', async () => {
 		await updateUser(ADMIN, TARGET, { email: 'new@example.com' });
 
@@ -247,29 +218,6 @@ describe('sendPasswordReset', () => {
 	});
 });
 
-describe('changes to a stronger admin', () => {
-	// users.manage alone must not let an admin change the email of, reset, or
-	// sign out someone holding infra permissions they lack.
-	const refused = Object.assign(new Error('stronger'), { status: 403 });
-
-	it.each([
-		['updateUser', () => updateUser(ADMIN, TARGET, { email: 'mine@example.com' })],
-		['sendPasswordReset', () => sendPasswordReset(ADMIN, TARGET)],
-		['revokeUserSessions', () => revokeUserSessions(ADMIN, TARGET)],
-		['deleteUser', () => deleteUser(ADMIN, TARGET, 'grace@example.com')]
-	])('%s is refused and changes nothing', async (_name, call) => {
-		mocks.requireNotStronger.mockRejectedValue(refused);
-
-		await expect(call()).rejects.toMatchObject({ status: 403 });
-		expect(mocks.requireNotStronger).toHaveBeenCalledWith(ADMIN, TARGET);
-		const writes = mocks.pool.query.mock.calls.filter((c) => /^(UPDATE|DELETE)/.test(flat(c[0])));
-		expect(writes).toEqual([]);
-		expect(mocks.client.query).not.toHaveBeenCalled();
-		expect(mocks.requestPasswordReset).not.toHaveBeenCalled();
-		expect(mocks.audit).not.toHaveBeenCalled();
-	});
-});
-
 describe('suspendUser', () => {
 	it('bans the user and ends their sessions in one transaction', async () => {
 		await suspendUser(ADMIN, TARGET, { reason: 'Spam' });
@@ -281,13 +229,6 @@ describe('suspendUser', () => {
 		expect(sqls.at(-1)).toBe('COMMIT');
 	});
 
-	it('refuses yourself and infra admins', async () => {
-		await expect(suspendUser(ADMIN, ADMIN, { reason: 'x' })).rejects.toMatchObject({ status: 400 });
-		mocks.canInfra.mockResolvedValue(true);
-		await expect(suspendUser(ADMIN, TARGET, { reason: 'x' })).rejects.toMatchObject({
-			status: 409
-		});
-	});
 });
 
 describe('revokeUserSessions', () => {
@@ -321,21 +262,6 @@ describe('deleteUser', () => {
 		expect(sqls[0]).toBe('BEGIN');
 		expect(sqls.some((s) => s.includes('FOR UPDATE'))).toBe(true);
 		expect(sqls).toContain('ROLLBACK');
-	});
-
-	it('guards the last admin inside the delete, under the admin lock, and rolls back', async () => {
-		mocks.canInfra.mockResolvedValue(true);
-		mocks.requireAnAdminLeft.mockRejectedValue(Object.assign(new Error('last'), { status: 409 }));
-
-		await expect(deleteUser(ADMIN, TARGET, 'grace@example.com')).rejects.toMatchObject({
-			status: 409
-		});
-		expect(mocks.lockAdminChanges).toHaveBeenCalledWith(mocks.client);
-		expect(mocks.requireAnAdminLeft).toHaveBeenCalledWith(mocks.client, expect.any(String));
-		const sqls = mocks.client.query.mock.calls.map((c) => flat(c[0]));
-		expect(sqls).toContain('ROLLBACK');
-		expect(sqls).not.toContain('COMMIT');
-		expect(mocks.audit).not.toHaveBeenCalled();
 	});
 
 	it('anonymizes rather than deleting the row', async () => {

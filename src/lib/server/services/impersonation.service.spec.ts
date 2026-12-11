@@ -6,15 +6,11 @@ vi.mock('$env/dynamic/private', () => ({
 
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn(),
 	audit: vi.fn(),
 	infraImpersonateUser: vi.fn()
 }));
 
 vi.mock('$lib/server/database', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
-}));
 vi.mock('./audit.service', () => ({ audit: mocks.audit }));
 vi.mock('$lib/auth', () => ({
 	getAuth: async () => ({ api: { infraImpersonateUser: mocks.infraImpersonateUser } })
@@ -27,7 +23,6 @@ const TARGET = '22222222-2222-4222-8222-222222222222';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	mocks.pool.query.mockResolvedValue({
 		rowCount: 1,
 		rows: [{ name: 'Grace', email: 'grace@example.org', deleted_at: null }]

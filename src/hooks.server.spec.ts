@@ -5,8 +5,6 @@ const mocks = vi.hoisted(() => ({
 	svelteKitHandler: vi.fn(async () => new Response('ok')),
 	pool: { query: vi.fn() },
 	client: { query: vi.fn() },
-	resolveOrgPermissions: vi.fn(async () => ['canvass.use']),
-	resolveInfraPermissions: vi.fn(async () => [] as string[]),
 	touchActiveDay: vi.fn(),
 	audit: vi.fn(async () => undefined),
 	getAllSettings: vi.fn()
@@ -18,10 +16,6 @@ vi.mock('better-auth/svelte-kit', () => ({ svelteKitHandler: mocks.svelteKitHand
 vi.mock('$lib/server/database', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)
-}));
-vi.mock('$lib/server/permissions', () => ({
-	resolveOrgPermissions: mocks.resolveOrgPermissions,
-	resolveInfraPermissions: mocks.resolveInfraPermissions
 }));
 vi.mock('$lib/server/settings', () => ({
 	getAllSettings: mocks.getAllSettings,
@@ -74,7 +68,6 @@ function call(path: string, method = 'GET') {
 beforeEach(() => {
 	vi.clearAllMocks();
 	signedIn();
-	mocks.resolveInfraPermissions.mockResolvedValue([]);
 	mocks.pool.query.mockResolvedValue({ rows: [ORG] });
 	mocks.client.query.mockResolvedValue({ rowCount: 1, rows: [] });
 	mocks.getAllSettings.mockResolvedValue({
@@ -108,13 +101,11 @@ describe('an app that is not ready', () => {
 });
 
 describe('impersonation', () => {
-	it('strips infra permissions without resolving them', async () => {
+	it('records who is impersonating', async () => {
 		signedIn(ADMIN);
 		const { event, run } = call('/orgs');
 		await run;
 
-		expect(mocks.resolveInfraPermissions).not.toHaveBeenCalled();
-		expect(event.locals.infrastructure?.permissions).toEqual([]);
 		expect(event.locals.impersonatedBy).toBe(ADMIN);
 	});
 
@@ -164,10 +155,9 @@ describe('impersonation', () => {
 });
 
 describe('an ordinary session', () => {
-	it('resolves infra permissions and marks the user active', async () => {
+	it('marks the user active', async () => {
 		await call('/orgs').run;
 
-		expect(mocks.resolveInfraPermissions).toHaveBeenCalledWith(USER.id);
 		expect(mocks.touchActiveDay).toHaveBeenCalledWith(USER.id, undefined);
 	});
 });
@@ -184,14 +174,6 @@ describe('organization status', () => {
 
 		await expect(call('/o/riverside/map').run).rejects.toMatchObject({ status: 403 });
 		expect(mocks.svelteKitHandler).not.toHaveBeenCalled();
-	});
-
-	it('lets an infra admin look at a suspended org', async () => {
-		mocks.resolveInfraPermissions.mockResolvedValue(['access']);
-		mocks.pool.query.mockResolvedValue({ rows: [{ ...ORG, suspended_at: new Date() }] });
-
-		const response = await call('/o/riverside/map').run;
-		expect(response.status).toBe(200);
 	});
 
 	it('closes a suspended org to an impersonating admin too', async () => {

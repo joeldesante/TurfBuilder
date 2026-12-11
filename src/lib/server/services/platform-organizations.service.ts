@@ -1,6 +1,5 @@
 import { error } from '@sveltejs/kit';
 import { POOL, withOrgTransaction, withTransaction } from '$lib/server/database';
-import { requireInfraPermission } from '$lib/server/permissions';
 import { audit, listAuditEventsFor } from './audit.service';
 import { queryActivityPage, recordEvent } from './activity.service';
 import { queryMembersPage } from './members.service';
@@ -160,7 +159,6 @@ export async function listOrgs(
 	filters: OrgFilters,
 	page: number
 ): Promise<Page<PlatformOrgRow>> {
-	await requireInfraPermission(userId, 'access');
 	return queryOrgsPage(filters, page);
 }
 
@@ -175,7 +173,6 @@ async function findOrg(orgId: string): Promise<OrgRowRecord & { suspended_reason
 
 /** One organization: who runs it, how big and how active it is. 403 without `access`. */
 export async function getOrg(userId: string, orgId: string): Promise<PlatformOrgDetail> {
-	await requireInfraPermission(userId, 'access');
 	const org = await findOrg(orgId);
 
 	const platform = await POOL.query<{
@@ -219,20 +216,12 @@ export async function getOrg(userId: string, orgId: string): Promise<PlatformOrg
 			name: string;
 			email: string;
 			owner: boolean;
-			role_name: string | null;
 		}>(
-			`SELECT m.user_id, u.name, u.email, ${isOwner('m')} AS owner,
-			        (SELECT pr.name FROM user_role_membership urm
-			         JOIN permission_role pr ON pr.id = urm.role_id
-			         WHERE urm.member_id = m.id AND pr.organization_id = $1 AND pr.is_default = false
-			         ORDER BY pr.weight LIMIT 1) AS role_name
+			`SELECT m.user_id, u.name, u.email, ${isOwner('m')} AS owner
 			 FROM auth.member m
 			 JOIN auth.user u ON u.id = m.user_id
 			 WHERE m.organization_id = $1
-			   AND (${isOwner('m')} OR EXISTS (
-			     SELECT 1 FROM user_role_membership urm
-			     JOIN permission_role pr ON pr.id = urm.role_id
-			     WHERE urm.member_id = m.id AND pr.organization_id = $1 AND pr.weight = 0))
+			   AND ${isOwner('m')}
 			 ORDER BY ${isOwner('m')} DESC, lower(u.name)
 			 LIMIT 20`,
 			[orgId]
@@ -269,8 +258,7 @@ export async function getOrg(userId: string, orgId: string): Promise<PlatformOrg
 			userId: l.user_id,
 			name: l.name,
 			email: l.email,
-			owner: l.owner,
-			roleName: l.role_name
+			owner: l.owner
 		})),
 		createdBy: activity.created_by ?? org.owner,
 		plugins: inside.plugins.map((p) => ({
@@ -293,7 +281,6 @@ export async function listOrgMembers(
 	orgId: string,
 	requested: number
 ): Promise<Page<OrgMember>> {
-	await requireInfraPermission(userId, 'access');
 	await findOrg(orgId);
 
 	// The same query the staff members page and GET /api/v1/organizations/[id]/members use.
@@ -308,7 +295,6 @@ export async function listOrgMembers(
 			name: r.name,
 			email: r.email,
 			memberRole: r.member_role,
-			roleName: r.role_name,
 			joinedAt: new Date(r.joined_at).toISOString(),
 			lastActiveDay: r.last_active_day
 		}))
@@ -320,7 +306,6 @@ export async function listOrgInvitations(
 	userId: string,
 	orgId: string
 ): Promise<{ invitations: OrgInvitation[]; links: OrgInviteLink[] }> {
-	await requireInfraPermission(userId, 'access');
 	await findOrg(orgId);
 
 	const [invitations, links] = await Promise.all([
@@ -379,7 +364,6 @@ export async function listOrgActivity(
 	orgId: string,
 	page: number
 ): Promise<Page<ActivityEntry>> {
-	await requireInfraPermission(userId, 'access');
 	return queryActivityPage({ orgId }, page);
 }
 
@@ -393,7 +377,6 @@ export async function listOrgAudit(
 
 /** Members of a suspended org get a "suspended" page instead of the org. */
 export async function suspendOrg(userId: string, orgId: string, reason: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization was deleted. Restore it first.');
 	if (org.suspended_at) throw error(409, 'This organization is already suspended.');
@@ -414,7 +397,6 @@ export async function suspendOrg(userId: string, orgId: string, reason: string):
 }
 
 export async function unsuspendOrg(userId: string, orgId: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 	const org = await findOrg(orgId);
 	if (!org.suspended_at) throw error(409, 'This organization is not suspended.');
 
@@ -438,7 +420,6 @@ export async function unsuspendOrg(userId: string, orgId: string): Promise<void>
  * admin can restore it. `confirmSlug` must match the org's slug.
  */
 export async function deleteOrg(userId: string, orgId: string, confirmSlug: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization is already deleted.');
 	if (confirmSlug.trim().toLowerCase() !== org.slug.toLowerCase()) {
@@ -458,7 +439,6 @@ export async function deleteOrg(userId: string, orgId: string, confirmSlug: stri
 }
 
 export async function restoreOrg(userId: string, orgId: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 	const org = await findOrg(orgId);
 	if (!org.deleted_at) throw error(409, 'This organization is not deleted.');
 
@@ -484,7 +464,6 @@ export async function transferOwnership(
 	orgId: string,
 	memberId: string
 ): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization was deleted. Restore it first.');
 
@@ -505,20 +484,6 @@ export async function transferOwnership(
 		);
 		await client.query(`UPDATE auth.member SET role = 'owner' WHERE id = $1`, [memberId]);
 
-		const adminRole = await client.query<{ id: string }>(
-			`SELECT id FROM permission_role
-			 WHERE organization_id = $1 AND scope = 'organization'
-			 ORDER BY weight LIMIT 1`,
-			[orgId]
-		);
-		if (adminRole.rows[0]) {
-			await client.query(
-				`INSERT INTO user_role_membership (user_id, member_id, role_id, granted_by)
-				 VALUES ($1, $2, $3, $4)
-				 ON CONFLICT (user_id, role_id) DO NOTHING`,
-				[target.user_id, memberId, adminRole.rows[0].id, userId]
-			);
-		}
 		await audit(
 			userId,
 			'org.ownership.transfer',
@@ -536,7 +501,6 @@ export async function transferOwnership(
 
 /** Removes someone from an org. 409 when they are its only owner. */
 export async function removeMember(userId: string, memberId: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 
 	const found = await POOL.query<{
 		organization_id: string;
@@ -568,7 +532,6 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 				throw error(409, 'This is the only owner. Transfer ownership to someone else first.');
 			}
 		}
-		await client.query(`DELETE FROM user_role_membership WHERE member_id = $1`, [memberId]);
 		await client.query(`DELETE FROM auth.member WHERE id = $1 AND organization_id = $2`, [
 			memberId,
 			member.organization_id
@@ -591,7 +554,6 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 
 /** Cancels a pending invitation. */
 export async function cancelInvitation(userId: string, invitationId: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 
 	await withTransaction(async (client) => {
 		const result = await client.query<{ organization_id: string; email: string }>(
@@ -614,7 +576,6 @@ export async function cancelInvitation(userId: string, invitationId: string): Pr
 
 /** Closes an invite link so it can no longer be used to join. */
 export async function revokeInviteLink(userId: string, linkId: string): Promise<void> {
-	await requireInfraPermission(userId, 'orgs.manage');
 
 	await withTransaction(async (client) => {
 		const result = await client.query<{ org_id: string }>(

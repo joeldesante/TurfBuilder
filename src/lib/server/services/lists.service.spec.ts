@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -44,7 +41,6 @@ function stub(member = true) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
@@ -66,11 +62,6 @@ describe('listBucketLists', () => {
 		await expect(listBucketLists('u1', BUCKET)).rejects.toMatchObject({ status: 404 });
 	});
 
-	it('returns 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listBucketLists('u1', BUCKET)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('listListEntries', () => {
@@ -152,16 +143,6 @@ describe('listListEntries', () => {
 		await listListEntries('u1', LIST, 1);
 
 		expect(String(paged()[0])).not.toContain('valid_to');
-	});
-
-	it('answers 403 without staff access and reads no entries', async () => {
-		stubList('locations', 1);
-		canOrg.mockResolvedValue(false);
-
-		await expect(listListEntries('u1', LIST, 1)).rejects.toMatchObject({ status: 403 });
-		expect(
-			mockClient.query.mock.calls.find((c) => String(c[0]).includes('universe.list_entry'))
-		).toBeUndefined();
 	});
 
 	it("answers 404 when the list is in none of the caller's orgs", async () => {
@@ -367,15 +348,6 @@ describe('createBucketList', () => {
 		entity_type: 'locations' as const,
 		expires_at: '2027-01-01T00:00:00.000Z'
 	};
-
-	it('answers 403 without staff access and creates nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(createBucketList('u1', BUCKET, input)).rejects.toMatchObject({ status: 403 });
-		expect(
-			mockClient.query.mock.calls.some((c) => String(c[0]).includes('INSERT INTO universe.list'))
-		).toBe(false);
-	});
 
 	it("answers 404 when the bucket is in none of the caller's orgs", async () => {
 		stub(false);

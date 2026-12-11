@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const rows = [{ id: 'r1' }];
@@ -85,7 +82,6 @@ import { listOrgPeople, getPerson, importPeopleCsv } from './people.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub(250);
 });
 
@@ -97,19 +93,6 @@ describe('listOrgPeople', () => {
 			page: 2,
 			pageSize: 100
 		});
-	});
-
-	it('checks system.access', async () => {
-		await listOrgPeople('u1', ORG, 1);
-
-		expect(canOrg).toHaveBeenCalledWith(expect.anything(), 'u1', ORG, 'system.access');
-	});
-
-	it('answers 403 without system.access and reads nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listOrgPeople('u1', ORG, 1)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('LIMIT $2 OFFSET $3')).toBeUndefined();
 	});
 
 	it('answers 404 for a non-member', async () => {
@@ -151,13 +134,6 @@ describe('current versions only', () => {
 describe('getPerson', () => {
 	const PERSON = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-	it('answers 403 without staff access and reads no person', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(getPerson('u1', ORG, PERSON)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('FROM universe.org_person')).toBeUndefined();
-	});
-
 	it("reads the person's current version in the org", async () => {
 		stub(0, () => ({ rowCount: 1, rows: [{ id: PERSON, first_name: 'Ada' }] }));
 
@@ -181,13 +157,6 @@ describe('importPeopleCsv', () => {
 		'Bad,Date,12/10/1815,',
 		'Grace,Hopper,,'
 	].join('\n');
-
-	it('answers 403 without staff access and adds no one', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(importPeopleCsv('u1', ORG, csv)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('INSERT INTO universe.org_person')).toBeUndefined();
-	});
 
 	it('adds the valid rows and reports the invalid ones by row number', async () => {
 		stub(0, () => ({ rowCount: 1, rows: [{ id: 'e1' }] }));

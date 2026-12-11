@@ -72,8 +72,6 @@
 		audit?: Page<AuditEntry> | null;
 		/** Visits and active members over the last 90 days, for the overview chart. */
 		activitySeries?: TimeSeries[];
-		/** The viewing admin's infrastructure permissions. */
-		permissions: string[];
 		actions: OrgActions;
 	}
 
@@ -85,11 +83,10 @@
 		activity = null,
 		audit = null,
 		activitySeries = [],
-		permissions,
 		actions
 	}: Props = $props();
 
-	const canManage = $derived(permissions.includes('orgs.manage'));
+	const canManage = true;
 
 	const memberColumns = $derived<DataTableColumn<OrgMember>[]>([
 		{ id: 'member', header: 'Member', cell: memberCell },
@@ -256,7 +253,7 @@
 {/snippet}
 
 {#snippet roleCell({ row: m }: { row: OrgMember })}
-	{m.roleName ?? 'Member'}{m.memberRole.includes('owner') ? ', owner' : ''}
+	{m.memberRole.includes('owner') ? 'Owner' : 'Member'}
 {/snippet}
 
 {#snippet joinedCell({ row: m }: { row: OrgMember })}
@@ -343,7 +340,7 @@
 						<a href={`/infra/users/${leader.userId}`} class="font-medium">{leader.name}</a>
 						<span class="text-on-surface-subtle">{leader.email}</span>
 						<span class="text-on-surface-subtle"
-							>{leader.owner ? 'Owner' : (leader.roleName ?? 'Administrator')}</span
+							>{leader.owner ? 'Owner' : 'Administrator'}</span
 						>
 					</li>
 				{:else}

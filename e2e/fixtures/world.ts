@@ -28,8 +28,6 @@ export interface TestOrg {
 	slug: string;
 	name: string;
 	owner: TestUser;
-	/** Ids of the four roles every org starts with. */
-	roles: { Administrator: string; Organizer: string; Analyst: string; Everyone: string };
 }
 
 export interface Session {
@@ -135,78 +133,24 @@ export class World {
 		const { id } = (await res.json()) as { id: string };
 		await session.context.close();
 
-		const { rows } = await this.db.query<{ id: string; name: string }>(
-			`SELECT id, name FROM permission_role WHERE organization_id = $1`,
-			[id]
-		);
-		const roles = Object.fromEntries(rows.map((r) => [r.name, r.id])) as TestOrg['roles'];
-		return { id, ...org, owner: ownerUser, roles };
+		return { id, ...org, owner: ownerUser };
 	}
 
 	/**
-	 * Adds `user` to `org` as better-auth does for an invite: a plain member
-	 * with the default role. `role` adds one of the starting roles; `permissions`
-	 * instead adds a role made for this member that grants exactly those keys.
+	 * Adds `user` to `org` as better-auth does for an invite: a plain member.
 	 * Returns the membership id.
 	 */
-	async addMember(
-		org: TestOrg,
-		user: Pick<TestUser, 'id'>,
-		{ role, permissions }: { role?: keyof TestOrg['roles']; permissions?: string[] } = {}
-	): Promise<string> {
+	async addMember(org: TestOrg, user: Pick<TestUser, 'id'>): Promise<string> {
 		const { rows } = await this.db.query<{ id: string }>(
 			`INSERT INTO auth.member (user_id, organization_id, role) VALUES ($1, $2, 'member') RETURNING id`,
 			[user.id, org.id]
 		);
-		const memberId = rows[0].id;
-
-		await this.grantRole(user, memberId, org.roles.Everyone);
-		if (role && role !== 'Everyone') await this.grantRole(user, memberId, org.roles[role]);
-		if (permissions) {
-			const roleId = await this.createRole(org, `E2E role ${suffix()}`, permissions);
-			await this.grantRole(user, memberId, roleId);
-		}
-		return memberId;
-	}
-
-	/** A role in `org` granting exactly `permissions`. */
-	async createRole(
-		org: TestOrg,
-		name: string,
-		permissions: string[],
-		weight = 300
-	): Promise<string> {
-		const { rows } = await this.db.query<{ id: string }>(
-			`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-			 VALUES ($1, $2, 'organization', $3, false) RETURNING id`,
-			[name, weight, org.id]
-		);
-		if (permissions.length > 0) {
-			await this.db.query(
-				`INSERT INTO permission_role_entry (role_id, registered_permission_id, value)
-				 SELECT $1, id, true FROM registered_permission WHERE key = ANY($2::text[])`,
-				[rows[0].id, permissions]
-			);
-		}
 		return rows[0].id;
-	}
-
-	private async grantRole(
-		user: Pick<TestUser, 'id'>,
-		memberId: string,
-		roleId: string
-	): Promise<void> {
-		await this.db.query(
-			`INSERT INTO user_role_membership (user_id, member_id, role_id) VALUES ($1, $2, $3)
-			 ON CONFLICT DO NOTHING`,
-			[user.id, memberId, roleId]
-		);
 	}
 
 	/**
 	 * A signed-in member of `org` of the given kind. `owner` is the org's owner;
-	 * `outsider` belongs to another org only; `volunteer` has just the default
-	 * role (canvass.use).
+	 * `outsider` belongs to another org only; every other persona is a plain member.
 	 */
 	async as(
 		org: TestOrg,
@@ -219,26 +163,8 @@ export class World {
 		if (persona === 'outsider') {
 			await this.createOrg({ owner: user });
 		} else {
-			const role = {
-				admin: 'Administrator',
-				organizer: 'Organizer',
-				analyst: 'Analyst',
-				volunteer: undefined
-			}[persona] as keyof TestOrg['roles'] | undefined;
-			memberId = await this.addMember(org, user, { role });
+			memberId = await this.addMember(org, user);
 		}
-		return { ...(await this.signIn(user)), user, memberId };
-	}
-
-	/** A signed-in staff member of `org` whose only staff permissions are `permissions` (plus system.access). */
-	async staffWith(
-		org: TestOrg,
-		permissions: string[]
-	): Promise<Session & { user: TestUser; memberId: string }> {
-		const user = await this.createUser();
-		const memberId = await this.addMember(org, user, {
-			permissions: [...new Set(['system.access', ...permissions])]
-		});
 		return { ...(await this.signIn(user)), user, memberId };
 	}
 

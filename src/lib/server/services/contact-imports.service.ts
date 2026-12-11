@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireContactImportOrg, requireOrgPermission } from '$lib/server/list-access';
+import { requireContactImportOrg, requireActiveMembership } from '$lib/server/list-access';
 import { logger } from '$lib/server/logger';
 import {
 	isStorageConfigured,
@@ -13,7 +13,6 @@ import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types
 import { ROW_INDEX_INTERVAL } from '$lib/shared/utils/csv-index';
 
 /** Staff access, the same permission the contact schema pages ask for. */
-const PERMISSION = 'system.access';
 
 /** 50 MB. A CSV of a few hundred thousand contacts is well under this. */
 export const MAX_IMPORT_BYTES = 50_000_000;
@@ -113,7 +112,7 @@ export async function createContactImportUpload(
 	orgId: string,
 	input: ContactImportUpload
 ): Promise<{ id: string; url: string; key: string }> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const id = crypto.randomUUID();
 	const signed = await withStorage(orgId, () =>
@@ -143,7 +142,7 @@ export async function completeContactImport(
 	input: CompleteContactImport
 ): Promise<ContactImportFile> {
 	const orgId = await requireContactImportOrg(userId, importId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const stored = await client.query<{ size_bytes: number }>(
@@ -179,7 +178,7 @@ export async function completeContactImport(
  */
 export async function archiveContactImport(userId: string, importId: string): Promise<void> {
 	const orgId = await requireContactImportOrg(userId, importId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query(
@@ -199,7 +198,7 @@ export async function listContactImports(
 	userId: string,
 	orgId: string
 ): Promise<ContactImportFile[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<ImportRow>(
@@ -226,7 +225,7 @@ export async function getContactImportDownload(
 	importId: string
 ): Promise<{ url: string; rowIndex: ContactImportRowIndex | null }> {
 	const orgId = await requireContactImportOrg(userId, importId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const stored = await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{
@@ -256,6 +255,6 @@ export async function getContactImportDownload(
  * all set. 404 when the caller is not a member, 403 without staff access.
  */
 export async function isContactImportAvailable(userId: string, orgId: string): Promise<boolean> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 	return isStorageConfigured();
 }

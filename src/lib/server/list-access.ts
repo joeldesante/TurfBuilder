@@ -2,7 +2,6 @@ import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { POOL, withOrgTransaction } from '$lib/server/database';
-import { canOrg } from '$lib/server/permissions';
 
 const uuidSchema = z.uuid();
 
@@ -82,10 +81,7 @@ export async function requireDocumentOrg(
 }
 
 /**
- * Throws 403 without staff access to the org and 404 when the list is not in
- * it. The /api/v1 routes sit outside /o/[org_slug], so hooks.server.ts has not
- * resolved the org for them; system.access is what the staff layout requires
- * to reach the list pages. Must run inside withOrgTransaction.
+ * Throws 404 when the list is not in the org. Must run inside withOrgTransaction.
  */
 export async function requireListAccess(
 	client: PoolClient,
@@ -93,10 +89,6 @@ export async function requireListAccess(
 	orgId: string,
 	listId: string
 ): Promise<{ name: string }> {
-	if (!(await canOrg(client, userId, orgId, 'system.access'))) {
-		throw error(403, 'Forbidden');
-	}
-
 	const list = await client.query<{ name: string }>(
 		`SELECT name FROM universe.list WHERE id = $1 AND org_id = $2`,
 		[listId, orgId]
@@ -162,20 +154,6 @@ export async function requireContactSchemaOrg(userId: string, schemaId: string):
 	return found.orgId;
 }
 
-/** The org a permission role belongs to. Throws 404 unless it is in one of the user's orgs. */
-export async function requireRoleOrg(userId: string, roleId: string): Promise<string> {
-	const found = await findInMemberOrgs(userId, async (client, orgId) => {
-		const result = await client.query(
-			`SELECT 1 FROM permission_role WHERE id = $1 AND organization_id = $2`,
-			[roleId, orgId]
-		);
-		return result.rowCount ? true : undefined;
-	});
-	if (!found) throw error(404, 'Role not found');
-
-	return found.orgId;
-}
-
 /**
  * The org and user of a membership. Throws 404 unless the membership is in one
  * of the caller's orgs, so another org's member ids look like unknown ones.
@@ -219,23 +197,6 @@ export async function requireActiveMembership(
 	if (!row || row.deleted) throw error(404, 'Organization not found');
 	if (row.suspended) throw error(403, 'This organization has been suspended.');
 	return { role: row.role };
-}
-
-/**
- * Throws 404 unless the user is a member of the org (403 when it is
- * suspended), then 403 without the permission.
- */
-export async function requireOrgPermission(
-	userId: string,
-	orgId: string,
-	permission: string
-): Promise<void> {
-	await requireActiveMembership(userId, orgId);
-
-	const allowed = await withOrgTransaction(orgId, (client) =>
-		canOrg(client, userId, orgId, permission)
-	);
-	if (!allowed) throw error(403, 'Forbidden');
 }
 
 /** Runs `sql` (one row or none, the id as $1 and the org as $2) in each of the user's orgs. */

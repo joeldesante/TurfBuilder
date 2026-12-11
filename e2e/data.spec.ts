@@ -232,26 +232,6 @@ test.describe('the locations browser', () => {
 
 		await expect.poll(async () => current(db, org.id, 'Camden Aquarium')).toBeUndefined();
 	});
-
-	test('without location permissions the add and delete controls are gone and the endpoints refuse', async ({
-		world
-	}) => {
-		const org = await world.createOrg();
-		const admin = await world.as(org, 'admin');
-		const [entityId] = await world.importLocations(admin, org, [LOCATIONS[0]]);
-		const reader = await world.staffWith(org, ['location.read']);
-
-		await gotoHydrated(reader.page, `/o/${org.slug}/s/universe/data/locations`);
-		await expect(reader.page.getByText('Liberty Bell').first()).toBeVisible();
-		await expect(reader.page.getByRole('button', { name: 'Add location' })).toHaveCount(0);
-		await expect(reader.page.getByRole('button', { name: /^Delete / })).toHaveCount(0);
-
-		const base = `/api/v1/locations`;
-		expect(
-			(await reader.request.patch(`${base}/${entityId}`, { data: { name: 'x' } })).status()
-		).toBe(403);
-		expect((await reader.request.delete(`${base}/${entityId}`)).status()).toBe(403);
-	});
 });
 
 test.describe('reviewing suggestions', () => {

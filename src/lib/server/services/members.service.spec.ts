@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -21,15 +20,8 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { canInfra } = vi.hoisted(() => ({ canInfra: vi.fn(async () => false) }));
-vi.mock('$lib/server/permissions', () => ({ canOrg, canInfra }));
-
-const { platformRemoveMember, recordEvent } = vi.hoisted(() => ({
-	platformRemoveMember: vi.fn(async () => undefined),
+const { recordEvent } = vi.hoisted(() => ({
 	recordEvent: vi.fn(async () => undefined)
-}));
-vi.mock('$lib/server/services/platform-organizations.service', () => ({
-	removeMember: platformRemoveMember
 }));
 vi.mock('$lib/server/services/activity.service', () => ({ recordEvent }));
 
@@ -91,18 +83,10 @@ function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');
 }
 
-import {
-	listMembers,
-	getMemberDetail,
-	setMemberRole,
-	setMemberPermission,
-	removeMember
-} from './members.service';
+import { listMembers, removeMember } from './members.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
-	canInfra.mockResolvedValue(false);
 	stub(250);
 });
 
@@ -114,27 +98,6 @@ describe('listMembers', () => {
 			page: 2,
 			pageSize: 100
 		});
-	});
-
-	it('checks member.read', async () => {
-		await listMembers('u1', ORG, 1);
-
-		expect(canOrg).toHaveBeenCalledWith(expect.anything(), 'u1', ORG, 'member.read');
-	});
-
-	it('lets an infra admin read any organization without member.read', async () => {
-		canInfra.mockResolvedValueOnce(true);
-		canOrg.mockResolvedValue(false);
-
-		expect(await listMembers('u1', ORG, 1)).toMatchObject({ totalCount: 250 });
-		expect(canOrg).not.toHaveBeenCalled();
-	});
-
-	it('answers 403 without member.read and reads nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listMembers('u1', ORG, 1)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('LIMIT $3 OFFSET $4')).toBeUndefined();
 	});
 
 	it('answers 403 for a suspended org and reads nothing', async () => {
@@ -179,7 +142,7 @@ describe('listMembers', () => {
 	it('orders with an id tiebreak, so pages cannot repeat or skip a row', async () => {
 		await listMembers('u1', ORG, 1);
 
-		expect(flat(sqlRun('LIMIT $3 OFFSET $4')![0])).toContain('ORDER BY lower(name), id LIMIT');
+		expect(flat(sqlRun('LIMIT $3 OFFSET $4')![0])).toContain('ORDER BY lower(u.name), u.id LIMIT');
 	});
 });
 
@@ -188,8 +151,6 @@ describe('listMembers', () => {
 // ---------------------------------------------------------------------------
 
 const MEMBER = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const ROLE = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const PERMISSION = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 /**
  * Answers the member lookup (requireMemberOrg) with a member of ORG, the
@@ -221,182 +182,11 @@ function ran(fragment: string) {
 	return mockClient.query.mock.calls.some((c) => String(c[0]).includes(fragment));
 }
 
-describe('getMemberDetail', () => {
-	it('answers 403 without member.read', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(getMemberDetail('u1', ORG, 'u2')).rejects.toMatchObject({ status: 403 });
-	});
-
-	it('answers 404 for someone who is not a member', async () => {
-		stub(0, () => ({ rowCount: 0, rows: [] }));
-
-		await expect(getMemberDetail('u1', ORG, 'u9')).rejects.toMatchObject({ status: 404 });
-	});
-
-	it("lists every registered organization permission with the member's override", async () => {
-		stub(0, (sql) => {
-			if (sql.includes('FROM auth.member m')) {
-				return { rowCount: 1, rows: [{ member_id: MEMBER, id: 'u2', name: 'Bo', email: 'b@x' }] };
-			}
-			if (sql.includes('FROM user_permission')) {
-				return { rowCount: 1, rows: [{ registered_permission_id: 'p-access', value: false }] };
-			}
-			if (sql.includes('FROM registered_permission')) {
-				return {
-					rowCount: 2,
-					rows: [
-						{ id: 'p-access', key: 'system.access' },
-						{ id: 'p-canvass', key: 'canvass.use' }
-					]
-				};
-			}
-			return { rowCount: 0, rows: [] };
-		});
-
-		const detail = await getMemberDetail('u1', ORG, 'u2');
-
-		expect(detail.member_id).toBe(MEMBER);
-		expect(detail.user).toEqual({ id: 'u2', name: 'Bo', email: 'b@x' });
-		expect(detail.permissions.find((p) => p.key === 'system.access')).toMatchObject({
-			id: 'p-access',
-			value: false
-		});
-		expect(detail.permissions.find((p) => p.key === 'canvass.use')).toMatchObject({ value: null });
-	});
-});
-
-describe('setMemberRole', () => {
-	it("answers 404 for a member outside the caller's orgs and changes nothing", async () => {
-		stubMember(undefined, null);
-
-		await expect(setMemberRole('u1', MEMBER, ROLE)).rejects.toMatchObject({ status: 404 });
-		expect(ran('user_role_membership')).toBe(false);
-	});
-
-	it('answers 403 without member.update and changes nothing', async () => {
-		stubMember();
-		canOrg.mockResolvedValue(false);
-
-		await expect(setMemberRole('u1', MEMBER, ROLE)).rejects.toMatchObject({ status: 403 });
-		expect(ran('DELETE FROM user_role_membership')).toBe(false);
-	});
-
-	it("answers 400 for a role that is not one of the org's", async () => {
-		stubMember((sql) =>
-			sql.includes('FROM permission_role') ? { rowCount: 0, rows: [] } : { rowCount: 0, rows: [] }
-		);
-
-		await expect(setMemberRole('u1', MEMBER, ROLE)).rejects.toMatchObject({ status: 400 });
-		expect(ran('DELETE FROM user_role_membership')).toBe(false);
-	});
-
-	it('refuses to demote the last administrator', async () => {
-		stubMember((sql) => {
-			if (sql.includes('SELECT weight FROM permission_role'))
-				return { rowCount: 1, rows: [{ weight: 500 }] };
-			if (sql.includes('pr.weight = 0')) return { rowCount: 1, rows: [{ member_id: MEMBER }] };
-			return { rowCount: 0, rows: [] };
-		});
-
-		await expect(setMemberRole('u1', MEMBER, ROLE)).rejects.toMatchObject({ status: 400 });
-		expect(ran('DELETE FROM user_role_membership')).toBe(false);
-	});
-
-	it('demotes an administrator while another remains', async () => {
-		stubMember((sql) => {
-			if (sql.includes('pr.weight = 0'))
-				return { rowCount: 2, rows: [{ member_id: MEMBER }, { member_id: 'other' }] };
-			return { rowCount: 0, rows: [] };
-		});
-
-		await setMemberRole('u1', MEMBER, null);
-
-		expect(ran('DELETE FROM user_role_membership')).toBe(true);
-		expect(ran('INSERT INTO user_role_membership')).toBe(false);
-	});
-
-	it("swaps the member's organization roles for the new one", async () => {
-		stubMember((sql) =>
-			sql.includes('SELECT weight FROM permission_role')
-				? { rowCount: 1, rows: [{ weight: 500 }] }
-				: { rowCount: 0, rows: [] }
-		);
-
-		await setMemberRole('u1', MEMBER, ROLE);
-
-		const insert = mockClient.query.mock.calls.find((c) =>
-			String(c[0]).includes('INSERT INTO user_role_membership')
-		)!;
-		expect(insert[1]).toEqual(['u2', MEMBER, ROLE, 'u1']);
-	});
-});
-
-describe('setMemberPermission', () => {
-	it('answers 403 without member.update and changes nothing', async () => {
-		stubMember();
-		canOrg.mockResolvedValue(false);
-
-		await expect(setMemberPermission('u1', MEMBER, PERMISSION, true)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(ran('user_permission')).toBe(false);
-	});
-
-	it('answers 400 for a permission that is not an organization permission', async () => {
-		stubMember(() => ({ rowCount: 0, rows: [] }));
-
-		await expect(setMemberPermission('u1', MEMBER, PERMISSION, true)).rejects.toMatchObject({
-			status: 400
-		});
-		expect(ran('INSERT INTO user_permission')).toBe(false);
-	});
-
-	it('saves an override within the org', async () => {
-		stubMember();
-
-		await setMemberPermission('u1', MEMBER, PERMISSION, false);
-
-		const insert = mockClient.query.mock.calls.find((c) =>
-			String(c[0]).includes('INSERT INTO user_permission')
-		)!;
-		expect(insert[1]).toEqual(['u2', MEMBER, PERMISSION, ORG, false, 'u1']);
-	});
-
-	it('drops the override for null', async () => {
-		stubMember();
-
-		await setMemberPermission('u1', MEMBER, PERMISSION, null);
-
-		const del = mockClient.query.mock.calls.find((c) =>
-			String(c[0]).includes('DELETE FROM user_permission')
-		)!;
-		expect(del[1]).toEqual([MEMBER, PERMISSION, ORG]);
-	});
-});
-
 describe('removeMember', () => {
-	it('hands an infra admin with orgs.manage to the audited platform removal', async () => {
-		canInfra.mockResolvedValue(true);
-
-		await removeMember('u1', MEMBER);
-
-		expect(platformRemoveMember).toHaveBeenCalledWith('u1', MEMBER);
-		expect(ran('DELETE FROM auth.member')).toBe(false);
-	});
-
 	it('refuses to let staff remove themselves', async () => {
 		stubMember(undefined, { user_id: 'u1', role: 'member' });
 
 		await expect(removeMember('u1', MEMBER)).rejects.toMatchObject({ status: 400 });
-		expect(ran('DELETE FROM auth.member')).toBe(false);
-	});
-
-	it('answers 403 without member.delete', async () => {
-		stubMember();
-		canOrg.mockResolvedValue(false);
-
-		await expect(removeMember('u1', MEMBER)).rejects.toMatchObject({ status: 403 });
 		expect(ran('DELETE FROM auth.member')).toBe(false);
 	});
 
@@ -416,12 +206,11 @@ describe('removeMember', () => {
 		expect(ran('DELETE FROM auth.member')).toBe(false);
 	});
 
-	it('removes the membership and its roles, and records that they left', async () => {
+	it('removes the membership and records that they left', async () => {
 		stubMember();
 
 		await removeMember('u1', MEMBER);
 
-		expect(ran('DELETE FROM user_role_membership WHERE member_id')).toBe(true);
 		expect(ran('DELETE FROM auth.member WHERE id')).toBe(true);
 		expect(recordEvent).toHaveBeenCalledWith('member.left', {
 			userId: 'u2',

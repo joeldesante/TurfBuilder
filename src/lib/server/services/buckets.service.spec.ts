@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -84,7 +81,6 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
@@ -102,11 +98,6 @@ describe('listBuckets', () => {
 		expect(sqlRun('FROM universe.bucket WHERE org_id')).toBeUndefined();
 	});
 
-	it('returns 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listBuckets('u1', ORG)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('createBucket', () => {
@@ -131,12 +122,6 @@ describe('createBucket', () => {
 		await expect(createBucket('u1', ORG, input)).rejects.toMatchObject({ status: 409 });
 	});
 
-	it('returns 403 without staff access and inserts nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(createBucket('u1', ORG, input)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('INSERT INTO')).toBeUndefined();
-	});
 });
 
 describe('getBucket', () => {
@@ -150,12 +135,6 @@ describe('getBucket', () => {
 		stub(() => found, false);
 
 		await expect(getBucket('u1', BUCKET)).rejects.toMatchObject({ status: 404 });
-	});
-
-	it('returns 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(getBucket('u1', BUCKET)).rejects.toMatchObject({ status: 403 });
 	});
 
 	it('returns null filters, rather than failing, when the saved filters are no longer valid', async () => {
@@ -188,12 +167,6 @@ describe('deleteBucket', () => {
 		expect(sqlRun('SET deleted_at')).toBeUndefined();
 	});
 
-	it('returns 403 without staff access and deletes nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(deleteBucket('u1', BUCKET)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('SET deleted_at')).toBeUndefined();
-	});
 });
 
 describe('deleted buckets are left out', () => {
@@ -246,14 +219,6 @@ describe('replaceBucket and updateBucket', () => {
 		});
 	});
 
-	it('returns 403 without staff access and updates nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(updateBucket('u1', BUCKET, { name: 'x' })).rejects.toMatchObject({
-			status: 403
-		});
-		expect(sqlRun('UPDATE universe.bucket')).toBeUndefined();
-	});
 });
 
 const off = { enabled: false, matchType: 'ONE_OR_MORE' as const, conditions: [] };
@@ -429,14 +394,6 @@ describe('listBucketLocations and listBucketPeople', () => {
 		expect(sqlRun('COUNT(*)')).toBeUndefined();
 	});
 
-	it('answers 403 without staff access', async () => {
-		stubFilter(1);
-		canOrg.mockResolvedValue(false);
-
-		await expect(listBucketLocations('u1', BUCKET, 1)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('SELECT id, org_id')).toBeUndefined();
-	});
-
 	it("answers 404 when the bucket is in none of the caller's orgs", async () => {
 		stub(undefined, false);
 
@@ -531,12 +488,6 @@ describe('the bucket map', () => {
 		expect(sqlRun('ST_MakeEnvelope')).toBeUndefined();
 	});
 
-	it('answers 403 without staff access', async () => {
-		stubMap(() => ({ rows: [] }));
-		canOrg.mockResolvedValue(false);
-
-		await expect(getBucketMapViewport('u1', BUCKET, viewport)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('resolveBucketFilters', () => {
@@ -1069,13 +1020,6 @@ describe('getBucketPage', () => {
 		created_at: 'then'
 	};
 
-	it('answers 403 without staff access and reads no bucket', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(getBucketPage('u1', ORG, 'voters')).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('FROM universe.bucket')).toBeUndefined();
-	});
-
 	it('answers 404 when the organization has no bucket by that slug', async () => {
 		stub(() => ({ rowCount: 0, rows: [] }));
 
@@ -1113,13 +1057,6 @@ describe('countBucketLocations', () => {
 });
 
 describe('getBucketNavigation', () => {
-	it('answers 403 without staff access and lists nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(getBucketNavigation('u1', ORG)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('FROM universe.bucket WHERE org_id')).toBeUndefined();
-	});
-
 	it("lists the org's buckets", async () => {
 		stub(() => ({ rowCount: 0, rows: [] }));
 

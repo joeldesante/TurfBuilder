@@ -49,6 +49,5 @@
 	activity={data.activity}
 	audit={data.audit}
 	activitySeries={data.activitySeries}
-	permissions={data.infraPermissions}
 	{actions}
 />

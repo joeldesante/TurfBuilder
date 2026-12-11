@@ -13,7 +13,6 @@ export interface PlatformUserRow {
 	/** The last day the user used the app (YYYY-MM-DD), or null if never recorded. */
 	lastActiveDay: string | null;
 	orgCount: number;
-	isInfraAdmin: boolean;
 }
 
 export interface PlatformUserDetail extends PlatformUserRow {
@@ -24,7 +23,6 @@ export interface PlatformUserDetail extends PlatformUserRow {
 	suspendedUntil: string | null;
 	/** Ways the user can sign in, such as "credential" for email and password. */
 	signInMethods: { providerId: string; createdAt: string }[];
-	infraRoles: { id: string; name: string }[];
 	activeSessionCount: number;
 	/** Whether this was deleted (anonymized) by an admin. */
 	deleted: boolean;
@@ -38,7 +36,6 @@ export interface UserMembership {
 	/** better-auth's member role: owner, admin, or member. */
 	memberRole: string;
 	/** The highest-priority app role in the org, such as Administrator. */
-	roleName: string | null;
 	joinedAt: string;
 	lastActiveDay: string | null;
 	suspended: boolean;
@@ -61,7 +58,6 @@ export type UserStatusFilter =
 	| 'unverified'
 	| 'suspended'
 	| 'two_factor'
-	| 'infra_admin'
 	| 'no_orgs'
 	| 'never_active';
 

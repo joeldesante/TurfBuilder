@@ -18,7 +18,6 @@ const mockGetActivePlugins = vi.mocked(getActivePlugins);
 
 const orgId = 'org-123';
 const userId = 'user-456';
-const userRole = { id: 'role-1', is_owner: false, is_default: true, permissions: [] } as any;
 const attempt = { id: 'attempt-1', surveyId: 'survey-1' };
 
 beforeEach(() => {
@@ -29,7 +28,7 @@ describe('fireHook', () => {
 	it('does nothing when no plugins are active', async () => {
 		mockGetActivePlugins.mockResolvedValue([]);
 		await expect(
-			fireHook('onSurveySubmitted', orgId, userId, userRole, attempt)
+			fireHook('onSurveySubmitted', orgId, userId, attempt)
 		).resolves.toBeUndefined();
 	});
 
@@ -47,7 +46,7 @@ describe('fireHook', () => {
 			}
 		]);
 
-		await fireHook('onSurveySubmitted', orgId, userId, userRole, attempt);
+		await fireHook('onSurveySubmitted', orgId, userId, attempt);
 
 		expect(hook).toHaveBeenCalledTimes(1);
 	});
@@ -67,7 +66,7 @@ describe('fireHook', () => {
 		]);
 
 		// Fire onSurveySubmitted — plugin only has onTurfCreated
-		await fireHook('onSurveySubmitted', orgId, userId, userRole, attempt);
+		await fireHook('onSurveySubmitted', orgId, userId, attempt);
 
 		expect(hook).not.toHaveBeenCalled();
 	});
@@ -98,12 +97,12 @@ describe('fireHook', () => {
 
 		// Should not throw even though one plugin failed
 		await expect(
-			fireHook('onSurveySubmitted', orgId, userId, userRole, attempt)
+			fireHook('onSurveySubmitted', orgId, userId, attempt)
 		).resolves.toBeUndefined();
 		expect(passingHook).toHaveBeenCalled();
 	});
 
-	it('passes a plugin context with orgId, userId, and userRole', async () => {
+	it('passes a plugin context with orgId and userId', async () => {
 		const hook = vi.fn().mockResolvedValue(undefined);
 		mockGetActivePlugins.mockResolvedValue([
 			{
@@ -117,12 +116,11 @@ describe('fireHook', () => {
 			}
 		]);
 
-		await fireHook('onSurveySubmitted', orgId, userId, userRole, attempt);
+		await fireHook('onSurveySubmitted', orgId, userId, attempt);
 
 		const ctx = hook.mock.calls[0][1];
 		expect(ctx.orgId).toBe(orgId);
 		expect(ctx.userId).toBe(userId);
-		expect(ctx.userRole).toBe(userRole);
 		expect(ctx.config).toEqual({ apiKey: 'secret' });
 		// Plugins reach data through services, never a database handle.
 		expect(ctx).not.toHaveProperty('db');
@@ -152,7 +150,7 @@ describe('fireHook', () => {
 			}
 		]);
 
-		await fireHook('onSurveySubmitted', orgId, userId, userRole, attempt);
+		await fireHook('onSurveySubmitted', orgId, userId, attempt);
 
 		expect(hook1).toHaveBeenCalledTimes(1);
 		expect(hook2).toHaveBeenCalledTimes(1);

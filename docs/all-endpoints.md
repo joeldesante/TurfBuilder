@@ -845,7 +845,7 @@ Removes someone from their organization. Staff cannot remove themselves.
 
 ---
 
-### ![PUT](https://img.shields.io/badge/PUT-f59e0b?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_id}`
+### ![PUT](https://img.shields.io/badge/PUT-f59e0b?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_key}`
 
 Grants or denies one permission to the member, whatever their roles say.
 
@@ -859,11 +859,11 @@ Grants or denies one permission to the member, whatever their roles say.
 
 **Response**
 
-204. 400 for an invalid id or body, or an unknown permission, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
+204. 400 for an invalid id or body, or a permission key that is not in the registry, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
 
 ---
 
-### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_id}`
+### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_key}`
 
 Drops the member's override, so their roles decide this permission again.
 
@@ -871,7 +871,7 @@ Drops the member's override, so their roles decide this permission again.
 
 **Response**
 
-204, also when there was no override. 400 for an invalid id, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
+204, also when there was no override. 400 for an invalid id or an unknown permission key, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
 
 ---
 

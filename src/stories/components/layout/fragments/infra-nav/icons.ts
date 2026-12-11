@@ -3,7 +3,6 @@ import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFour';
 import ChartLineIcon from 'phosphor-svelte/lib/ChartLine';
 import BuildingsIcon from 'phosphor-svelte/lib/Buildings';
 import UsersIcon from 'phosphor-svelte/lib/Users';
-import ShieldCheckIcon from 'phosphor-svelte/lib/ShieldCheck';
 import ListChecksIcon from 'phosphor-svelte/lib/ListChecks';
 import GearIcon from 'phosphor-svelte/lib/Gear';
 import EnvelopeIcon from 'phosphor-svelte/lib/Envelope';
@@ -18,7 +17,6 @@ export const INFRA_NAV_ICONS: Record<InfraNavIcon, Component> = {
 	metrics: ChartLineIcon,
 	organizations: BuildingsIcon,
 	users: UsersIcon,
-	admins: ShieldCheckIcon,
 	audit: ListChecksIcon,
 	settings: GearIcon,
 	email: EnvelopeIcon,

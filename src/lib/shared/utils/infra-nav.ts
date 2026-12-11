@@ -1,4 +1,4 @@
-import type { ExternalLink, InfraPermission } from '$lib/shared/types/infra';
+import type { ExternalLink } from '$lib/shared/types/infra';
 
 /** Icon names; the components that draw the nav map them to Phosphor icons. */
 export type InfraNavIcon =
@@ -6,7 +6,6 @@ export type InfraNavIcon =
 	| 'metrics'
 	| 'organizations'
 	| 'users'
-	| 'admins'
 	| 'audit'
 	| 'settings'
 	| 'email'
@@ -28,56 +27,44 @@ export interface InfraNavGroup {
 	links: InfraNavLink[];
 }
 
-interface Entry extends InfraNavLink {
-	permission: InfraPermission;
-}
-
-const PAGES: { label: string | null; entries: Entry[] }[] = [
+const PAGES: { label: string | null; entries: InfraNavLink[] }[] = [
 	{
 		label: null,
 		entries: [
-			{ label: 'Overview', href: '/infra', icon: 'overview', permission: 'access' },
-			{ label: 'Metrics', href: '/infra/metrics', icon: 'metrics', permission: 'access' },
-			{ label: 'Organizations', href: '/infra/orgs', icon: 'organizations', permission: 'access' },
-			{ label: 'Users', href: '/infra/users', icon: 'users', permission: 'access' }
+			{ label: 'Overview', href: '/infra', icon: 'overview' },
+			{ label: 'Metrics', href: '/infra/metrics', icon: 'metrics' },
+			{ label: 'Organizations', href: '/infra/orgs', icon: 'organizations' },
+			{ label: 'Users', href: '/infra/users', icon: 'users' }
 		]
 	},
 	{
 		label: 'Administration',
 		entries: [
-			{ label: 'Admins', href: '/infra/admins', icon: 'admins', permission: 'users.manage' },
-			{ label: 'Audit log', href: '/infra/audit', icon: 'audit', permission: 'audit.read' }
+			{ label: 'Audit log', href: '/infra/audit', icon: 'audit' }
 		]
 	},
 	{
 		label: 'Settings',
 		entries: [
-			{ label: 'General', href: '/infra/settings', icon: 'settings', permission: 'settings.manage' },
-			{ label: 'Email templates', href: '/infra/settings/email/templates', icon: 'email', permission: 'settings.manage' },
-			{ label: 'Email log', href: '/infra/settings/email/log', icon: 'email-log', permission: 'settings.manage' }
+			{ label: 'General', href: '/infra/settings', icon: 'settings' },
+			{ label: 'Email templates', href: '/infra/settings/email/templates', icon: 'email' },
+			{ label: 'Email log', href: '/infra/settings/email/log', icon: 'email-log' }
 		]
 	},
 	{
 		label: 'System',
 		entries: [
-			{ label: 'Health', href: '/infra/system', icon: 'health', permission: 'access' }
+			{ label: 'Health', href: '/infra/system', icon: 'health' }
 		]
 	}
 ];
 
-/**
- * The infra pages the user can open, grouped as the sidebar shows them, then
- * the external tools. Groups the user can open nothing in are left out.
- */
-export function buildInfraNav(permissions: readonly string[], externalLinks: ExternalLink[] = []): InfraNavGroup[] {
-	if (!permissions.includes('access')) return [];
-
+/** The infra pages, grouped as the sidebar shows them, then the external tools. */
+export function buildInfraNav(externalLinks: ExternalLink[] = []): InfraNavGroup[] {
 	const groups: InfraNavGroup[] = PAGES.map((group) => ({
 		label: group.label,
 		links: group.entries
-			.filter((entry) => permissions.includes(entry.permission))
-			.map(({ permission: _permission, ...link }) => link)
-	})).filter((group) => group.links.length > 0);
+	}));
 
 	if (externalLinks.length > 0) {
 		groups.push({

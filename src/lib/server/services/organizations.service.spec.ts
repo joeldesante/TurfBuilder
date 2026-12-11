@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -21,11 +20,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { canInfra, getOrg } = vi.hoisted(() => ({
-	canInfra: vi.fn(async () => false),
+const { getOrg } = vi.hoisted(() => ({
 	getOrg: vi.fn()
 }));
-vi.mock('$lib/server/permissions', () => ({ canOrg, canInfra }));
 vi.mock('./platform-organizations.service', () => ({ getOrg }));
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
@@ -157,18 +154,6 @@ describe('getOrganization', () => {
 		stub({ role: null });
 
 		await expect(getOrganization('u1', ORG)).rejects.toMatchObject({ status: 404 });
-	});
-
-	it('lets an infra admin read any organization, with its platform detail', async () => {
-		stub({ role: null });
-		canInfra.mockResolvedValueOnce(true);
-		getOrg.mockResolvedValueOnce({ id: ORG, memberCount: 12 });
-
-		await expect(getOrganization('u1', ORG)).resolves.toMatchObject({
-			id: ORG,
-			platform: { memberCount: 12 }
-		});
-		expect(getOrg).toHaveBeenCalledWith('u1', ORG);
 	});
 
 	it('leaves platform detail out for members', async () => {

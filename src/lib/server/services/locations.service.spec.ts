@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const rows = [{ id: 'r1' }];
@@ -85,7 +82,6 @@ import { listOrgLocations } from './locations.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub(250);
 });
 
@@ -97,19 +93,6 @@ describe('listOrgLocations', () => {
 			page: 2,
 			pageSize: 100
 		});
-	});
-
-	it('checks location.read', async () => {
-		await listOrgLocations('u1', ORG, 1);
-
-		expect(canOrg).toHaveBeenCalledWith(expect.anything(), 'u1', ORG, 'location.read');
-	});
-
-	it('answers 403 without location.read and reads nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listOrgLocations('u1', ORG, 1)).rejects.toMatchObject({ status: 403 });
-		expect(sqlRun('LIMIT $2 OFFSET $3')).toBeUndefined();
 	});
 
 	it('answers 404 for a non-member', async () => {

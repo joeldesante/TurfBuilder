@@ -1,8 +1,6 @@
 import { error } from '@sveltejs/kit';
-import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/database';
 import { requireBucketOrg, requireSurveyOrg } from '$lib/server/list-access';
-import { canOrg } from '$lib/server/permissions';
 
 export interface Survey {
 	id: string;
@@ -35,23 +33,14 @@ export interface SurveyQuestion {
 	choices: string[];
 }
 
-// There are no survey.* keys for the universe surveys yet, so they use the same
-// staff check as buckets.
-const PERMISSION = 'system.access';
-
 const SURVEY_COLUMNS = 'id, bucket_id, name, description, updated_at';
 const QUESTION_COLUMNS = 'id, survey_id, question_text, question_type, order_index, choices';
 
-async function requireStaff(client: PoolClient, userId: string, orgId: string) {
-	if (!(await canOrg(client, userId, orgId, PERMISSION))) throw error(403, 'Forbidden');
-}
-
-/** The surveys in a bucket, by name. 404 when it is in none of the caller's orgs, 403 without staff access. */
+/** The surveys in a bucket, by name. 404 when it is in none of the caller's orgs. */
 export async function listBucketSurveys(userId: string, bucketId: string): Promise<Survey[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Survey>(
 			`SELECT ${SURVEY_COLUMNS}
@@ -64,7 +53,7 @@ export async function listBucketSurveys(userId: string, bucketId: string): Promi
 	});
 }
 
-/** The questions of a survey in display order. 404 when it is in none of the caller's orgs, 403 without staff access. */
+/** The questions of a survey in display order. 404 when it is in none of the caller's orgs. */
 export async function listSurveyQuestions(
 	userId: string,
 	surveyId: string
@@ -72,7 +61,6 @@ export async function listSurveyQuestions(
 	const orgId = await requireSurveyOrg(userId, surveyId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<SurveyQuestion>(
 			`SELECT ${QUESTION_COLUMNS}
@@ -94,7 +82,6 @@ export async function createSurvey(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Survey>(
 			`INSERT INTO universe.survey (name, description, bucket_id, org_id)
@@ -111,7 +98,6 @@ export async function getSurvey(userId: string, surveyId: string): Promise<Surve
 	const orgId = await requireSurveyOrg(userId, surveyId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Survey>(
 			`SELECT ${SURVEY_COLUMNS} FROM universe.survey WHERE id = $1 AND org_id = $2`,
@@ -144,7 +130,6 @@ export async function updateSurvey(
 	const orgId = await requireSurveyOrg(userId, surveyId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		// COALESCE keeps the stored name; the description is only touched when asked.
 		const touchDescription = replaceDescription || input.description !== undefined;
@@ -170,7 +155,6 @@ export async function deleteSurvey(userId: string, surveyId: string): Promise<vo
 	const orgId = await requireSurveyOrg(userId, surveyId);
 
 	await withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const turfs = await client.query(
 			`SELECT 1 FROM universe.turf WHERE survey_id = $1 AND org_id = $2 LIMIT 1`,
@@ -200,7 +184,6 @@ export async function replaceSurveyQuestions(
 	const orgId = await requireSurveyOrg(userId, surveyId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const keep = questions.flatMap((q) => (q.id ? [q.id] : []));
 		await client.query(

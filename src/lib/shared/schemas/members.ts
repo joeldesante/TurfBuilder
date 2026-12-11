@@ -1,15 +1,5 @@
 import { z } from 'zod';
 
-/** Body of `PATCH /api/v1/members/{member_id}`. A null role leaves the member with only the default role. */
-export const updateMemberSchema = z.object({
-	role_id: z.uuid('Invalid role id').nullable()
-});
-
-/** Body of `PUT /api/v1/members/{member_id}/permissions/{permission_id}`: grant (true) or deny (false). */
-export const memberPermissionSchema = z.object({
-	value: z.boolean()
-});
-
 /**
  * Body of `POST /api/v1/organizations/{organization_id}/invite-links`. The
  * expiry is a date (`2026-12-31`, good through that day in UTC) or an ISO datetime;

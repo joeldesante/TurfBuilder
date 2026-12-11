@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireMapLayerOrg, requireOrgPermission } from '$lib/server/list-access';
+import { requireMapLayerOrg, requireActiveMembership } from '$lib/server/list-access';
 import type { CreateMapLayerInput, UpdateMapLayerInput } from '$lib/shared/schemas/map-layers';
 import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers';
 
@@ -12,7 +12,6 @@ import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers';
 
 // There are no map_layer.* permission keys yet, so layers use the same staff
 // check as buckets, surveys and contact schemas.
-const PERMISSION = 'system.access';
 
 /** Everything but the shapes, which can run to megabytes and are fetched one layer at a time. */
 const SUMMARY_COLUMNS = 'id, name, color, label_field, position, created_at, updated_at';
@@ -20,7 +19,7 @@ const COLUMNS = `${SUMMARY_COLUMNS}, geojson`;
 
 /** The org's map layers without their shapes, top first. 404 unless the caller is a member, 403 without staff access. */
 export async function listMapLayers(userId: string, orgId: string): Promise<MapLayerSummary[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayerSummary>(
@@ -39,7 +38,7 @@ export async function listMapLayers(userId: string, orgId: string): Promise<MapL
  * shows them all. 404 unless the caller is a member, 403 without staff access.
  */
 export async function listMapLayersWithShapes(userId: string, orgId: string): Promise<MapLayer[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayer>(
@@ -62,7 +61,7 @@ export async function createMapLayer(
 	orgId: string,
 	input: CreateMapLayerInput
 ): Promise<MapLayerSummary> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		await client.query(
@@ -83,7 +82,7 @@ export async function createMapLayer(
 /** One map layer with its shapes. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function getMapLayer(userId: string, layerId: string): Promise<MapLayer> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayer>(
@@ -102,7 +101,7 @@ export async function updateMapLayer(
 	input: UpdateMapLayerInput
 ): Promise<MapLayerSummary> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		// Each column keeps its value unless the input names it; label_field can be set to null.
@@ -131,7 +130,7 @@ export async function updateMapLayer(
 /** Deletes a layer. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function deleteMapLayer(userId: string, layerId: string): Promise<void> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		await client.query(`DELETE FROM public.map_layer WHERE id = $1 AND organization_id = $2`, [
@@ -147,7 +146,7 @@ export async function deleteMapLayer(userId: string, layerId: string): Promise<v
  * added or deleted since the caller loaded the list.
  */
 export async function reorderMapLayers(userId: string, orgId: string, ids: string[]): Promise<void> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, async (client) => {
 		// Locked so a layer added or deleted meanwhile cannot slip past the comparison.

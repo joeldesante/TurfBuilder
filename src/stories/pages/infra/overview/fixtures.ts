@@ -49,4 +49,3 @@ export const overview: PlatformOverview = {
 	]
 };
 
-export const permissions = ['access', 'users.manage', 'settings.manage', 'orgs.manage', 'audit.read'];

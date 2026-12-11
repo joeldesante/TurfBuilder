@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => {
 	class FunctionsNotConfiguredError extends Error {}
 	return {
-		requireOrgPermission: vi.fn(),
+		requireActiveMembership: vi.fn(),
 		requireContactImportOrg: vi.fn(),
 		requireContactImportJobOrg: vi.fn(),
 		invokeFunction: vi.fn(),
@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('$lib/server/list-access', () => ({
-	requireOrgPermission: mocks.requireOrgPermission,
+	requireActiveMembership: mocks.requireActiveMembership,
 	requireContactImportOrg: mocks.requireContactImportOrg,
 	requireContactImportJobOrg: mocks.requireContactImportJobOrg
 }));
@@ -31,7 +31,6 @@ vi.mock('$lib/server/logger', () => ({ logger: { error: mocks.error } }));
 import {
 	StartContactImportJobSchema,
 	getContactImportJob,
-	listContactImportJobs,
 	startContactImportJob
 } from './contact-import-jobs.service';
 
@@ -76,7 +75,7 @@ function startQueries(over: { file?: unknown[]; fields?: unknown[]; running?: un
 
 beforeEach(() => {
 	vi.resetAllMocks();
-	mocks.requireOrgPermission.mockResolvedValue(undefined);
+	mocks.requireActiveMembership.mockResolvedValue(undefined);
 	mocks.requireContactImportOrg.mockResolvedValue(ORG);
 	mocks.requireContactImportJobOrg.mockResolvedValue(ORG);
 	mocks.invokeFunction.mockResolvedValue({ activationId: 'act' });
@@ -197,42 +196,8 @@ describe('startContactImportJob', () => {
 		});
 	});
 
-	it('checks staff access first', async () => {
-		mocks.requireOrgPermission.mockRejectedValue({ status: 403 });
-
-		await expect(startContactImportJob('u1', IMPORT, input)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(mocks.query).not.toHaveBeenCalled();
-	});
 });
 
-describe('listContactImportJobs', () => {
-	it('lists the organization jobs with dates as strings', async () => {
-		mocks.query.mockResolvedValue({ rows: [jobRow] });
-
-		const jobs = await listContactImportJobs('u1', ORG);
-
-		expect(mocks.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'system.access');
-		expect(jobs).toEqual([
-			{
-				id: JOB,
-				file_id: IMPORT,
-				file_name: 'people.csv',
-				status: 'queued',
-				rows_total: 400000,
-				rows_processed: 0,
-				rows_skipped: 0,
-				error: null,
-				created_at: '2026-11-15T18:00:00.000Z',
-				started_at: null,
-				updated_at: '2026-11-15T18:00:00.000Z',
-				finished_at: null
-			}
-		]);
-		expect(String(mocks.query.mock.calls[0][0])).toContain('j.org_id = $1');
-	});
-});
 
 describe('getContactImportJob', () => {
 	it('answers the job', async () => {

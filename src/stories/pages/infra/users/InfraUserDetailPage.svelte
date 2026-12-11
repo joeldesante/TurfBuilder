@@ -68,8 +68,6 @@
 		activity?: Page<ActivityEntry> | null;
 		emails?: Page<EmailLogEntry> | null;
 		audit?: Page<AuditEntry> | null;
-		/** The viewing admin's infrastructure permissions. */
-		permissions: string[];
 		/** The viewing admin, so they are not offered actions on themselves. */
 		currentUserId: string;
 		actions: UserActions;
@@ -85,19 +83,13 @@
 		activity = null,
 		emails = null,
 		audit = null,
-		permissions,
 		currentUserId,
 		actions,
 		activityChart
 	}: Props = $props();
 
-	const canManage = $derived(permissions.includes('users.manage') && !user.deleted);
-	const canImpersonate = $derived(
-		permissions.includes('users.impersonate') &&
-			!user.deleted &&
-			!user.isInfraAdmin &&
-			user.id !== currentUserId
-	);
+	const canManage = $derived(!user.deleted);
+	const canImpersonate = $derived(!user.deleted && user.id !== currentUserId);
 	const isSelf = $derived(user.id === currentUserId);
 
 	const tabs = $derived([
@@ -227,7 +219,7 @@
 				: null,
 			canImpersonate ? { label: 'Impersonate', onclick: () => open('impersonate') } : null,
 			canManage && !isSelf ? { separator: true as const } : null,
-			canManage && !isSelf && !user.suspended && !user.isInfraAdmin
+			canManage && !isSelf && !user.suspended
 				? { label: 'Suspend', variant: 'destructive' as const, onclick: () => open('suspend') }
 				: null,
 			canManage && user.suspended
@@ -277,7 +269,7 @@
 {/snippet}
 
 {#snippet roleCell({ row: m }: { row: UserMembership })}
-	{m.roleName ?? 'Member'}{m.memberRole.includes('owner') ? ', owner' : ''}
+	{m.memberRole.includes('owner') ? 'Owner' : 'Member'}
 {/snippet}
 
 {#snippet joinedCell({ row: m }: { row: UserMembership })}
@@ -318,8 +310,6 @@
 					<Badge size="sm" variant="warning">Email not verified</Badge>
 				{/if}
 				{#if user.twoFactorEnabled}<Badge size="sm">Two-factor on</Badge>{/if}
-				{#each user.infraRoles as role (role.id)}<Badge size="sm" variant="info">{role.name}</Badge
-					>{/each}
 			</div>
 		</div>
 	</section>
@@ -367,12 +357,6 @@
 					{user.signInMethods.length
 						? user.signInMethods.map((m) => signInLabel[m.providerId] ?? m.providerId).join(', ')
 						: 'No sign-in method'}
-				</dd>
-			</div>
-			<div class="sm:col-span-2">
-				<dt class="text-sm text-on-surface-subtle">Infrastructure roles</dt>
-				<dd class="text-on-surface">
-					{user.infraRoles.length ? user.infraRoles.map((r) => r.name).join(', ') : 'None'}
 				</dd>
 			</div>
 		</dl>

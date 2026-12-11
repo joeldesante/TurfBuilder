@@ -12,14 +12,7 @@ const svc = vi.hoisted(() => ({
 	resetTwoFactor: vi.fn(async () => undefined),
 	revokeSession: vi.fn(async () => undefined)
 }));
-const roles = vi.hoisted(() => ({
-	listUserInfraRoles: vi.fn(async () => []),
-	grantInfraRole: vi.fn(async () => undefined),
-	revokeInfraRole: vi.fn(async () => undefined),
-	listInfraRoles: vi.fn(async () => [])
-}));
 vi.mock('$lib/server/services/platform-users.service', () => svc);
-vi.mock('$lib/server/services/infra-admins.service', () => roles);
 
 import * as memberships from './memberships/+server';
 import * as activity from './activity-events/+server';
@@ -28,13 +21,9 @@ import * as auditEvents from './audit-events/+server';
 import * as resets from './password-resets/+server';
 import * as verifications from './verification-emails/+server';
 import * as twoFactor from './two-factor/+server';
-import * as infraRoles from './infra-roles/+server';
-import * as infraRole from './infra-roles/[role_id]/+server';
 import * as session from '../../sessions/[session_id]/+server';
-import * as allRoles from '../../infra-roles/+server';
 
 const ID = '22222222-2222-4222-8222-222222222222';
-const ROLE = '44444444-4444-4444-8444-444444444444';
 const signedIn = { user: { id: 'u1' } };
 const url = new URL('http://x?page=2');
 
@@ -54,8 +43,7 @@ const byId: [string, (e: never) => Response | Promise<Response>, ReturnType<type
 	['GET audit-events', auditEvents.GET, svc.listUserAudit, ['u1', ID, 2], 200],
 	['POST password-resets', resets.POST, svc.sendPasswordReset, ['u1', ID], 202],
 	['POST verification-emails', verifications.POST, svc.sendVerificationEmail, ['u1', ID], 202],
-	['DELETE two-factor', twoFactor.DELETE, svc.resetTwoFactor, ['u1', ID], 204],
-	['GET infra-roles', infraRoles.GET, roles.listUserInfraRoles, ['u1', ID], 200]
+	['DELETE two-factor', twoFactor.DELETE, svc.resetTwoFactor, ['u1', ID], 204]
 ];
 
 beforeEach(() => vi.clearAllMocks());
@@ -74,28 +62,6 @@ describe.each(byId)('%s', (_name, handler, service, args, status) => {
 		const res = await call(handler, { user_id: ID });
 		expect(service).toHaveBeenCalledWith(...args);
 		expect(res.status).toBe(status);
-	});
-});
-
-describe('infra roles', () => {
-	it('grants a role from the body', async () => {
-		const res = await call(infraRoles.POST, { user_id: ID }, signedIn, { roleId: ROLE });
-		expect(roles.grantInfraRole).toHaveBeenCalledWith('u1', ID, ROLE);
-		expect(res.status).toBe(204);
-	});
-
-	it('answers 400 without a role', async () => {
-		await expect(call(infraRoles.POST, { user_id: ID }, signedIn, {})).rejects.toMatchObject({ status: 400 });
-	});
-
-	it('revokes a role', async () => {
-		await call(infraRole.DELETE, { user_id: ID, role_id: ROLE });
-		expect(roles.revokeInfraRole).toHaveBeenCalledWith('u1', ID, ROLE);
-	});
-
-	it('lists every role', async () => {
-		await call(allRoles.GET, {});
-		expect(roles.listInfraRoles).toHaveBeenCalledWith('u1');
 	});
 });
 

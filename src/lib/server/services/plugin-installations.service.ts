@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/database';
-import { requireOrgPermission } from '$lib/server/list-access';
+import { requireActiveMembership } from '$lib/server/list-access';
 import { getActivePlugins } from '$lib/server/plugins';
 import { logger, zodIssues } from '$lib/server/logger';
 import { requireRequestOrganization } from '$lib/server/services/request-organization.service';
@@ -16,7 +16,6 @@ import type { PluginContext, PluginManifest } from '$plugins/types';
  * reinstall.
  */
 
-const PERMISSION = 'plugin.manage';
 
 function requirePlugin(slug: string): PluginManifest {
 	const plugin = getPlugin(slug);
@@ -27,7 +26,7 @@ function requirePlugin(slug: string): PluginManifest {
 /** Installs a plugin, or enables it again with its old config. 404 for a plugin not in the registry. */
 export async function installPlugin(userId: string, orgId: string, slug: string): Promise<void> {
 	requirePlugin(slug);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, (client) =>
 		client.query(
@@ -43,7 +42,7 @@ export async function installPlugin(userId: string, orgId: string, slug: string)
 /** Disables a plugin, keeping its config. Nothing happens when it was never installed. */
 export async function uninstallPlugin(userId: string, orgId: string, slug: string): Promise<void> {
 	requirePlugin(slug);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	await withOrgTransaction(orgId, (client) =>
 		client.query(
@@ -65,7 +64,7 @@ export async function replacePluginConfig(
 	config: unknown
 ): Promise<void> {
 	const plugin = requirePlugin(slug);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	let checked = config;
 	if (plugin.configSchema) {
@@ -105,8 +104,7 @@ export async function runPluginApi(
 ): Promise<Response> {
 	const plugin = requirePlugin(slug);
 
-	const organization = await requireRequestOrganization(userId, orgId);
-	if (!organization.role) throw error(403, 'Forbidden');
+	await requireRequestOrganization(userId, orgId);
 
 	const installed = (await getActivePlugins(orgId)).find((p) => p.manifest.slug === slug);
 	if (!installed) throw error(404, 'Plugin is not active for this organization.');
@@ -118,7 +116,6 @@ export async function runPluginApi(
 	const ctx: PluginContext = {
 		orgId,
 		userId,
-		userRole: organization.role,
 		config: installed.config
 	};
 	return handler(event, ctx);

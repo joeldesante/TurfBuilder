@@ -6,8 +6,6 @@ vi.mock('$env/dynamic/private', () => ({
 
 const m = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn(),
-	canInfra: vi.fn(),
 	timeSeries: vi.fn(),
 	rollingActiveUsers: vi.fn(),
 	countBefore: vi.fn(),
@@ -17,10 +15,6 @@ const m = vi.hoisted(() => ({
 }));
 
 vi.mock('$lib/server/database', () => ({ POOL: m.pool }));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: m.requireInfraPermission,
-	canInfra: m.canInfra
-}));
 vi.mock('$lib/server/mail', () => ({ isMailConfigured: vi.fn(async () => true) }));
 vi.mock('$lib/server/storage', () => ({ isStorageConfigured: vi.fn(async () => false) }));
 vi.mock('./time-series.service', () => ({
@@ -50,8 +44,6 @@ const points = [
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	m.requireInfraPermission.mockResolvedValue(undefined);
-	m.canInfra.mockResolvedValue(true);
 	m.timeSeries.mockResolvedValue(points);
 	m.rollingActiveUsers.mockResolvedValue(points);
 	m.countBefore.mockResolvedValue(100);
@@ -76,11 +68,6 @@ describe('resolveWindow', () => {
 });
 
 describe('metrics', () => {
-	it('every one requires access', async () => {
-		await getPlatformMetric('u1', 'signups', '30d', 'day');
-		expect(m.requireInfraPermission).toHaveBeenCalledWith('u1', 'access');
-	});
-
 	it('total accounts runs on from the count before the range', async () => {
 		const { metric } = await getPlatformMetric('u1', 'total_users', '30d', 'day');
 		expect(metric.kind === 'series' && metric.series[0].points.map((p) => p.value)).toEqual([
@@ -168,9 +155,4 @@ describe('getPlatformOverview', () => {
 		expect(overview.externalLinks).toHaveLength(1);
 	});
 
-	it('leaves out the audit log for admins who cannot read it', async () => {
-		m.canInfra.mockResolvedValue(false);
-		expect((await getPlatformOverview('u1')).recentAudit).toBeNull();
-		expect(m.queryAuditPage).not.toHaveBeenCalled();
-	});
 });

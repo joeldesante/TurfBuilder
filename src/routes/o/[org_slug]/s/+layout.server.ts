@@ -1,5 +1,4 @@
-import { redirect, error } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
+import { redirect } from '@sveltejs/kit';
 import { getActivePlugins } from '$lib/server/plugins';
 import { getBucketNavigation } from '$lib/server/services/buckets.service';
 import { BETA_BANNER_COOKIE } from '$components/feedback/beta-banner/BetaBanner.svelte';
@@ -20,10 +19,6 @@ export async function load({ locals, parent, cookies }) {
 		throw redirect(303, '/auth/verify-email');
 	}
 
-	if (!can(locals.organization, 'system', 'access')) {
-		throw error(403, 'You do not have system access for this organization.');
-	}
-
 	const [activePlugins, buckets] = await Promise.all([
 		getActivePlugins(locals.organization.id),
 		getBucketNavigation(locals.user.id, locals.organization.id)
@@ -37,8 +32,7 @@ export async function load({ locals, parent, cookies }) {
 		activePlugins: activePlugins.map((p) => ({
 			slug: p.manifest.slug,
 			name: p.manifest.name,
-			navEntries: p.manifest.navEntries?.(locals.organization!.slug) ?? [],
-			requiredPermission: p.manifest.requiredPermission
+			navEntries: p.manifest.navEntries?.(locals.organization!.slug) ?? []
 		}))
 	};
 }

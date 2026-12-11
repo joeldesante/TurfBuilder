@@ -237,14 +237,9 @@ async function main() {
 		const notMigrated = new SetupError('The database is not migrated yet.', 'Run npm run migrate, then run this again.');
 		const schema = await pool.query<{ ok: boolean }>(
 			`SELECT to_regclass('public.system_setting') IS NOT NULL
-			    AND to_regclass('auth.user') IS NOT NULL
-			    AND to_regclass('public.registered_permission') IS NOT NULL AS ok`
+			    AND to_regclass('auth.user') IS NOT NULL AS ok`
 		);
 		if (!schema.rows[0].ok) throw notMigrated;
-		const perms = await pool.query<{ n: number }>(
-			`SELECT COUNT(*)::int AS n FROM registered_permission WHERE scope = 'infrastructure'`
-		);
-		if (perms.rows[0].n === 0) throw notMigrated;
 		step('Database is migrated');
 
 		const existing = await pool.query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM auth."user"`);
@@ -358,29 +353,6 @@ async function main() {
 					`INSERT INTO auth.account (user_id, account_id, provider_id, password)
 					 VALUES ($1::uuid, $1::text, 'credential', $2)`,
 					[userId, admin.passwordHash]
-				);
-
-				await client.query(
-					`INSERT INTO permission_role (name, weight, scope, organization_id, is_default)
-					 VALUES ('Infrastructure Administrator', 0, 'infrastructure', NULL, false)
-					 ON CONFLICT DO NOTHING`
-				);
-				const role = await client.query<{ id: string }>(
-					`SELECT id FROM permission_role
-					 WHERE scope = 'infrastructure' AND name = 'Infrastructure Administrator' LIMIT 1`
-				);
-				const roleId = role.rows[0].id;
-				await client.query(
-					`INSERT INTO permission_role_entry (role_id, registered_permission_id, value)
-					 SELECT $1, id, true FROM registered_permission WHERE scope = 'infrastructure'
-					 ON CONFLICT DO NOTHING`,
-					[roleId]
-				);
-				await client.query(
-					`INSERT INTO user_role_membership (user_id, member_id, role_id, granted_by)
-					 VALUES ($1, NULL, $2, $1)
-					 ON CONFLICT DO NOTHING`,
-					[userId, roleId]
 				);
 
 				// The app records this when someone signs up, so the dashboards count the admin too.

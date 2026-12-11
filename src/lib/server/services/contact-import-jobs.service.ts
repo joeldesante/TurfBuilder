@@ -1,11 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/database';
-import {
-	requireContactImportJobOrg,
-	requireContactImportOrg,
-	requireOrgPermission
-} from '$lib/server/list-access';
+import { requireContactImportJobOrg, requireContactImportOrg, requireActiveMembership } from '$lib/server/list-access';
 import { logger } from '$lib/server/logger';
 import {
 	FunctionsNotConfiguredError,
@@ -16,7 +12,6 @@ import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types
 import { mapTargets, mappingFormSchema } from '$lib/shared/utils/csv-mapping';
 
 /** Staff access, the same permission the upload page asks for. */
-const PERMISSION = 'system.access';
 
 /** Jobs listed on the active imports page, active ones first, then newest. */
 const LIST_LIMIT = 100;
@@ -87,7 +82,7 @@ export async function startContactImportJob(
 	input: StartContactImportJob
 ): Promise<ContactImportJob> {
 	const orgId = await requireContactImportOrg(userId, importId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	const job = await withOrgTransaction(orgId, async (client) => {
 		const file = await client.query<{ row_count: number | null }>(
@@ -183,7 +178,7 @@ export async function listContactImportJobs(
 	userId: string,
 	orgId: string
 ): Promise<ContactImportJob[]> {
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<JobRow>(
@@ -206,7 +201,7 @@ export async function getContactImportJob(
 	jobId: string
 ): Promise<ContactImportJob> {
 	const orgId = await requireContactImportJobOrg(userId, jobId);
-	await requireOrgPermission(userId, orgId, PERMISSION);
+	await requireActiveMembership(userId, orgId);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<JobRow>(

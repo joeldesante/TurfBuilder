@@ -1,7 +1,5 @@
-import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/database';
 import { requireActiveMembership } from '$lib/server/list-access';
-import { resolveOrgPermissions } from '$lib/server/permissions';
 
 /**
  * The staff search box: surveys, turfs, members, locations, and people whose
@@ -38,7 +36,7 @@ function prefixQuery(q: string): string {
 
 /**
  * Searches the org for `q` (at least two characters, or nothing is returned).
- * 404 unless the caller is a member, 403 without staff access.
+ * 404 unless the caller is a member.
  */
 export async function searchOrganization(
 	userId: string,
@@ -50,10 +48,6 @@ export async function searchOrganization(
 	if (text.length < 2) return EMPTY;
 
 	return withOrgTransaction(orgId, async (client) => {
-		const granted = await resolveOrgPermissions(client, userId, orgId);
-		const can = (key: string) => granted.includes(key);
-		if (!can('system.access')) throw error(403, 'Forbidden');
-
 		const slug = await client.query<{ slug: string }>(
 			`SELECT slug FROM auth.organization WHERE id = $1`,
 			[orgId]
@@ -63,7 +57,7 @@ export async function searchOrganization(
 		const none = { rows: [] as never[] };
 
 		const surveys =
-			can('survey.read') && tsquery
+			tsquery
 				? await client.query<{ id: string; title: string; subtitle: string; bucket_slug: string }>(
 						`SELECT s.id, s.name AS title, COALESCE(s.description, '') AS subtitle, b.slug AS bucket_slug
 						   FROM universe.survey s
@@ -76,8 +70,7 @@ export async function searchOrganization(
 					)
 				: none;
 
-		const turfs = can('turf.read')
-			? await client.query<{ id: string; title: string; list_id: string; bucket_slug: string }>(
+		const turfs = await client.query<{ id: string; title: string; list_id: string; bucket_slug: string }>(
 					`SELECT t.id, t.code AS title, t.list_id, b.slug AS bucket_slug
 					   FROM universe.turf t
 					   JOIN universe.list l ON l.id = t.list_id AND l.org_id = t.org_id
@@ -85,11 +78,9 @@ export async function searchOrganization(
 					  WHERE t.org_id = $1 AND t.code ILIKE '%' || $2 || '%'
 					  LIMIT 5`,
 					[orgId, text]
-				)
-			: none;
+				);
 
-		const members = can('member.read')
-			? await client.query<{ id: string; title: string; subtitle: string }>(
+		const members = await client.query<{ id: string; title: string; subtitle: string }>(
 					`SELECT u.id, u.name AS title, u.email AS subtitle
 					   FROM auth.member m
 					   JOIN auth.user u ON u.id = m.user_id
@@ -97,11 +88,10 @@ export async function searchOrganization(
 					    AND (u.name ILIKE '%' || $2 || '%' OR u.email ILIKE '%' || $2 || '%')
 					  LIMIT 5`,
 					[orgId, text]
-				)
-			: none;
+				);
 
 		const locations =
-			can('location.read') && tsquery
+			tsquery
 				? await client.query<{ id: string; title: string; subtitle: string }>(
 						`SELECT entity_id AS id, COALESCE(name, address_line_1, '') AS title,
 						        COALESCE(address_line_1 || ', ' || city, address_line_1, city, '') AS subtitle

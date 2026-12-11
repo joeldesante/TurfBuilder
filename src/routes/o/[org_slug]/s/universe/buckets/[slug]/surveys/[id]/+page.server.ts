@@ -1,11 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
 import { parseId } from '$lib/server/list-access';
 import { getSurvey, listSurveyQuestions } from '$lib/server/services/surveys.service';
 
 export async function load({ params, locals, parent }) {
 	if (!locals.user) throw error(401, 'Unauthorized');
-	if (!can(locals.organization, 'survey', 'update')) throw error(403, 'Forbidden.');
 
 	const userId = locals.user.id;
 	const surveyId = parseId(params.id, 'survey');

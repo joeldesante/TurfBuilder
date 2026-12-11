@@ -4,9 +4,8 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { mockClient, canOrg } = vi.hoisted(() => ({
+const { mockClient } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,8 +19,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
 
 import {
 	listContactSchemas,
@@ -68,7 +65,6 @@ function sqlRun(fragment: string) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stub();
 });
 
@@ -80,11 +76,6 @@ describe('listContactSchemas', () => {
 		expect(sqlRun('WHERE cs.org_id = $1')![1]).toEqual([ORG]);
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listContactSchemas('u1', ORG)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 const F1 = '11111111-1111-4111-8111-111111111111';
@@ -429,11 +420,6 @@ describe('listSchemaContacts', () => {
 		expect(sqlRun('count(*)::int AS count')![0]).toContain('valid_to IS NULL');
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listSchemaContacts('u1', SCHEMA, 1)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('reorderContactSchemas', () => {
@@ -465,11 +451,6 @@ describe('reorderContactSchemas', () => {
 		expect(sqlRun('SET position')).toBeUndefined();
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(reorderContactSchemas('u1', ORG, [])).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('listAllContacts', () => {
@@ -507,11 +488,6 @@ describe('listContactMarkers', () => {
 		expect(sqlRun('a.coordinates IS NOT NULL')![1]).toEqual([ORG, SCHEMA, 5000]);
 	});
 
-	it('answers 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(listContactMarkers('u1', ORG, null)).rejects.toMatchObject({ status: 403 });
-	});
 });
 
 describe('searching and filtering contacts', () => {

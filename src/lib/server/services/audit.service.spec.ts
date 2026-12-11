@@ -4,13 +4,11 @@ vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
-const { pool, requireInfraPermission } = vi.hoisted(() => ({
+const { pool } = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn()
 }));
 
 vi.mock('$lib/server/database', () => ({ POOL: pool }));
-vi.mock('$lib/server/permissions', () => ({ requireInfraPermission }));
 vi.mock('$app/server', () => ({
 	getRequestEvent: () => ({
 		getClientAddress: () => '203.0.113.9',
@@ -18,7 +16,7 @@ vi.mock('$app/server', () => ({
 	})
 }));
 
-import { audit, listAuditEvents, listAuditEventsFor, queryAuditPage } from './audit.service';
+import { audit, queryAuditPage } from './audit.service';
 
 function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');
@@ -40,7 +38,6 @@ const row = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	requireInfraPermission.mockResolvedValue(undefined);
 	pool.query.mockImplementation((sql: string) =>
 		Promise.resolve(
 			sql.includes('COUNT(*)') ? { rows: [{ count: '1' }] } : { rows: [row], rowCount: 1 }
@@ -100,23 +97,3 @@ describe('queryAuditPage', () => {
 	});
 });
 
-describe('access', () => {
-	it('the audit page requires audit.read', async () => {
-		await listAuditEvents('u1', {}, 1);
-		expect(requireInfraPermission).toHaveBeenCalledWith('u1', 'audit.read');
-	});
-
-	it('a detail page tab requires access', async () => {
-		await listAuditEventsFor('u1', { type: 'organization', id: 'o1' }, 1);
-		expect(requireInfraPermission).toHaveBeenCalledWith('u1', 'access');
-	});
-
-	it('nothing is read when the check fails', async () => {
-		requireInfraPermission.mockRejectedValue(
-			Object.assign(new Error('Forbidden'), { status: 403 })
-		);
-
-		await expect(listAuditEvents('u1', {}, 1)).rejects.toMatchObject({ status: 403 });
-		expect(pool.query).not.toHaveBeenCalled();
-	});
-});

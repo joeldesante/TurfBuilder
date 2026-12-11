@@ -7,7 +7,6 @@ vi.mock('$env/dynamic/private', () => ({
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	client: { query: vi.fn() },
-	requireInfraPermission: vi.fn(),
 	audit: vi.fn(),
 	recordEvent: vi.fn()
 }));
@@ -16,9 +15,6 @@ vi.mock('$lib/server/database', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
 	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.client))
-}));
-vi.mock('$lib/server/permissions', () => ({
-	requireInfraPermission: mocks.requireInfraPermission
 }));
 vi.mock('./audit.service', () => ({ audit: mocks.audit, listAuditEventsFor: vi.fn() }));
 vi.mock('./activity.service', () => ({
@@ -29,10 +25,8 @@ vi.mock('./activity.service', () => ({
 import {
 	deleteOrg,
 	getOrg,
-	listOrgs,
 	queryOrgsPage,
 	removeMember,
-	suspendOrg,
 	transferOwnership
 } from './platform-organizations.service';
 
@@ -75,16 +69,10 @@ function respond(overrides: (sql: string) => unknown = () => undefined) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	mocks.requireInfraPermission.mockResolvedValue(undefined);
 	respond();
 });
 
 describe('listing organizations', () => {
-	it('requires access', async () => {
-		await listOrgs(ADMIN, {}, 1);
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'access');
-	});
-
 	it('leaves deleted orgs out unless asked for', async () => {
 		await queryOrgsPage({}, 1);
 		expect(flat(mocks.pool.query.mock.calls[0][0])).toContain('WHERE o.deleted_at IS NULL');
@@ -166,22 +154,6 @@ describe('getOrg', () => {
 });
 
 describe('changes', () => {
-	it('suspending requires orgs.manage and is audited', async () => {
-		await suspendOrg(ADMIN, ORG, 'Unpaid');
-		expect(mocks.requireInfraPermission).toHaveBeenCalledWith(ADMIN, 'orgs.manage');
-		// Written on the same transaction as the change.
-		expect(mocks.audit).toHaveBeenCalledWith(
-			ADMIN,
-			'org.suspend',
-			{ type: 'organization', id: ORG },
-			{
-				name: 'Riverside',
-				reason: 'Unpaid'
-			},
-			mocks.client
-		);
-	});
-
 	it('deleting needs the slug typed back and only marks the row', async () => {
 		await expect(deleteOrg(ADMIN, ORG, 'wrong')).rejects.toMatchObject({ status: 400 });
 
@@ -191,12 +163,11 @@ describe('changes', () => {
 		expect(sqls.some((s) => s.startsWith('DELETE FROM auth.organization'))).toBe(false);
 	});
 
-	it('transferring ownership demotes the old owners and grants the admin role', async () => {
+	it('transferring ownership demotes the old owners', async () => {
 		respond((sql) => {
 			if (sql.includes('SELECT m.user_id, m.role, u.name'))
 				return { rows: [{ user_id: 'u2', role: 'member', name: 'Alan' }] };
 			if (sql.includes("SET role = 'admin'")) return { rows: [{ user_id: 'u1' }] };
-			if (sql.includes('FROM permission_role')) return { rows: [{ id: 'role-admin' }] };
 			return undefined;
 		});
 
@@ -206,10 +177,6 @@ describe('changes', () => {
 		expect(
 			sqls.some((s) => s.includes("UPDATE auth.member SET role = 'owner' WHERE id = $1"))
 		).toBe(true);
-		const grant = mocks.client.query.mock.calls.find((c) =>
-			flat(c[0]).startsWith('INSERT INTO user_role_membership')
-		);
-		expect(grant?.[1]).toEqual(['u2', MEMBER, 'role-admin', ADMIN]);
 		expect(mocks.audit).toHaveBeenCalledWith(
 			ADMIN,
 			'org.ownership.transfer',

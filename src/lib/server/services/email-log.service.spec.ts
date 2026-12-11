@@ -2,16 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const m = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
-	requireInfraPermission: vi.fn(async () => undefined)
 }));
 
 vi.mock('$lib/server/database', () => ({ POOL: m.pool }));
-vi.mock('$lib/server/permissions', () => ({ requireInfraPermission: m.requireInfraPermission }));
-
 import {
-	emailLogTemplates,
 	emailLogTotals,
-	listEmailLog,
 	queryEmailLogPage
 } from './email-log.service';
 
@@ -67,20 +62,6 @@ describe('queryEmailLogPage', () => {
 	});
 });
 
-describe('access', () => {
-	it.each([
-		['listEmailLog', () => listEmailLog('u1', {}, 1)],
-		['emailLogTemplates', () => emailLogTemplates('u1')]
-	])('%s needs settings.manage and reads nothing without it', async (_name, run) => {
-		m.requireInfraPermission.mockRejectedValueOnce(
-			Object.assign(new Error('Forbidden'), { status: 403 })
-		);
-
-		await expect(run()).rejects.toMatchObject({ status: 403 });
-		expect(m.requireInfraPermission).toHaveBeenCalledWith('u1', 'settings.manage');
-		expect(m.pool.query).not.toHaveBeenCalled();
-	});
-});
 
 describe('emailLogTotals', () => {
 	it('counts each status over the period, with zero for those missing', async () => {

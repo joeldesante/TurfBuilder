@@ -1,24 +1,14 @@
 import { error } from '@sveltejs/kit';
-import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/database';
 import { requireBucketOrg, requireScriptOrg } from '$lib/server/list-access';
-import { canOrg } from '$lib/server/permissions';
 import type { CreateScriptInput, UpdateScriptInput } from '$lib/shared/schemas/scripts';
 import type { Script, ScriptSummary } from '$lib/shared/types/scripts';
-
-// Scripts have no permission keys of their own; they use the same staff check
-// as buckets and surveys.
-const PERMISSION = 'system.access';
 
 // The table names the bucket column `bucket`; callers see `bucket_id`.
 const SUMMARY_COLUMNS = 'id, bucket AS bucket_id, name, updated_at';
 const SCRIPT_COLUMNS = `${SUMMARY_COLUMNS}, contents`;
 
-async function requireStaff(client: PoolClient, userId: string, orgId: string) {
-	if (!(await canOrg(client, userId, orgId, PERMISSION))) throw error(403, 'Forbidden');
-}
-
-/** The scripts in a bucket, most recently changed first. 404 when it is in none of the caller's orgs, 403 without staff access. */
+/** The scripts in a bucket, most recently changed first. 404 when it is in none of the caller's orgs. */
 export async function listBucketScripts(
 	userId: string,
 	bucketId: string
@@ -26,7 +16,6 @@ export async function listBucketScripts(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<ScriptSummary>(
 			`SELECT ${SUMMARY_COLUMNS}
@@ -48,7 +37,6 @@ export async function createScript(
 	const orgId = await requireBucketOrg(userId, bucketId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Script>(
 			`INSERT INTO universe.script (name, contents, bucket, org_id)
@@ -65,7 +53,6 @@ export async function getScript(userId: string, scriptId: string): Promise<Scrip
 	const orgId = await requireScriptOrg(userId, scriptId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Script>(
 			`SELECT ${SCRIPT_COLUMNS} FROM universe.script WHERE id = $1 AND org_id = $2`,
@@ -85,7 +72,6 @@ export async function updateScript(
 	const orgId = await requireScriptOrg(userId, scriptId);
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireStaff(client, userId, orgId);
 
 		const result = await client.query<Script>(
 			`UPDATE universe.script

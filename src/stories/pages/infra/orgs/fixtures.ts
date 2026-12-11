@@ -42,8 +42,8 @@ export const orgDetail: PlatformOrgDetail = {
 	suspendedReason: null,
 	deletedAt: null,
 	leaders: [
-		{ userId: orgRows[0].owner!.id, name: 'Grace Hopper', email: 'grace@example.com', owner: true, roleName: 'Administrator' },
-		{ userId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567803', name: 'Ada Lovelace', email: 'ada@example.com', owner: false, roleName: 'Administrator' }
+		{ userId: orgRows[0].owner!.id, name: 'Grace Hopper', email: 'grace@example.com', owner: true },
+		{ userId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567803', name: 'Ada Lovelace', email: 'ada@example.com', owner: false }
 	],
 	createdBy: { id: orgRows[0].owner!.id, name: 'Grace Hopper' },
 	plugins: [{ slug: 'rapid-response-alert-feed', enabled: true, installedAt: '2026-05-01T10:00:00.000Z' }],
@@ -70,7 +70,6 @@ export const members: OrgMember[] = [
 		name: 'Grace Hopper',
 		email: 'grace@example.com',
 		memberRole: 'owner',
-		roleName: 'Administrator',
 		joinedAt: '2026-02-01T10:00:00.000Z',
 		lastActiveDay: '2026-10-19'
 	},
@@ -80,7 +79,6 @@ export const members: OrgMember[] = [
 		name: 'Katherine Johnson',
 		email: 'katherine@example.com',
 		memberRole: 'member',
-		roleName: null,
 		joinedAt: '2026-04-10T10:00:00.000Z',
 		lastActiveDay: null
 	}

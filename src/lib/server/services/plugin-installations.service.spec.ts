@@ -7,7 +7,7 @@ vi.mock('$env/dynamic/private', () => ({
 
 const m = vi.hoisted(() => ({
 	client: { query: vi.fn() },
-	requireOrgPermission: vi.fn(async () => undefined),
+	requireActiveMembership: vi.fn(async () => undefined),
 	requireRequestOrganization: vi.fn(),
 	getActivePlugins: vi.fn(),
 	handler: vi.fn(async () => new Response('ok'))
@@ -16,7 +16,7 @@ const m = vi.hoisted(() => ({
 vi.mock('$lib/server/database', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/list-access', () => ({ requireOrgPermission: m.requireOrgPermission }));
+vi.mock('$lib/server/list-access', () => ({ requireActiveMembership: m.requireActiveMembership }));
 vi.mock('$lib/server/plugins', () => ({ getActivePlugins: m.getActivePlugins }));
 vi.mock('$lib/server/services/request-organization.service', () => ({
 	requireRequestOrganization: m.requireRequestOrganization
@@ -46,7 +46,7 @@ const event = {} as never;
 beforeEach(() => {
 	vi.clearAllMocks();
 	m.client.query.mockResolvedValue({ rowCount: 1, rows: [] });
-	m.requireOrgPermission.mockResolvedValue(undefined);
+	m.requireActiveMembership.mockResolvedValue(undefined);
 	m.requireRequestOrganization.mockResolvedValue({ id: ORG, role: { id: 'r1', name: 'Staff' } });
 	m.getActivePlugins.mockResolvedValue([
 		{ manifest: { slug: 'feed' }, config: { url: 'https://x' } }
@@ -60,16 +60,6 @@ describe('installing and uninstalling', () => {
 		['replacePluginConfig', () => replacePluginConfig('u1', ORG, 'nope', {})]
 	])('%s answers 404 for a plugin not in the registry', async (_name, run) => {
 		await expect(run()).rejects.toMatchObject({ status: 404 });
-		expect(m.client.query).not.toHaveBeenCalled();
-	});
-
-	it('checks plugin.manage before writing', async () => {
-		m.requireOrgPermission.mockRejectedValue(
-			Object.assign(new Error('Forbidden'), { status: 403 })
-		);
-
-		await expect(installPlugin('u1', ORG, 'feed')).rejects.toMatchObject({ status: 403 });
-		expect(m.requireOrgPermission).toHaveBeenCalledWith('u1', ORG, 'plugin.manage');
 		expect(m.client.query).not.toHaveBeenCalled();
 	});
 
@@ -118,15 +108,6 @@ describe('replacePluginConfig', () => {
 });
 
 describe('runPluginApi', () => {
-	it('answers 403 for a member without a staff role', async () => {
-		m.requireRequestOrganization.mockResolvedValue({ id: ORG, role: undefined });
-
-		await expect(runPluginApi('u1', ORG, 'feed', 'GET', 'status', event)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(m.handler).not.toHaveBeenCalled();
-	});
-
 	it('answers 404 when the plugin is not active in the org', async () => {
 		m.getActivePlugins.mockResolvedValue([]);
 
@@ -148,7 +129,6 @@ describe('runPluginApi', () => {
 		expect(m.handler).toHaveBeenCalledWith(event, {
 			orgId: ORG,
 			userId: 'u1',
-			userRole: { id: 'r1', name: 'Staff' },
 			config: { url: 'https://x' }
 		});
 	});
