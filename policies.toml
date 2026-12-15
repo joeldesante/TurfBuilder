@@ -1,5 +1,30 @@
+# Variables available in a policy `condition`:
+#
+#   subject   The actor making the request.
+#     subject.uuid       string        User id.
+#     subject.roles      list<string>  Role ids (UUIDs) the user holds.
+#
+#   resource  The resource the action targets.
+#     resource.uuid      string        Resource id.
+#     resource.grantees  list<Grantee> Users and roles granted access to it.
+#       grantee.uuid               string        User or role id.
+#       grantee.type               string        "user" or "role".
+#       grantee.authorizedActions  list<string>  Actions this grantee may perform.
+#
+#   action    string      The action being attempted (lowercase), e.g. "survey.delete".
+#
+# A policy applies when its `actions` contains the action or "*" and its
+# condition evaluates to true. Any matching "deny" wins; otherwise at least
+# one matching "allow" is required.
+
 [[policy]]
-name = "fff"
+name = "Subject may act upon resources they are granted"
 effect = "allow"
 actions = ["*"]
-condition = 'true == true'
+condition = 'resource.grantees.exists(g, (g.uuid == subject.uuid) && action in g.authorizedActions)'
+
+[[policy]]
+name = "Subject may act upon resources they are granted through an assigned role"
+effect = "allow"
+actions = ["*"]
+condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && action in g.authorizedActions)'
