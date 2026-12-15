@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { transferOwnershipSchema } from '$lib/shared/schemas/platform-organizations';
-import { transferOwnership } from '$lib/server/services/platform-organizations.service';
+import { transferOwnership } from '$lib/server/services/platform/platform-organizations.service';
 
 /**
  * Makes a member the owner. They also get the Administrator role; previous owners become admins.

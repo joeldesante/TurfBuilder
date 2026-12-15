@@ -13,7 +13,7 @@ vi.mock('pg', () => ({
 
 const { listBucketPeople } = vi.hoisted(() => ({ listBucketPeople: vi.fn() }));
 
-vi.mock('$lib/server/services/buckets.service', () => ({ listBucketPeople }));
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBucketPeople }));
 
 import { GET } from './+server';
 

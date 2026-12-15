@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { parseSettingsUpdate } from '$lib/shared/registries/system-settings';
-import { getSystemSettings, updateSystemSettings } from '$lib/server/services/system-settings.service';
+import { getSystemSettings, updateSystemSettings } from '$lib/server/services/platform/system-settings.service';
 
 /**
  * Every registered system setting with its stored value, or its default when it has never been saved.

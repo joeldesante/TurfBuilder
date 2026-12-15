@@ -17,7 +17,7 @@ const svc = vi.hoisted(() => ({
 	replacePluginConfig: vi.fn(),
 	runPluginApi: vi.fn(async () => new Response('from plugin'))
 }));
-vi.mock('$lib/server/services/plugin-installations.service', () => svc);
+vi.mock('$lib/server/services/organizations/plugin-installations.service', () => svc);
 
 import { PUT, DELETE } from './+server';
 import { PUT as putConfig } from './config/+server';

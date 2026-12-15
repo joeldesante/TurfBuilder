@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listIntegrations } from '$lib/server/services/integrations.service';
+import { listIntegrations } from '$lib/server/services/extensions/integrations.service';
 
 export async function load({ params, locals }) {
 	if (!locals.user || !locals.organization) throw error(401, 'Unauthorized');

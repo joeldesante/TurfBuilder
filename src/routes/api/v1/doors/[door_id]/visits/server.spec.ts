@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	recordVisit: vi.fn()
 }));
 
-vi.mock('$lib/server/services/canvass.service', async (original) => {
+vi.mock('$lib/server/services/canvassing/canvass.service', async (original) => {
 	const actual = await original<Record<string, unknown>>();
 	return { VisitSchema: actual.VisitSchema, ...mocks };
 });

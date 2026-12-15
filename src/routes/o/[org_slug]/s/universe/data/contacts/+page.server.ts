@@ -8,7 +8,7 @@ import {
 	listContactSchemas,
 	listSchemaContacts,
 	MAX_SEARCH_LENGTH
-} from '$lib/server/services/contact-schemas.service';
+} from '$lib/server/services/contacts/contact-schemas.service';
 
 /** The filter editor's document from `?filters=`, or null when it is missing or not a valid filter. */
 function filtersFrom(url: URL): FilterGroup | null {

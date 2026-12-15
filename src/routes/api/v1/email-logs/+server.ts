@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { emailLogFiltersFromUrl } from '$lib/shared/schemas/email-log';
-import { listEmailLog } from '$lib/server/services/email-log.service';
+import { listEmailLog } from '$lib/server/services/platform/email-log.service';
 
 /**
  * Every email the app tried to send, newest first, 100 to a page.

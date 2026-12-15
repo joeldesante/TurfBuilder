@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AppSettings } from '$lib/server/settings';
+	import type { AppSettings } from '$lib/server/services/platform/settings';
 	import type { User } from 'better-auth';
 	import { page } from '$app/stores';
 	import { authClient } from '$lib/client';

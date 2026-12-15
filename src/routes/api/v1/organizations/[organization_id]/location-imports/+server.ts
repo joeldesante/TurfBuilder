@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { error } from '@sveltejs/kit';
-import { importLocationsCsv } from '$lib/server/services/locations.service';
+import { importLocationsCsv } from '$lib/server/services/contacts/locations.service';
 
 /**
  * Imports locations from a CSV upload, each a business at a new address.

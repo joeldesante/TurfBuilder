@@ -46,7 +46,7 @@
 	}
 
 	interface Props {
-		tableSchemas?: import('$lib/server/services/query-builder.service').TableSchema[];
+		tableSchemas?: import('$lib/server/services/lists/query-builder.service').TableSchema[];
 	}
 
 	const { tableSchemas = [] }: Props = $props();
@@ -54,7 +54,7 @@
 	let showSchema = $state(false);
 
 	type SchemaColumn =
-		import('$lib/server/services/query-builder.service').TableSchema['columns'][number];
+		import('$lib/server/services/lists/query-builder.service').TableSchema['columns'][number];
 
 	/** The schema browser lists each table's columns with their type and whether they can be empty. */
 	const schemaColumnColumns: DataTableColumn<SchemaColumn>[] = [

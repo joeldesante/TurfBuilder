@@ -4,8 +4,8 @@ const svc = vi.hoisted(() => ({
 	listMembers: vi.fn(),
 	listInviteLinks: vi.fn()
 }));
-vi.mock('$lib/server/services/members.service', () => ({ listMembers: svc.listMembers }));
-vi.mock('$lib/server/services/invite-links.service', () => ({
+vi.mock('$lib/server/services/organizations/members.service', () => ({ listMembers: svc.listMembers }));
+vi.mock('$lib/server/services/organizations/invite-links.service', () => ({
 	listInviteLinks: svc.listInviteLinks
 }));
 

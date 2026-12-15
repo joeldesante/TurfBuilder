@@ -12,7 +12,7 @@ const svc = vi.hoisted(() => ({
 	resetTwoFactor: vi.fn(async () => undefined),
 	revokeSession: vi.fn(async () => undefined)
 }));
-vi.mock('$lib/server/services/platform-users.service', () => svc);
+vi.mock('$lib/server/services/platform/platform-users.service', () => svc);
 
 import * as memberships from './memberships/+server';
 import * as activity from './activity-events/+server';

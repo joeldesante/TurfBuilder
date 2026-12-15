@@ -16,7 +16,7 @@ const { listBuckets, createBucket } = vi.hoisted(() => ({
 	createBucket: vi.fn()
 }));
 
-vi.mock('$lib/server/services/buckets.service', () => ({ listBuckets, createBucket }));
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBuckets, createBucket }));
 
 import { GET, POST } from './+server';
 

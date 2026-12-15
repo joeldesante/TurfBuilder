@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
-import { listOrgActivity } from '$lib/server/services/platform-organizations.service';
+import { listOrgActivity } from '$lib/server/services/platform/platform-organizations.service';
 
 /**
  * What happened in the organization, newest first, 25 to a page.

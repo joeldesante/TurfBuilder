@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { getSystemHealth } from '$lib/server/services/system-health.service';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { getSystemHealth } from '$lib/server/services/platform/system-health.service';
 
 /**
  * How the running instance is doing: Node and Postgres versions, database size and largest tables,

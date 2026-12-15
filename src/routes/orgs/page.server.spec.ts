@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { isOrgCreationAllowed } = vi.hoisted(() => ({ isOrgCreationAllowed: vi.fn() }));
-vi.mock('$lib/server/services/organizations.service', () => ({ isOrgCreationAllowed }));
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({ isOrgCreationAllowed }));
 
 import { load } from './+page.server';
 

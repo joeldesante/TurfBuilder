@@ -1,5 +1,5 @@
 import { buildInfraNav } from '$lib/shared/utils/infra-nav';
-import { getExternalLinks } from '$lib/server/services/system-settings.service';
+import { getExternalLinks } from '$lib/server/services/platform/system-settings.service';
 
 export async function load({ locals }) {
 	const infraMenu = locals.user

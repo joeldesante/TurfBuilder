@@ -1,4 +1,4 @@
-import { listPendingReviews } from '$lib/server/services/suggestions.service';
+import { listPendingReviews } from '$lib/server/services/contacts/suggestions.service';
 
 export async function load({ locals }) {
 	const { suggestions, edits } = await listPendingReviews(locals.user!.id, locals.organization!.id);

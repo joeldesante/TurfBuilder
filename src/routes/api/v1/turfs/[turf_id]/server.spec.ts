@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	getTurfPreview: vi.fn()
 }));
 
-vi.mock('$lib/server/services/turfs.service', () => mocks);
+vi.mock('$lib/server/services/lists/turfs.service', () => mocks);
 
 import { GET } from './+server';
 

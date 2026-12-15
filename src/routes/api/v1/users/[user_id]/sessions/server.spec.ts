@@ -4,7 +4,7 @@ const { listUserSessions, revokeUserSessions } = vi.hoisted(() => ({
 	listUserSessions: vi.fn(),
 	revokeUserSessions: vi.fn()
 }));
-vi.mock('$lib/server/services/platform-users.service', () => ({ listUserSessions, revokeUserSessions }));
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({ listUserSessions, revokeUserSessions }));
 
 import { GET, DELETE } from './+server';
 

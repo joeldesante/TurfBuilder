@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ getPhotoUrl: vi.fn() }));
 
-vi.mock('$lib/server/services/photos.service', () => mocks);
+vi.mock('$lib/server/services/canvassing/photos.service', () => mocks);
 
 import { GET } from './+server';
 

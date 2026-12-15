@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { userFiltersFromUrl } from '$lib/shared/schemas/platform-users';
-import { listUsers } from '$lib/server/services/platform-users.service';
+import { listUsers } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * Every user on the instance, one page at a time.

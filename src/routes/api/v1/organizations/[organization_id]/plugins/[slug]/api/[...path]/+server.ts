@@ -1,6 +1,6 @@
 import type { RequestEvent, RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { runPluginApi } from '$lib/server/services/plugin-installations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { runPluginApi } from '$lib/server/services/organizations/plugin-installations.service';
 
 /**
  * Hands the request to the plugin's `METHOD:path` API handler, e.g. `GET /status`

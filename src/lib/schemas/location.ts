@@ -25,7 +25,7 @@ export const LocationFieldsSchema = z.object({
 /**
  * Partial form used by PATCH handlers. Version rows carry the whole record, so
  * a partial patch is merged over the current version before insert (see
- * mergeLocationFields in $lib/server/services/locations.service). photo_keys
+ * mergeLocationFields in $lib/server/services/contacts/locations.service). photo_keys
  * has no default here: a patch that leaves it out keeps the photos.
  */
 export const LocationPatchSchema = LocationFieldsSchema.extend({

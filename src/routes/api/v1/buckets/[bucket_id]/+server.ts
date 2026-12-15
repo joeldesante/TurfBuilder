@@ -1,15 +1,15 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { bucketFiltersSchema } from '$lib/shared/schemas/filters';
 import {
 	deleteBucket,
 	getBucket,
 	replaceBucket,
 	updateBucket
-} from '$lib/server/services/buckets.service';
-import { analytics } from '$lib/server/analytics';
+} from '$lib/server/services/contacts/buckets.service';
+import { analytics } from '$lib/server/services/platform/analytics';
 
 const slugSchema = z
 	.string()

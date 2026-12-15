@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { error } from '@sveltejs/kit';
-import { listLocationsInViewport, ViewportSchema } from '$lib/server/services/locations.service';
+import { listLocationsInViewport, ViewportSchema } from '$lib/server/services/contacts/locations.service';
 
 /**
  * The organization's current locations inside a map viewport, for the admin

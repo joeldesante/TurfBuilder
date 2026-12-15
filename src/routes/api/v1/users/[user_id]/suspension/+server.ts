@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { suspendUserSchema } from '$lib/shared/schemas/platform-users';
-import { suspendUser, unsuspendUser } from '$lib/server/services/platform-users.service';
+import { suspendUser, unsuspendUser } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * Suspends the user: they are signed out now and cannot sign in until it ends.

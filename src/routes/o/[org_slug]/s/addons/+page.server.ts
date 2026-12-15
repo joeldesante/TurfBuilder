@@ -1,5 +1,5 @@
 import { getAllPlugins } from '$plugins/registry';
-import { getActivePlugins } from '$lib/server/plugins';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins';
 
 export async function load({ locals }) {
 	const allPlugins = getAllPlugins();

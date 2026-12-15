@@ -15,8 +15,8 @@ const { createOrganization } = vi.hoisted(() => ({
 	createOrganization: vi.fn()
 }));
 
-vi.mock('$lib/server/services/organizations.service', () => ({ createOrganization }));
-vi.mock('$lib/server/services/platform-organizations.service', () => ({ listOrgs: vi.fn() }));
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({ createOrganization }));
+vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ listOrgs: vi.fn() }));
 
 import { POST } from './+server';
 

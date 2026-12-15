@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { getDashboard, listMapLayers } = vi.hoisted(() => ({ getDashboard: vi.fn(), listMapLayers: vi.fn() }));
-vi.mock('$lib/server/services/dashboard.service', () => ({ getDashboard }));
-vi.mock('$lib/server/services/map-layers.service', () => ({ listMapLayers }));
+vi.mock('$lib/server/services/reporting/dashboard.service', () => ({ getDashboard }));
+vi.mock('$lib/server/services/maps/map-layers.service', () => ({ listMapLayers }));
 
 import { load } from './+page.server';
 

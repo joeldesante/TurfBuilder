@@ -18,7 +18,7 @@ const { deleteBucket, getBucket, replaceBucket, updateBucket } = vi.hoisted(() =
 	updateBucket: vi.fn()
 }));
 
-vi.mock('$lib/server/services/buckets.service', () => ({
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({
 	deleteBucket,
 	getBucket,
 	replaceBucket,

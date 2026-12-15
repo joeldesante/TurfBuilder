@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { createMapLayer, listMapLayers } from '$lib/server/services/map-layers.service';
+import { createMapLayer, listMapLayers } from '$lib/server/services/maps/map-layers.service';
 import { createMapLayerSchema } from '$lib/shared/schemas/map-layers';
 
 /**

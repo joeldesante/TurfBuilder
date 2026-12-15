@@ -60,8 +60,8 @@ npm run storybook        # Storybook dev server
 - **Toasts:** svelte-sonner, through the `Toaster` component in the root layout
 - **Object storage:** DigitalOcean Spaces (S3 API) via `@aws-sdk/client-s3`, for location photos and generated PDFs
 - **PDF generation:** Puppeteer (headless Chromium) + Handlebars templates; MapLibre renders static maps in the same browser
-- **Observability:** OpenTelemetry traces and logs to any OTLP endpoint (optional, set in the infra dashboard); structured JSON logs via pino (`$lib/server/logger`), never `console.*` in server code
-- **Product analytics:** optional, behind an adapter (`$lib/server/analytics`, `$lib/client/analytics`); PostHog or off, chosen in the infra dashboard
+- **Observability:** OpenTelemetry traces and logs to any OTLP endpoint (optional, set in the infra dashboard); structured JSON logs via pino (`$lib/server/utils/logger`), never `console.*` in server code
+- **Product analytics:** optional, behind an adapter (`$lib/server/services/platform/analytics`, `$lib/client/analytics`); PostHog or off, chosen in the infra dashboard
 
 ## Environment Variables
 
@@ -198,7 +198,7 @@ toast.error('The PDF could not be generated.');
 - **Staff-facing:** `/o/[org_slug]/s/` — organizers; turfs, surveys, data, users, settings
 - **Plugin pages (staff):** `/o/[org_slug]/s/plugins/[plugin_slug]/[...path]`
 - **Plugin pages (volunteer):** `/o/[org_slug]/plugins/[plugin_slug]/[...path]`
-- **Versioned API:** `/api/v1/`, laid out as `src/routes/api/v1/README.md` describes: collections are nested under their parent (`/api/v1/lists/[list_id]/documents`, `/api/v1/organizations/[organization_id]/...`), single resources are flat (`/api/v1/documents/[document_id]`). Outside `/o/[org_slug]`, so hooks do not resolve `locals.organization` and no layout guard runs. Each handler checks access itself (see `$lib/server/list-access.ts`): a flat URL carries no org id, so the handler finds which of the caller's orgs holds the row (RLS hides it from the others) and answers 404 when none does. Every endpoint lives here: there is no `+server.ts` outside `src/routes/api`, so no `/o/[org_slug]/s/api/`, none under the canvasser map (`/o/[org_slug]/map/[id]`), and photos are uploaded and shown through `/api/v1/organizations/[organization_id]/photo-uploads` and `/api/v1/photos/[...key]`; canvassers call `/api/v1/turfs/[turf_id]/...` and `/api/v1/doors/[door_id]/...`
+- **Versioned API:** `/api/v1/`, laid out as `src/routes/api/v1/README.md` describes: collections are nested under their parent (`/api/v1/lists/[list_id]/documents`, `/api/v1/organizations/[organization_id]/...`), single resources are flat (`/api/v1/documents/[document_id]`). Outside `/o/[org_slug]`, so hooks do not resolve `locals.organization` and no layout guard runs. Each handler checks access itself (see `$lib/server/services/access/list-access.ts`): a flat URL carries no org id, so the handler finds which of the caller's orgs holds the row (RLS hides it from the others) and answers 404 when none does. Every endpoint lives here: there is no `+server.ts` outside `src/routes/api`, so no `/o/[org_slug]/s/api/`, none under the canvasser map (`/o/[org_slug]/map/[id]`), and photos are uploaded and shown through `/api/v1/organizations/[organization_id]/photo-uploads` and `/api/v1/photos/[...key]`; canvassers call `/api/v1/turfs/[turf_id]/...` and `/api/v1/doors/[door_id]/...`
 - **All API lives in `/api/v1`:** there is no v2 and no `api/+server.ts` inside page routes. Handlers stay thin (`requireUser`, `parseId`, `parseBody` with a Zod schema, one service call). Page loads call services directly; everything else fetches `/api/v1` through `$lib/client/api`. Extend an existing endpoint rather than versioning it
 - **Global utilities:** `/join` (turf code entry), `/orgs` (org picker), `/orgs/create`, `/invite/[token]`
 - **Infrastructure:** `/infra/` — overview, metrics, organizations, users, audit log, settings and email templates, system health, migrations (no access check right now). A floating quick menu (`InfraQuickMenu`) shows on every other page
@@ -222,14 +222,14 @@ if (!locals.organization) throw redirect(303, '/orgs');
 
 ### Only services touch the database
 
-Routes, `hooks.server.ts`, plugins, stories and `$lib/client` never import `$lib/server/database` or `pg` and never write SQL; they call a service in `$lib/server/services`. Public service functions take `userId` plus ids, check access, and open their own transaction (`surveys.service.ts` is the reference). Functions that take a `PoolClient` (`contacts.service`, `addresses.service`, `query...Page`) are internal to services. ESLint enforces this with no exceptions. See `src/routes/api/v1/README.md`.
+Routes, `hooks.server.ts`, plugins, stories and `$lib/client` never import `$lib/server/services/platform/database` or `pg` and never write SQL; they call a service in `$lib/server/services`. Public service functions take `userId` plus ids, check access, and open their own transaction (`surveys.service.ts` is the reference). Functions that take a `PoolClient` (`contacts.service`, `addresses.service`, `query...Page`) are internal to services. ESLint enforces this with no exceptions. See `src/routes/api/v1/README.md`.
 
 ### Inside services: `withOrgTransaction`
 
 Use `withOrgTransaction` for all org-scoped queries. It begins a transaction, sets `app.current_org_id` for Row-Level Security, and handles commit/rollback automatically.
 
 ```ts
-import { withOrgTransaction } from '$lib/server/database';
+import { withOrgTransaction } from '$lib/server/services/platform/database';
 
 return withOrgTransaction(locals.organization!.id, async (client) => {
   const result = await client.query(
@@ -327,7 +327,7 @@ Small server-side helpers (a pure function, a response builder, an env flag chec
 
 ## Logging
 
-Server code logs through `logger` from `$lib/server/logger` (pino, JSON on stdout), never `console.*`. Logs go to an aggregator and are used to find the cause of CPU spikes, memory spikes and other hard-to-trace problems, and they must never expose tenant data.
+Server code logs through `logger` from `$lib/server/utils/logger` (pino, JSON on stdout), never `console.*`. Logs go to an aggregator and are used to find the cause of CPU spikes, memory spikes and other hard-to-trace problems, and they must never expose tenant data.
 
 - **Log ids, counts, sizes and durations.** `organizationId`, `documentId`, `rowCount`, `durationMs`. Never names, emails, addresses, subjects, survey answers, URLs with values, or request bodies.
 - **Errors go under `err`**: `logger.error({ err, organizationId }, 'What was being attempted and what happens next')`. The serializer drops database `detail` (it quotes row values), masks quoted values and emails in messages, and keeps only safe Postgres fields (`code`, `table`, `constraint`).
@@ -342,14 +342,14 @@ Server code logs through `logger` from `$lib/server/logger` (pino, JSON on stdou
 Analytics is optional (this is open-source software and many installs will not use it), so nothing calls PostHog directly. Server code records events through the adapter, and the provider is chosen by the `analytics.*` settings:
 
 ```ts
-import { analytics } from '$lib/server/analytics';
+import { analytics } from '$lib/server/services/platform/analytics';
 analytics.capture(userId, 'survey_deleted', { survey_id: surveyId }); // never awaited
 ```
 
 - **Fire and forget.** `capture` and `captureException` never throw and are never awaited; a slow or down provider must not touch a request.
 - **Ids and counts only**, as for logs. No names, emails, addresses, typed text, or URLs. Exceptions are scrubbed by the adapter.
 - **Browser:** `$lib/client/analytics` starts PostHog only when it is on, with autocapture, session recording, automatic pageviews and exception autocapture off. `sanitizeEvent` swaps every URL for the route pattern and drops referrers and titles. Users are identified by id only, and nothing is tracked while an admin impersonates.
-- **A new provider** implements `AnalyticsProvider` (`$lib/server/analytics/types.ts`), is loaded with a dynamic import in `configureAnalytics`, and gets an option in the `analytics.provider` setting.
+- **A new provider** implements `AnalyticsProvider` (`$lib/server/services/platform/analytics/types.ts`), is loaded with a dynamic import in `configureAnalytics`, and gets an option in the `analytics.provider` setting.
 
 ---
 
@@ -390,7 +390,7 @@ Register the plugin in `src/plugins/registry.ts`.
 ### Firing hooks
 
 ```ts
-import { fireHook } from '$lib/server/hooks';
+import { fireHook } from '$lib/server/services/extensions/hooks';
 await fireHook('onTurfCreated', locals.organization!.id, locals.user!.id, turf);
 ```
 

@@ -2,8 +2,8 @@ import { error } from '@sveltejs/kit';
 import {
 	isContactImportAvailable,
 	listContactImports
-} from '$lib/server/services/contact-imports.service';
-import { listContactSchemas } from '$lib/server/services/contact-schemas.service';
+} from '$lib/server/services/contacts/contact-imports.service';
+import { listContactSchemas } from '$lib/server/services/contacts/contact-schemas.service';
 import { IMPORTS_KEY, parseImportState } from '$lib/shared/utils/import-state';
 
 export async function load({ locals, url, depends }) {

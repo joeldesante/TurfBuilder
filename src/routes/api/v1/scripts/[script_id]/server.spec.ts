@@ -16,7 +16,7 @@ const { getScript, updateScript } = vi.hoisted(() => ({
 	updateScript: vi.fn()
 }));
 
-vi.mock('$lib/server/services/scripts.service', () => ({ getScript, updateScript }));
+vi.mock('$lib/server/services/extensions/scripts.service', () => ({ getScript, updateScript }));
 
 import { GET, PATCH } from './+server';
 

@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	listDoorStatuses: vi.fn()
 }));
 
-vi.mock('$lib/server/services/canvass.service', () => mocks);
+vi.mock('$lib/server/services/canvassing/canvass.service', () => mocks);
 
 import { GET } from './+server';
 

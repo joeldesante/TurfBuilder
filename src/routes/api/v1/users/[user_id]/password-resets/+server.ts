@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { sendPasswordReset } from '$lib/server/services/platform-users.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { sendPasswordReset } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * Emails the user a link to choose a new password.

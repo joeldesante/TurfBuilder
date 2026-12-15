@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	getSurveyResults: vi.fn()
 }));
 
-vi.mock('$lib/server/services/insights.service', async (original) => {
+vi.mock('$lib/server/services/reporting/insights.service', async (original) => {
 	const actual = await original<Record<string, unknown>>();
 	return { SurveyResultsQuerySchema: actual.SurveyResultsQuerySchema, ...mocks };
 });

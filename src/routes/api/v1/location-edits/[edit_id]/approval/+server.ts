@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { approveLocationEdit } from '$lib/server/services/suggestions.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { approveLocationEdit } from '$lib/server/services/contacts/suggestions.service';
 
 /**
  * Applies a canvasser's correction as a new version of the location.

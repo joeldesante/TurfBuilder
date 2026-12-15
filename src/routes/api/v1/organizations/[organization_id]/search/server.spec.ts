@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	searchOrganization: vi.fn()
 }));
 
-vi.mock('$lib/server/services/search.service', () => mocks);
+vi.mock('$lib/server/services/lists/search.service', () => mocks);
 
 import { GET } from './+server';
 

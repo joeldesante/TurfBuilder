@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const { importPeopleCsv } = vi.hoisted(() => ({ importPeopleCsv: vi.fn() }));
-vi.mock('$lib/server/services/people.service', () => ({ importPeopleCsv }));
+vi.mock('$lib/server/services/contacts/people.service', () => ({ importPeopleCsv }));
 
 import { POST } from './+server';
 

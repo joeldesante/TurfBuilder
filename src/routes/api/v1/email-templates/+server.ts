@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { listEmailTemplates } from '$lib/server/services/email-templates.service';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { listEmailTemplates } from '$lib/server/services/platform/email-templates.service';
 
 /**
  * Every email template the app sends, without bodies.

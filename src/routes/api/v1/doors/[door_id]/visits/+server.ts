@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { recordVisit, VisitSchema } from '$lib/server/services/canvass.service';
+import { recordVisit, VisitSchema } from '$lib/server/services/canvassing/canvass.service';
 
 /**
  * Records the caller's visit to a door, replacing their earlier one there,

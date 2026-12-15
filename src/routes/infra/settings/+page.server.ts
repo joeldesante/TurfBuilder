@@ -1,5 +1,5 @@
 import { SETTING_GROUPS, type SettingGroup } from '$lib/shared/registries/system-settings';
-import { getCredentialStatus, getSystemSettings } from '$lib/server/services/system-settings.service';
+import { getCredentialStatus, getSystemSettings } from '$lib/server/services/platform/system-settings.service';
 
 export async function load({ locals, url }) {
 	const userId = locals.user!.id;

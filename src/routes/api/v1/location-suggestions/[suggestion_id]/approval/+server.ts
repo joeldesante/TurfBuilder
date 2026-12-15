@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { approveSuggestion } from '$lib/server/services/suggestions.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { approveSuggestion } from '$lib/server/services/contacts/suggestions.service';
 
 /**
  * Approves a volunteer's added location: it joins buckets and future lists.

@@ -35,7 +35,7 @@ const RLS_EXEMPT = [
 	// Checked on /invite/[token] when the token is an org slug, before the org is known.
 	'public.org_slug_invite',
 	// Platform activity log: written by server code for every org and read only by
-	// infra admins across all of them (src/lib/server/services/activity.service.ts).
+	// infra admins across all of them (src/lib/server/services/platform/activity.service.ts).
 	'public.activity_event'
 ];
 

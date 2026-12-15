@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listBucketPeople } from '$lib/server/services/buckets.service';
+import { listBucketPeople } from '$lib/server/services/contacts/buckets.service';
 import { PAGE_SIZE, requestedPage } from '$lib/shared/utils/pagination';
 
 export interface PersonRow {

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { getBucketMapOverview, listBucketLocations } from '$lib/server/services/buckets.service';
-import { listMapLayers } from '$lib/server/services/map-layers.service';
+import { getBucketMapOverview, listBucketLocations } from '$lib/server/services/contacts/buckets.service';
+import { listMapLayers } from '$lib/server/services/maps/map-layers.service';
 import type { MapLayerSummary } from '$lib/shared/types/map-layers';
 import type { BucketMapOverview } from '$lib/shared/types/bucket-map';
 import { PAGE_SIZE, requestedPage } from '$lib/shared/utils/pagination';

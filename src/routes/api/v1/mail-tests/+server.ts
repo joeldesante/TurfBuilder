@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { sendTestMail } from '$lib/server/services/system-tests.service';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { sendTestMail } from '$lib/server/services/platform/system-tests.service';
 
 /**
  * Sends a short test email to the signed-in admin, to prove outgoing mail works.

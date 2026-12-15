@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { getTurfReport } from '$lib/server/services/turfs.service';
+import { getTurfReport } from '$lib/server/services/lists/turfs.service';
 
 export async function load({ params, locals }) {
 	if (!locals.organization) throw error(401, 'Unauthorized');

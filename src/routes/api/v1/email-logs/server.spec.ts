@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ listEmailLog: vi.fn(async () => ({ items: [], totalCount: 0, page: 1, pageSize: 100 })) }));
-vi.mock('$lib/server/services/email-log.service', () => svc);
+vi.mock('$lib/server/services/platform/email-log.service', () => svc);
 
 import { GET } from './+server';
 

@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const { setIntegrationEnabled } = vi.hoisted(() => ({ setIntegrationEnabled: vi.fn() }));
-vi.mock('$lib/server/services/integrations.service', () => ({ setIntegrationEnabled }));
+vi.mock('$lib/server/services/extensions/integrations.service', () => ({ setIntegrationEnabled }));
 
 import { PATCH } from './+server';
 

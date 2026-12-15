@@ -13,11 +13,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$app/environment', () => ({ building: false }));
 vi.mock('$lib/auth', () => ({ getAuth: async () => ({ api: { getSession: mocks.getSession } }) }));
 vi.mock('better-auth/svelte-kit', () => ({ svelteKitHandler: mocks.svelteKitHandler }));
-vi.mock('$lib/server/database', () => ({
+vi.mock('$lib/server/services/platform/database', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)
 }));
-vi.mock('$lib/server/settings', () => ({
+vi.mock('$lib/server/services/platform/settings', () => ({
 	getAllSettings: mocks.getAllSettings,
 	NotReadyError: class extends Error {
 		constructor(
@@ -28,19 +28,19 @@ vi.mock('$lib/server/settings', () => ({
 		}
 	}
 }));
-vi.mock('$lib/server/analytics', () => ({
+vi.mock('$lib/server/services/platform/analytics', () => ({
 	analytics: { capture: vi.fn(), captureException: vi.fn() },
 	configureAnalytics: vi.fn(async () => {})
 }));
-vi.mock('$lib/server/telemetry', () => ({ applyTelemetry: vi.fn() }));
-vi.mock('$lib/server/services/activity.service', () => ({ touchActiveDay: mocks.touchActiveDay }));
-vi.mock('$lib/server/services/audit.service', () => ({ audit: mocks.audit }));
-vi.mock('$lib/server/runtime-metrics', () => ({ startRuntimeMetrics: vi.fn() }));
+vi.mock('$lib/server/services/platform/telemetry', () => ({ applyTelemetry: vi.fn() }));
+vi.mock('$lib/server/services/platform/activity.service', () => ({ touchActiveDay: mocks.touchActiveDay }));
+vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
+vi.mock('$lib/server/services/platform/runtime-metrics', () => ({ startRuntimeMetrics: vi.fn() }));
 // Off, whatever a developer's .env says; maintenance mode has its own spec.
 vi.mock('$lib/server/utils/maintenance', () => ({ isMaintenanceMode: () => false }));
 
 import { handle } from './hooks.server';
-import { logger } from '$lib/server/logger';
+import { logger } from '$lib/server/utils/logger';
 
 const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
 const ADMIN = 'admin-1';
@@ -81,7 +81,7 @@ beforeEach(() => {
 
 describe('an app that is not ready', () => {
 	it('answers with the error page for the code, without serving the request', async () => {
-		const { NotReadyError } = await import('$lib/server/settings');
+		const { NotReadyError } = await import('$lib/server/services/platform/settings');
 		mocks.getAllSettings.mockRejectedValue(new NotReadyError('APP_NOT_SET_UP'));
 
 		const { event, run } = call('/o/riverside');

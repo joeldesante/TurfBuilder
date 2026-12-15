@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { reorderContactSchemas } from '$lib/server/services/contact-schemas.service';
+import { reorderContactSchemas } from '$lib/server/services/contacts/contact-schemas.service';
 import { contactSchemaOrderSchema } from '$lib/shared/schemas/contact-schemas';
 
 /**

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { suspendUser, unsuspendUser } = vi.hoisted(() => ({ suspendUser: vi.fn(), unsuspendUser: vi.fn() }));
-vi.mock('$lib/server/services/platform-users.service', () => ({ suspendUser, unsuspendUser }));
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({ suspendUser, unsuspendUser }));
 
 import { PUT, DELETE } from './+server';
 

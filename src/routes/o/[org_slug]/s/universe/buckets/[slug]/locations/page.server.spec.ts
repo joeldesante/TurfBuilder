@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ listBucketLocations: vi.fn(), getBucketMapOverview: vi.fn() }));
-vi.mock('$lib/server/services/buckets.service', () => svc);
+vi.mock('$lib/server/services/contacts/buckets.service', () => svc);
 const { listMapLayers } = vi.hoisted(() => ({ listMapLayers: vi.fn() }));
-vi.mock('$lib/server/services/map-layers.service', () => ({ listMapLayers }));
+vi.mock('$lib/server/services/maps/map-layers.service', () => ({ listMapLayers }));
 
 import { load } from './+page.server';
 

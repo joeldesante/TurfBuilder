@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { LocationPatchSchema } from '$lib/schemas/location';
 import {
 	updateSuggestedLocation,
 	withdrawSuggestedLocation
-} from '$lib/server/services/canvass.service';
+} from '$lib/server/services/canvassing/canvass.service';
 
 /**
  * Corrects a location the caller added to the turf, while it is still

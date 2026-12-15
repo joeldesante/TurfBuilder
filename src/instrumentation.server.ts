@@ -13,7 +13,7 @@ register('import-in-the-middle/hook.mjs', import.meta.url, registerOptions);
  * settings), but the SDK has to start before the app can read those
  * settings. So it starts with processors that export nowhere, and the app
  * points them at the configured endpoints through TELEMETRY_CONTROL (see
- * $lib/server/telemetry), again whenever the settings change.
+ * $lib/server/services/platform/telemetry), again whenever the settings change.
  *
  * Auth headers come from OTEL_EXPORTER_OTLP_TRACES_HEADERS and
  * OTEL_EXPORTER_OTLP_LOGS_HEADERS, which the exporters read themselves, so

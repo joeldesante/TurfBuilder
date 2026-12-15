@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { parseId } from '$lib/server/list-access';
-import { getScript } from '$lib/server/services/scripts.service';
+import { parseId } from '$lib/server/services/access/list-access';
+import { getScript } from '$lib/server/services/extensions/scripts.service';
 
 export async function load({ params, locals, parent }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

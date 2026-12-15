@@ -17,12 +17,12 @@ const { getOrganization, replaceOrganization, updateOrganization } = vi.hoisted(
 	updateOrganization: vi.fn()
 }));
 
-vi.mock('$lib/server/services/organizations.service', () => ({
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({
 	getOrganization,
 	replaceOrganization,
 	updateOrganization
 }));
-vi.mock('$lib/server/services/platform-organizations.service', () => ({ deleteOrg: vi.fn() }));
+vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ deleteOrg: vi.fn() }));
 
 import { GET, PUT, PATCH } from './+server';
 

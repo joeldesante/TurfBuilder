@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
-import { listUserAudit } from '$lib/server/services/platform-users.service';
+import { listUserAudit } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * Changes infra admins made to the user, newest first, 25 to a page.

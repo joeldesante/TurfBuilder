@@ -1,5 +1,5 @@
 import { metricsWindowFromUrl } from '$lib/shared/schemas/metrics';
-import { getPlatformMetrics } from '$lib/server/services/platform-metrics.service';
+import { getPlatformMetrics } from '$lib/server/services/reporting/platform-metrics.service';
 
 export async function load({ locals, url }) {
 	const { range, granularity } = metricsWindowFromUrl(url);

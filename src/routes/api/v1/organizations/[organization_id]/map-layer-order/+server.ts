@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { reorderMapLayers } from '$lib/server/services/map-layers.service';
+import { reorderMapLayers } from '$lib/server/services/maps/map-layers.service';
 import { mapLayerOrderSchema } from '$lib/shared/schemas/map-layers';
 
 /**

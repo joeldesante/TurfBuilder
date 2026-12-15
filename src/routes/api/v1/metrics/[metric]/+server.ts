@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metrics';
-import { getPlatformMetric } from '$lib/server/services/platform-metrics.service';
+import { getPlatformMetric } from '$lib/server/services/reporting/platform-metrics.service';
 import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series';
 import type { MetricResult } from '$lib/shared/types/metrics';
 

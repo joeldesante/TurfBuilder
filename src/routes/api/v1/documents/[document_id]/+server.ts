@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { deleteDocument, getDocument } from '$lib/server/services/documents.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { deleteDocument, getDocument } from '$lib/server/services/lists/documents.service';
 
 /**
  * A list document's status, plus a download link once it is ready. This is

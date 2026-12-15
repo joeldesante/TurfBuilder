@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { createScript, listBucketScripts } from '$lib/server/services/scripts.service';
+import { createScript, listBucketScripts } from '$lib/server/services/extensions/scripts.service';
 import { createScriptSchema } from '$lib/shared/schemas/scripts';
 
 /**

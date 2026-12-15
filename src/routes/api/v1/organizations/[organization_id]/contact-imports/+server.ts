@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import {
 	ContactImportUploadSchema,
 	createContactImportUpload,
 	listContactImports
-} from '$lib/server/services/contact-imports.service';
+} from '$lib/server/services/contacts/contact-imports.service';
 
 /**
  * The organization's uploaded contact import files that finished uploading, newest first.

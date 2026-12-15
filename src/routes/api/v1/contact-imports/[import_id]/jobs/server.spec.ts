@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const mocks = vi.hoisted(() => ({ startContactImportJob: vi.fn() }));
 
-vi.mock('$lib/server/services/contact-import-jobs.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-import-jobs.service', () => ({
 	startContactImportJob: mocks.startContactImportJob,
 	StartContactImportJobSchema: z.object({
 		schemaId: z.uuid(),

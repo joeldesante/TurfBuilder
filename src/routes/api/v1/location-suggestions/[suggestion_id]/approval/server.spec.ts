@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	approveSuggestion: vi.fn()
 }));
 
-vi.mock('$lib/server/services/suggestions.service', () => mocks);
+vi.mock('$lib/server/services/contacts/suggestions.service', () => mocks);
 
 import { PUT } from './+server';
 

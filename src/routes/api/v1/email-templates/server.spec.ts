@@ -9,7 +9,7 @@ const svc = vi.hoisted(() => ({
 	resetEmailTemplate: vi.fn(async () => ({ key: 'auth.reset_password' })),
 	sendTemplateTest: vi.fn(async () => ({ to: 'grace@example.com' }))
 }));
-vi.mock('$lib/server/services/email-templates.service', () => svc);
+vi.mock('$lib/server/services/platform/email-templates.service', () => svc);
 
 import * as list from './+server';
 import * as one from './[template_key]/+server';

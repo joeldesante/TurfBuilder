@@ -16,7 +16,7 @@ const { listSurveyQuestions, replaceSurveyQuestions } = vi.hoisted(() => ({
 	replaceSurveyQuestions: vi.fn()
 }));
 
-vi.mock('$lib/server/services/surveys.service', () => ({
+vi.mock('$lib/server/services/canvassing/surveys.service', () => ({
 	listSurveyQuestions,
 	replaceSurveyQuestions
 }));

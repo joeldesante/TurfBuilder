@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const { joinTurfByCode } = vi.hoisted(() => ({ joinTurfByCode: vi.fn() }));
-vi.mock('$lib/server/services/turfs.service', () => ({ joinTurfByCode }));
+vi.mock('$lib/server/services/lists/turfs.service', () => ({ joinTurfByCode }));
 
 import { POST } from './+server';
 

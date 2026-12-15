@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { joinTurfByCode } from '$lib/server/services/turfs.service';
+import { joinTurfByCode } from '$lib/server/services/lists/turfs.service';
 import { joinTurfSchema } from '$lib/shared/schemas/turfs';
 
 /**

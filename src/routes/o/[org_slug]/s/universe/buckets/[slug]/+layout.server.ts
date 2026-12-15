@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { countBucketLocations, getBucketPage } from '$lib/server/services/buckets.service';
-import { logger } from '$lib/server/logger';
+import { countBucketLocations, getBucketPage } from '$lib/server/services/contacts/buckets.service';
+import { logger } from '$lib/server/utils/logger';
 
 export async function load({ params, locals }) {
 	if (!locals.user || !locals.organization) throw error(401, 'Unauthorized');

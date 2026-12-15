@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 	listListTurfs: vi.fn()
 }));
 
-vi.mock('$lib/server/services/turfs.service', async (original) => {
+vi.mock('$lib/server/services/lists/turfs.service', async (original) => {
 	const actual = await original<Record<string, unknown>>();
 	return { CreateTurfsSchema: actual.CreateTurfsSchema, ...mocks };
 });

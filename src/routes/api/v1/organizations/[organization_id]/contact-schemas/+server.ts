@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import {
 	createContactSchema,
 	listContactSchemas
-} from '$lib/server/services/contact-schemas.service';
+} from '$lib/server/services/contacts/contact-schemas.service';
 import { createContactSchemaSchema } from '$lib/shared/schemas/contact-schemas';
 
 /**

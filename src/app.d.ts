@@ -6,7 +6,7 @@
 /// <reference types="vite-plugin-pwa/client" />
 
 import type { Session, User } from 'better-auth';
-import type { AppSettings } from '$lib/server/settings';
+import type { AppSettings } from '$lib/server/services/platform/settings';
 import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics';
 
 declare global {

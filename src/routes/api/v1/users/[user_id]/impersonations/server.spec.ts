@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { startImpersonation } = vi.hoisted(() => ({ startImpersonation: vi.fn() }));
-vi.mock('$lib/server/services/impersonation.service', () => ({ startImpersonation }));
+vi.mock('$lib/server/services/access/impersonation.service', () => ({ startImpersonation }));
 
 import { POST } from './+server';
 

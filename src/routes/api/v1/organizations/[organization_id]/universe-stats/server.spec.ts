@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	getUniverseStats: vi.fn()
 }));
 
-vi.mock('$lib/server/services/insights.service', () => mocks);
+vi.mock('$lib/server/services/reporting/insights.service', () => mocks);
 
 import { GET } from './+server';
 

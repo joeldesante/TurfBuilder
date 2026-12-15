@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const svc = vi.hoisted(() => ({ removeMember: vi.fn() }));
-vi.mock('$lib/server/services/members.service', () => svc);
+vi.mock('$lib/server/services/organizations/members.service', () => svc);
 
 import { DELETE } from './+server';
 

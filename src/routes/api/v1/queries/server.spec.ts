@@ -17,7 +17,7 @@ const { runQueries, QueryError } = vi.hoisted(() => ({
 	QueryError: class QueryError extends Error {}
 }));
 
-vi.mock('$lib/server/services/query-builder.service', () => ({ runQueries, QueryError }));
+vi.mock('$lib/server/services/lists/query-builder.service', () => ({ runQueries, QueryError }));
 
 import { POST } from './+server';
 

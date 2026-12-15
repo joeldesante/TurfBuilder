@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ getContactImportDownload: vi.fn() }));
 
-vi.mock('$lib/server/services/contact-imports.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 	getContactImportDownload: mocks.getContactImportDownload
 }));
 

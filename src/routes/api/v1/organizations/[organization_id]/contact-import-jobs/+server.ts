@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { listContactImportJobs } from '$lib/server/services/contact-import-jobs.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { listContactImportJobs } from '$lib/server/services/contacts/contact-import-jobs.service';
 
 /**
  * The organization's contact import jobs, running and waiting ones first, then the newest. At most 100.

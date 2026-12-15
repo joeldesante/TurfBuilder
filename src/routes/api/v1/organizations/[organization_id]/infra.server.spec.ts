@@ -18,17 +18,17 @@ const svc = vi.hoisted(() => ({
 	cancelInvitation: vi.fn(async () => undefined),
 	revokeInviteLink: vi.fn(async () => undefined)
 }));
-vi.mock('$lib/server/services/platform-organizations.service', () => svc);
+vi.mock('$lib/server/services/platform/platform-organizations.service', () => svc);
 // The flat member and invite link endpoints serve staff too; their services
 // hand infra admins on to platform-organizations.service.
-vi.mock('$lib/server/services/members.service', () => ({
+vi.mock('$lib/server/services/organizations/members.service', () => ({
 	removeMember: svc.removeMember,
 	setMemberRole: vi.fn()
 }));
-vi.mock('$lib/server/services/invite-links.service', () => ({
+vi.mock('$lib/server/services/organizations/invite-links.service', () => ({
 	revokeInviteLink: svc.revokeInviteLink
 }));
-vi.mock('$lib/server/services/organizations.service', () => ({
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({
 	getOrganization: vi.fn(),
 	replaceOrganization: vi.fn(),
 	updateOrganization: vi.fn()

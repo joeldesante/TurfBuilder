@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
-import { listMembers } from '$lib/server/services/members.service';
+import { listMembers } from '$lib/server/services/organizations/members.service';
 
 /**
  * The organization's members, one page at a time, ordered by name, each with their highest-priority role.

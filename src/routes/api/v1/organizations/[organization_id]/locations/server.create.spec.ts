@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 	listOrgLocations: vi.fn()
 }));
 
-vi.mock('$lib/server/services/locations.service', () => mocks);
+vi.mock('$lib/server/services/contacts/locations.service', () => mocks);
 
 import { POST } from './+server';
 

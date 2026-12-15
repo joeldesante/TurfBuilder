@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { parseId } from '$lib/server/list-access';
-import { getSurvey, listSurveyQuestions } from '$lib/server/services/surveys.service';
+import { parseId } from '$lib/server/services/access/list-access';
+import { getSurvey, listSurveyQuestions } from '$lib/server/services/canvassing/surveys.service';
 
 export async function load({ params, locals, parent }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { getPhotoUrl } from '$lib/server/services/photos.service';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { getPhotoUrl } from '$lib/server/services/canvassing/photos.service';
 
 /**
  * Shows a stored location photo by redirecting to a short-lived presigned

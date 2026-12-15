@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const svc = vi.hoisted(() => ({
 	searchDataGov: vi.fn(async () => ({ entries: [], hasMore: false, next: null }))
 }));
-vi.mock('$lib/server/services/layer-catalogue.service', () => svc);
+vi.mock('$lib/server/services/maps/layer-catalogue.service', () => svc);
 
 import { GET } from './+server';
 

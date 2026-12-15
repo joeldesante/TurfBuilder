@@ -12,7 +12,7 @@ const { getUser, updateUser, deleteUser } = vi.hoisted(() => ({
 	updateUser: vi.fn(),
 	deleteUser: vi.fn()
 }));
-vi.mock('$lib/server/services/platform-users.service', () => ({ getUser, updateUser, deleteUser }));
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({ getUser, updateUser, deleteUser }));
 
 import { GET, PATCH, DELETE } from './+server';
 

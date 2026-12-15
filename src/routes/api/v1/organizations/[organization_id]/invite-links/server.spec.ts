@@ -16,7 +16,7 @@ const svc = vi.hoisted(() => ({
 	createInviteLink: vi.fn(),
 	setSlugInvite: vi.fn()
 }));
-vi.mock('$lib/server/services/invite-links.service', () => svc);
+vi.mock('$lib/server/services/organizations/invite-links.service', () => svc);
 
 import { GET, POST } from './+server';
 import { PUT } from '../slug-invite/+server';

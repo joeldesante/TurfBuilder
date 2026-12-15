@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { listBucketPeople } = vi.hoisted(() => ({ listBucketPeople: vi.fn() }));
-vi.mock('$lib/server/services/buckets.service', () => ({ listBucketPeople }));
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBucketPeople }));
 
 import { load } from './+page.server';
 

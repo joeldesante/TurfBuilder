@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 const mocks = vi.hoisted(() => ({ createPhotoUpload: vi.fn() }));
 
-vi.mock('$lib/server/services/photos.service', () => ({
+vi.mock('$lib/server/services/canvassing/photos.service', () => ({
 	createPhotoUpload: mocks.createPhotoUpload,
 	PhotoUploadSchema: z.object({
 		contentType: z.enum(['image/jpeg', 'image/webp', 'image/png']),

@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { restoreOrg } from '$lib/server/services/platform-organizations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { restoreOrg } from '$lib/server/services/platform/platform-organizations.service';
 
 /**
  * Restores a deleted organization.

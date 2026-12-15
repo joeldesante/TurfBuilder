@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { deleteUserSchema, updateUserSchema } from '$lib/shared/schemas/platform-users';
-import { deleteUser, getUser, updateUser } from '$lib/server/services/platform-users.service';
-import { analytics } from '$lib/server/analytics';
+import { deleteUser, getUser, updateUser } from '$lib/server/services/platform/platform-users.service';
+import { analytics } from '$lib/server/services/platform/analytics';
 
 /**
  * One user, with their sign-in methods, infra roles, and suspension.

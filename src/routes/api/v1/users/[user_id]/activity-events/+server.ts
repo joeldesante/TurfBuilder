@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
-import { listUserActivity } from '$lib/server/services/platform-users.service';
+import { listUserActivity } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * What the user has done, newest first, 25 to a page.

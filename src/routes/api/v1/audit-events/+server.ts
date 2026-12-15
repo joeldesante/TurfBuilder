@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { auditFiltersFromUrl } from '$lib/shared/schemas/audit';
-import { listAuditEvents } from '$lib/server/services/audit.service';
+import { listAuditEvents } from '$lib/server/services/platform/audit.service';
 
 /**
  * Every change infrastructure admins have made, newest first, 100 to a page.

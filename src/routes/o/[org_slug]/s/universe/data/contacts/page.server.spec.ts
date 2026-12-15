@@ -9,7 +9,7 @@ const { listContactSchemas, listSchemaContacts, listAllContacts, listContactMark
 	})
 );
 
-vi.mock('$lib/server/services/contact-schemas.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-schemas.service', () => ({
 	listContactSchemas,
 	listSchemaContacts,
 	listAllContacts,

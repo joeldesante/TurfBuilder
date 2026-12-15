@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	proposeLocationEdit: vi.fn()
 }));
 
-vi.mock('$lib/server/services/canvass.service', () => mocks);
+vi.mock('$lib/server/services/canvassing/canvass.service', () => mocks);
 
 import { POST } from './+server';
 

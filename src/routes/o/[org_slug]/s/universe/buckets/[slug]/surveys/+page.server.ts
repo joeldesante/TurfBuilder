@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listBucketSurveys } from '$lib/server/services/surveys.service';
+import { listBucketSurveys } from '$lib/server/services/canvassing/surveys.service';
 
 export async function load({ locals, parent }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

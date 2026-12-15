@@ -1,4 +1,4 @@
-import { listBucketSurveys } from '$lib/server/services/surveys.service';
+import { listBucketSurveys } from '$lib/server/services/canvassing/surveys.service';
 
 export async function load({ params, parent, locals }) {
 	const { bucket } = await parent();

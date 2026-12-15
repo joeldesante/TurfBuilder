@@ -2,8 +2,8 @@
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import { buildFilterQuery } from '$lib/server/services/filters.service';
-	import type { FilterEntity, FilterQuery } from '$lib/server/services/filters.service';
+	import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
+	import type { FilterEntity, FilterQuery } from '$lib/server/services/lists/filters.service';
 	import type { FilterGroup } from '$lib/shared/types/filters';
 	import SqlPreview from '$components/data-display/sql-preview/SqlPreview.svelte';
 

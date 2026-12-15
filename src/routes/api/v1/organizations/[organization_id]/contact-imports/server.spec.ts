@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
 	listContactImports: vi.fn()
 }));
 
-vi.mock('$lib/server/services/contact-imports.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 	createContactImportUpload: mocks.createContactImportUpload,
 	listContactImports: mocks.listContactImports,
 	ContactImportUploadSchema: z.object({

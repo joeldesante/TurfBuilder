@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const svc = vi.hoisted(() => ({ listMapLayers: vi.fn(), createMapLayer: vi.fn() }));
-vi.mock('$lib/server/services/map-layers.service', () => svc);
+vi.mock('$lib/server/services/maps/map-layers.service', () => svc);
 
 import { GET, POST } from './+server';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { getPlatformMetric } = vi.hoisted(() => ({ getPlatformMetric: vi.fn() }));
-vi.mock('$lib/server/services/platform-metrics.service', () => ({ getPlatformMetric }));
+vi.mock('$lib/server/services/reporting/platform-metrics.service', () => ({ getPlatformMetric }));
 
 import { GET } from './+server';
 

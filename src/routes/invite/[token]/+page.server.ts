@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { acceptInvite, getInvite } from '$lib/server/services/invite-links.service';
+import { acceptInvite, getInvite } from '$lib/server/services/organizations/invite-links.service';
 
 export async function load({ params, locals }) {
 	const invite = await getInvite(params.token, locals.user?.id ?? null);

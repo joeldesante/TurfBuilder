@@ -18,7 +18,7 @@ const { getSurvey, replaceSurvey, updateSurvey, deleteSurvey } = vi.hoisted(() =
 	deleteSurvey: vi.fn()
 }));
 
-vi.mock('$lib/server/services/surveys.service', () => ({
+vi.mock('$lib/server/services/canvassing/surveys.service', () => ({
 	getSurvey,
 	replaceSurvey,
 	updateSurvey,

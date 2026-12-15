@@ -24,7 +24,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/services/list-document.service', () => ({ generateListDocument }));
+vi.mock('$lib/server/services/lists/list-document.service', () => ({ generateListDocument }));
 
 import { GET, POST } from './+server';
 

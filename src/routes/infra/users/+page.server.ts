@@ -1,6 +1,6 @@
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { userFiltersFromUrl } from '$lib/shared/schemas/platform-users';
-import { listUsers } from '$lib/server/services/platform-users.service';
+import { listUsers } from '$lib/server/services/platform/platform-users.service';
 
 export async function load({ locals, url }) {
 	const filters = userFiltersFromUrl(url);

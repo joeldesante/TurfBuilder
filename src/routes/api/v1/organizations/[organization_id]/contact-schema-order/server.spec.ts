@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const svc = vi.hoisted(() => ({ reorderContactSchemas: vi.fn() }));
-vi.mock('$lib/server/services/contact-schemas.service', () => svc);
+vi.mock('$lib/server/services/contacts/contact-schemas.service', () => svc);
 
 import { PUT } from './+server';
 

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { error } from '@sveltejs/kit';
-import { getSurveyResults, SurveyResultsQuerySchema } from '$lib/server/services/insights.service';
+import { getSurveyResults, SurveyResultsQuerySchema } from '$lib/server/services/reporting/insights.service';
 
 /**
  * The answers to a survey on the turfs cut from a bucket's lists, grouped by

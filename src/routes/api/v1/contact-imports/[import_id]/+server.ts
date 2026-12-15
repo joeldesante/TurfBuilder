@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import {
 	CompleteContactImportSchema,
 	archiveContactImport,
 	completeContactImport
-} from '$lib/server/services/contact-imports.service';
+} from '$lib/server/services/contacts/contact-imports.service';
 
 /**
  * Reports that a contact import upload finished, how many data rows the file has, and where its rows start, which lists the file. Safe to repeat.

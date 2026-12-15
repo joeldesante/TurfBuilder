@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { listMapLayersWithShapes } = vi.hoisted(() => ({ listMapLayersWithShapes: vi.fn() }));
-vi.mock('$lib/server/services/map-layers.service', () => ({ listMapLayersWithShapes }));
+vi.mock('$lib/server/services/maps/map-layers.service', () => ({ listMapLayersWithShapes }));
 
 import { load } from './+page.server';
 

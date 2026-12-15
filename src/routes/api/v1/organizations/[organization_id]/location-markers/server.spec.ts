@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 	listLocationsInViewport: vi.fn()
 }));
 
-vi.mock('$lib/server/services/locations.service', async (original) => {
+vi.mock('$lib/server/services/contacts/locations.service', async (original) => {
 	const actual = await original<Record<string, unknown>>();
 	return { ViewportSchema: actual.ViewportSchema, ...mocks };
 });

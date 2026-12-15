@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { parseTemplateKey } from '$lib/server/utils/request';
-import { resetEmailTemplate } from '$lib/server/services/email-templates.service';
+import { resetEmailTemplate } from '$lib/server/services/platform/email-templates.service';
 
 /**
  * Puts the template back to the text the app shipped with.

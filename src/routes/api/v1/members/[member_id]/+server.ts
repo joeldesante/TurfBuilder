@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { removeMember } from '$lib/server/services/members.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { removeMember } from '$lib/server/services/organizations/members.service';
 
 /**
  * Removes someone from their organization. Staff cannot remove themselves.

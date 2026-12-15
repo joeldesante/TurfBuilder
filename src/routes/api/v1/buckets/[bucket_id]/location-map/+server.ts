@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { getBucketMapViewport } from '$lib/server/services/buckets.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { getBucketMapViewport } from '$lib/server/services/contacts/buckets.service';
 import { bucketMapViewportSchema } from '$lib/shared/schemas/bucket-map';
 
 /**

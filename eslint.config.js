@@ -51,10 +51,10 @@ export default defineConfig(
 					patterns: [
 						{
 							group: [
-								'$lib/server/database',
-								'$lib/server/database.*',
-								'$lib/server/services/contacts.service*',
-								'$lib/server/services/addresses.service*'
+								'$lib/server/services/platform/database',
+								'$lib/server/services/platform/database.*',
+								'$lib/server/services/contacts/contacts.service*',
+								'$lib/server/services/contacts/addresses.service*'
 							],
 							message:
 								'Only services touch the database. Call a service in $lib/server/services instead.'

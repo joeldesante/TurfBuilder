@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { LocationFieldsSchema } from '$lib/schemas/location';
-import { createOrgLocation, listOrgLocations } from '$lib/server/services/locations.service';
+import { createOrgLocation, listOrgLocations } from '$lib/server/services/contacts/locations.service';
 
 /**
  * The organization's current locations, one page at a time, ordered by name.

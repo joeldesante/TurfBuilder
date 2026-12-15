@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { listUserSessions, revokeUserSessions } from '$lib/server/services/platform-users.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { listUserSessions, revokeUserSessions } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * The user's sessions that have not expired, newest first.

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { getBucketList } from '$lib/server/services/lists.service';
+import { getBucketList } from '$lib/server/services/lists/lists.service';
 
 export async function load({ params, locals }) {
 	if (!z.uuid().safeParse(params.id).success) throw error(404, 'List not found');

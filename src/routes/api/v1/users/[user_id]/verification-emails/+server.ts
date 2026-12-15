@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { sendVerificationEmail } from '$lib/server/services/platform-users.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { sendVerificationEmail } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * Emails the user a new link to verify their address.

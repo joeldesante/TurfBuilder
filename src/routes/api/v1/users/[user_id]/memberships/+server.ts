@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { listUserMemberships } from '$lib/server/services/platform-users.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { listUserMemberships } from '$lib/server/services/platform/platform-users.service';
 
 /**
  * The organizations the user belongs to, with their role and last activity in each.

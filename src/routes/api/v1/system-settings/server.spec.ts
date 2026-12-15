@@ -4,7 +4,7 @@ const svc = vi.hoisted(() => ({
 	getSystemSettings: vi.fn(async () => [{ key: 'application_name', value: 'TurfBuilder', updatedAt: null }]),
 	updateSystemSettings: vi.fn(async () => ({ saved: ['application_name'], restartRequired: false }))
 }));
-vi.mock('$lib/server/services/system-settings.service', () => svc);
+vi.mock('$lib/server/services/platform/system-settings.service', () => svc);
 
 import { GET, PATCH } from './+server';
 

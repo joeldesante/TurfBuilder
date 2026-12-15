@@ -1,16 +1,16 @@
 import { betterAuth } from 'better-auth';
 import { env } from '$env/dynamic/private';
-import { sendEmail } from '$lib/server/mail';
+import { sendEmail } from '$lib/server/services/platform/mail';
 import { twoFactor, username } from 'better-auth/plugins';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { organization } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins';
-import { POOL, AUTH_POOL } from '$lib/server/database';
-import { recordEvent, touchActiveDay } from '$lib/server/services/activity.service';
-import { infraImpersonation } from '$lib/server/infra-impersonation-plugin';
-import { organizationStatusGuard } from '$lib/server/organization-status-guard';
-import { logger } from '$lib/server/logger';
+import { POOL, AUTH_POOL } from '$lib/server/services/platform/database';
+import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activity.service';
+import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin';
+import { organizationStatusGuard } from '$lib/server/services/access/organization-status-guard';
+import { logger } from '$lib/server/utils/logger';
 
 // Derived from buildAuth's own inferred return type rather than
 // `ReturnType<typeof betterAuth>`, which loses the plugins (organization,

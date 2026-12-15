@@ -16,7 +16,7 @@ const svc = vi.hoisted(() => ({
 	updateContactSchema: vi.fn(),
 	deleteContactSchema: vi.fn()
 }));
-vi.mock('$lib/server/services/contact-schemas.service', () => svc);
+vi.mock('$lib/server/services/contacts/contact-schemas.service', () => svc);
 
 import { GET, PATCH, DELETE } from './+server';
 

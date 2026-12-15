@@ -1,8 +1,8 @@
 import { error, isHttpError, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { QueryError, runQueries } from '$lib/server/services/query-builder.service';
-import { logger } from '$lib/server/logger';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { QueryError, runQueries } from '$lib/server/services/lists/query-builder.service';
+import { logger } from '$lib/server/utils/logger';
 
 /**
  * Runs Quick Search queries: plain selects of named columns from the tables

@@ -12,7 +12,7 @@ vi.mock('pg', () => ({
 }));
 
 const svc = vi.hoisted(() => ({ getBucketMapViewport: vi.fn() }));
-vi.mock('$lib/server/services/buckets.service', () => svc);
+vi.mock('$lib/server/services/contacts/buckets.service', () => svc);
 
 import { GET } from './+server';
 

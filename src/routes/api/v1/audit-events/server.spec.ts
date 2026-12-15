@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ listAuditEvents: vi.fn(async () => ({ items: [], totalCount: 0, page: 1, pageSize: 100 })) }));
-vi.mock('$lib/server/services/audit.service', () => svc);
+vi.mock('$lib/server/services/platform/audit.service', () => svc);
 
 import { GET } from './+server';
 

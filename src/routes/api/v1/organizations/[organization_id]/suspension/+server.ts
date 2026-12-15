@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
 import { suspendOrgSchema } from '$lib/shared/schemas/platform-organizations';
-import { suspendOrg, unsuspendOrg } from '$lib/server/services/platform-organizations.service';
+import { suspendOrg, unsuspendOrg } from '$lib/server/services/platform/platform-organizations.service';
 
 /**
  * Suspends the organization: its members see a suspended page instead of it. Nothing is deleted.

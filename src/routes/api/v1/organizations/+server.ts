@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
+import { requireUser } from '$lib/server/services/access/list-access';
 import { parseBody } from '$lib/server/utils/request';
-import { createOrganization } from '$lib/server/services/organizations.service';
-import { listOrgs } from '$lib/server/services/platform-organizations.service';
+import { createOrganization } from '$lib/server/services/organizations/organizations.service';
+import { listOrgs } from '$lib/server/services/platform/platform-organizations.service';
 import { createOrganizationSchema } from '$lib/shared/schemas/organizations';
 import { requestedPage } from '$lib/shared/utils/pagination';
 import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations';

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { requestedPage } from '$lib/shared/utils/pagination';
-import { listMembers } from '$lib/server/services/members.service';
-import { listInviteLinks } from '$lib/server/services/invite-links.service';
+import { listMembers } from '$lib/server/services/organizations/members.service';
+import { listInviteLinks } from '$lib/server/services/organizations/invite-links.service';
 
 export async function load({ locals, url }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { testStorageConnection } from '$lib/server/services/system-tests.service';
+import { requireUser } from '$lib/server/services/access/list-access';
+import { testStorageConnection } from '$lib/server/services/platform/system-tests.service';
 
 /**
  * Writes and deletes a small probe object, to prove the bucket works with the current settings.

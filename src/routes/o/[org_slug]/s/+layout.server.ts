@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { getActivePlugins } from '$lib/server/plugins';
-import { getBucketNavigation } from '$lib/server/services/buckets.service';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins';
+import { getBucketNavigation } from '$lib/server/services/contacts/buckets.service';
 import { BETA_BANNER_COOKIE } from '$components/feedback/beta-banner/BetaBanner.svelte';
 import { isEmailVerificationDisabled } from '$lib/server/utils/security';
 

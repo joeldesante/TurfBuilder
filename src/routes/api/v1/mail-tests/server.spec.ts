@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ sendTestMail: vi.fn(async () => ({ to: 'grace@example.com' })) }));
-vi.mock('$lib/server/services/system-tests.service', () => svc);
+vi.mock('$lib/server/services/platform/system-tests.service', () => svc);
 
 import { POST } from './+server';
 
