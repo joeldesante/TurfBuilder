@@ -1,0 +1,56 @@
+{
+  "name": "turfbuilder-cel",
+  "displayName": "TurfBuilder CEL",
+  "description": "CEL syntax highlighting, including inside TOML condition strings",
+  "version": "0.0.1",
+  "publisher": "local",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "cel",
+        "aliases": [
+          "CEL"
+        ],
+        "extensions": [
+          ".cel"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "toml",
+        "aliases": [
+          "TOML"
+        ],
+        "extensions": [
+          ".toml"
+        ],
+        "configuration": "./toml-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "cel",
+        "scopeName": "source.cel",
+        "path": "./syntaxes/cel.tmLanguage.json"
+      },
+      {
+        "language": "toml",
+        "scopeName": "source.toml",
+        "path": "./syntaxes/toml.tmLanguage.json"
+      },
+      {
+        "scopeName": "toml.cel.injection",
+        "path": "./syntaxes/toml-cel.injection.json",
+        "injectTo": [
+          "source.toml"
+        ],
+        "embeddedLanguages": {
+          "meta.embedded.block.cel": "cel"
+        }
+      }
+    ]
+  }
+}
