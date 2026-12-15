@@ -13,7 +13,9 @@ import { analytics, configureAnalytics } from '$lib/server/analytics';
 import { applyTelemetry } from '$lib/server/telemetry';
 import { isMaintenanceMode } from '$lib/server/utils/maintenance';
 import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email';
+import { loadAbacPolicies } from '$lib/server/services/abac';
 
+const AbacPolicies = loadAbacPolicies();
 if (!building) startRuntimeMetrics();
 
 export function handleError({ error: err, event, status, message }) {

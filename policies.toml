@@ -1,0 +1,5 @@
+[[policy]]
+name = "fff"
+effect = "allow"
+actions = ["*"]
+condition = 'true == true'
