@@ -45,6 +45,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	}
 
 	if (!building) {
+		// FIXME: Settings are queried on every request. Cache with a short TTL, see #277 (needs #276)
 		let loaded: Awaited<ReturnType<typeof getAllSettings>>;
 		try {
 			loaded = await getAllSettings();
