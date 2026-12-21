@@ -48,6 +48,12 @@
 							return;
 						}
 
+						// better-auth 1.7 can also answer with an emailed-code setup, which has no QR code.
+						if (tfaData.method !== 'totp') {
+							errorMessage = 'There was an unknown 2FA error.';
+							return;
+						}
+
 						totpUri = tfaData.totpURI;
 						backupCodes = tfaData.backupCodes;
 
