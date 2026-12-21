@@ -19,13 +19,13 @@
 	import { Dialog } from 'bits-ui';
 	import Button from '$components/actions/button/Button.svelte';
 	import SidebarItem from '$components/layout/fragments/sidebar/SidebarItem.svelte';
-	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardText';
-	import DoorOpenIcon from 'phosphor-svelte/lib/DoorOpen';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
-	import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFour';
-	import TagIcon from 'phosphor-svelte/lib/Tag';
-	import TreeStructureIcon from 'phosphor-svelte/lib/TreeStructure';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
+	import DoorOpenIcon from 'phosphor-svelte/lib/DoorOpenIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
+	import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
+	import TagIcon from 'phosphor-svelte/lib/TagIcon';
+	import TreeStructureIcon from 'phosphor-svelte/lib/TreeStructureIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 
 	import { FILTER_CATEGORIES, getFilters, sortFilters } from '$lib/shared/utils/filter-registry';
 

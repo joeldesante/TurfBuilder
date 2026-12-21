@@ -13,7 +13,7 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import { readCsvPreview, type CsvPreview } from '$lib/client/csv-preview';
 	import { createCsvRowSource, fileReader, urlReader, type RowSource } from '$lib/client/csv-rows';

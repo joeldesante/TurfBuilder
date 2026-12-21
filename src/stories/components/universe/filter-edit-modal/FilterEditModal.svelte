@@ -17,7 +17,7 @@
 		useFilterEntity,
 		useFilterSource
 	} from '$components/universe/filter-group/filter-source.svelte';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import { filterSchema } from '$lib/shared/schemas/filters';
 	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
 	import type { ContactSchemaFieldType } from '$lib/shared/types/contact-schemas';

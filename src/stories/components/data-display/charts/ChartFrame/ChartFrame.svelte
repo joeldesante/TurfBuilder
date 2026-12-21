@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Button from '$components/actions/button/Button.svelte';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
-	import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimple';
+	import DownloadSimpleIcon from 'phosphor-svelte/lib/DownloadSimpleIcon';
 	import { downloadCsv } from '../chart-utils';
 
 	interface Props {

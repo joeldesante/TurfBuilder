@@ -6,8 +6,8 @@
 	import Badge from '$components/data-display/badge/Badge.svelte';
 	import MapMarker, { type Variant } from '$components/data-display/map-marker/MapMarker.svelte';
 	import MapPopup from '$components/data-display/map-popup/MapPopup.svelte';
-	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import CopyButton from '$components/actions/copy-button/CopyButton.svelte';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 

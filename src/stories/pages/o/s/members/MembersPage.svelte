@@ -7,7 +7,7 @@
 	} from '$components/data-display/data-table/DataTable.svelte';
 	import Pagination from '$components/data-display/pagination/Pagination.svelte';
 	import InviteLinksSection from './InviteLinksSection.svelte';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 
 	interface Member {
 		id: string;

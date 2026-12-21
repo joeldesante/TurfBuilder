@@ -11,8 +11,8 @@
 	import Tabs from '$components/layout/tabs/Tabs.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
-	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
-	import FunnelIcon from 'phosphor-svelte/lib/Funnel';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+	import FunnelIcon from 'phosphor-svelte/lib/FunnelIcon';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas';
 	import type { FilterGroup } from '$lib/shared/types/filters';

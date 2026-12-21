@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { motion } from 'motion-sv';
-	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
-	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
+	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
 	import Tooltip from '$components/feedback/tooltip/Tooltip.svelte';
 
 	/**

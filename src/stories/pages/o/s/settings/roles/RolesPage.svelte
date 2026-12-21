@@ -4,9 +4,9 @@
 	import DataTable, {
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import ShieldIcon from 'phosphor-svelte/lib/Shield';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import ShieldIcon from 'phosphor-svelte/lib/ShieldIcon';
 
 	interface Role {
 		id: string;

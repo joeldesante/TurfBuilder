@@ -4,9 +4,9 @@
 	import LineChart from '$components/data-display/charts/LineChart/LineChart.svelte';
 	import DonutChart from '$components/data-display/charts/DonutChart/DonutChart.svelte';
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
-	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircle';
-	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircle';
-	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
+	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
+	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
+	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
 	import { percentChange } from '$lib/shared/utils/chart-series';
 	import { formatDate } from '$lib/shared/utils/format-date';
 	import type { PlatformOverview } from '$lib/shared/types/metrics';

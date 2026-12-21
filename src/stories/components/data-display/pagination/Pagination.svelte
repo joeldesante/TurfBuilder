@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
-	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
-	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
+	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
 	import type { Snippet } from 'svelte';
 	import { pageLinks } from '$lib/shared/utils/pagination';
 

@@ -6,14 +6,14 @@
 	import Avatar from '$components/data-display/avatar/Avatar.svelte';
 	import AppDropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import type { DropdownMenuEntry } from '$components/actions/dropdown-menu/DropdownMenu.svelte';
-	import BuildingsIcon from 'phosphor-svelte/lib/Buildings';
-	import SignOutIcon from 'phosphor-svelte/lib/SignOut';
-	import SunIcon from 'phosphor-svelte/lib/Sun';
-	import MoonIcon from 'phosphor-svelte/lib/Moon';
-	import DesktopIcon from 'phosphor-svelte/lib/Desktop';
+	import BuildingsIcon from 'phosphor-svelte/lib/BuildingsIcon';
+	import SignOutIcon from 'phosphor-svelte/lib/SignOutIcon';
+	import SunIcon from 'phosphor-svelte/lib/SunIcon';
+	import MoonIcon from 'phosphor-svelte/lib/MoonIcon';
+	import DesktopIcon from 'phosphor-svelte/lib/DesktopIcon';
 	import SidebarSimpleIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import { untrack } from 'svelte';
 	type Theme = 'light' | 'dark' | 'system';
 
