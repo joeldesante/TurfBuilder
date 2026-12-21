@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, onTestFinished } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from '@vitest/browser/context';
 import MembersPage from './MembersPage.svelte';
@@ -144,11 +144,6 @@ describe('MembersPage', () => {
 
 		it('goes back to the real role when the change is refused', async () => {
 			const onAssignRole = vi.fn().mockRejectedValue(new Error('refused'));
-			// The page lets a refusal pass through to its caller, which is not under test here, so
-			// the rejection would otherwise be reported as an unhandled error and fail the run.
-			const swallow = (event: PromiseRejectionEvent) => event.preventDefault();
-			window.addEventListener('unhandledrejection', swallow);
-			onTestFinished(() => window.removeEventListener('unhandledrejection', swallow));
 			render(MembersPage, { props: { ...manage, onAssignRole } });
 
 			await page.getByRole('button', { name: 'Role for Bob Smith' }).click();
