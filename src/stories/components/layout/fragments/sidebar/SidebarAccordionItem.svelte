@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SidebarNavAccordion, SidebarNavItem } from './types';
 	import SidebarItem from './SidebarItem.svelte';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import { isNavActive } from './nav-utils';
 	import { untrack } from 'svelte';
 

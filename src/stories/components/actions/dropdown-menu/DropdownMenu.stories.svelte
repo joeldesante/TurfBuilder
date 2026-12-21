@@ -2,13 +2,13 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import DropdownMenu from './DropdownMenu.svelte';
 	import Button from '../button/Button.svelte';
-	import DotsThreeVerticalIcon from 'phosphor-svelte/lib/DotsThreeVertical';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import CopyIcon from 'phosphor-svelte/lib/Copy';
-	import ArchiveIcon from 'phosphor-svelte/lib/Archive';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import LinkIcon from 'phosphor-svelte/lib/Link';
-	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
+	import DotsThreeVerticalIcon from 'phosphor-svelte/lib/DotsThreeVerticalIcon';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import CopyIcon from 'phosphor-svelte/lib/CopyIcon';
+	import ArchiveIcon from 'phosphor-svelte/lib/ArchiveIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
+	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
 
 	const { Story } = defineMeta({
 		title: 'Components/Actions/Dropdown Menu',

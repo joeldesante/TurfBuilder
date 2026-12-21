@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Select } from 'bits-ui';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 
 	interface Item {
 		value: string;

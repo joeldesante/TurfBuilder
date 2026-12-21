@@ -47,7 +47,7 @@
 	import ActivityFeed from '$components/data-display/activity-feed/ActivityFeed.svelte';
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
 	import EmailLogTable from '$components/data-display/email-log-table/EmailLogTable.svelte';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date';
 	import { describeUserAgent } from '$lib/shared/utils/user-agent';
 	import type { Page } from '$lib/shared/utils/pagination';

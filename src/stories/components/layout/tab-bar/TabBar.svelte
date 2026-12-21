@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { AlertDialog } from 'bits-ui';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import Button from '$components/actions/button/Button.svelte';
 	import ReorderList from '$components/layout/reorder-list/ReorderList.svelte';
 

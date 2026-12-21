@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 
 	/** A Button holding an icon, and a label when it is not icon-only, for tests. */
 	const {

@@ -9,7 +9,7 @@
 	} from '$components/data-display/map-view/MapView.svelte';
 	import type { MapLayerSummary } from '$lib/shared/types/map-layers';
 	import type { BucketMapCluster, BucketMapViewport } from '$lib/shared/types/bucket-map';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 
 	export interface LocationRow {
 		id: string;

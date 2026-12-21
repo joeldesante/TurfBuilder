@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Popover } from 'bits-ui';
-	import WrenchIcon from 'phosphor-svelte/lib/Wrench';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
-	import BuildingsIcon from 'phosphor-svelte/lib/Buildings';
+	import WrenchIcon from 'phosphor-svelte/lib/WrenchIcon';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
+	import BuildingsIcon from 'phosphor-svelte/lib/BuildingsIcon';
 	import { INFRA_NAV_ICONS } from '$components/layout/fragments/infra-nav/icons';
 	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav';
 

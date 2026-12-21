@@ -10,9 +10,9 @@
 	import DataTable, {
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import QrCodeIcon from 'phosphor-svelte/lib/QrCode';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import QrCodeIcon from 'phosphor-svelte/lib/QrCodeIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 
 	interface InviteLink {
 		id: string;

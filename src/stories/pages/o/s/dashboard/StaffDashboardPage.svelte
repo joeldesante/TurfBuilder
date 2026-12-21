@@ -5,10 +5,10 @@
 	import ToggleGroup from '$components/data-inputs/toggle-group/ToggleGroup.svelte';
 	import MapView, { type MapLayerData, type MapLocation } from '$components/data-display/map-view/MapView.svelte';
 	import type { MapLayerSummary } from '$lib/shared/types/map-layers';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import GlobeIcon from 'phosphor-svelte/lib/Globe';
-	import StackIcon from 'phosphor-svelte/lib/Stack';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+	import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon';
+	import StackIcon from 'phosphor-svelte/lib/StackIcon';
 	import type { DashboardProgress, DashboardPoint } from '$lib/server/services/dashboard.service';
 	import { rangeLabel, type DashboardRange } from '$lib/dashboard-range';
 

@@ -21,11 +21,11 @@
 	import { getMapStyle } from '$lib/map-style';
 	import MapMarker from '$components/data-display/map-marker/MapMarker.svelte';
 	import MapPopup from '$components/data-display/map-popup/MapPopup.svelte';
-	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
-	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
-	import SidebarIcon from 'phosphor-svelte/lib/Sidebar';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
+	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
+	import SidebarIcon from 'phosphor-svelte/lib/SidebarIcon';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
-	import SmileyIcon from 'phosphor-svelte/lib/Smiley';
+	import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import '@geoman-io/maplibre-geoman-free/dist/maplibre-geoman.css';

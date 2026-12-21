@@ -1,5 +1,5 @@
 <script lang="ts">
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 
 	interface Props {
 		tags: string[];

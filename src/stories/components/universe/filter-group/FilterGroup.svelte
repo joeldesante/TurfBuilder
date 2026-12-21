@@ -4,8 +4,8 @@
 	import DragHandle from '$components/universe/drag-handle/DragHandle.svelte';
 	import FilterCatalog from '$components/universe/filter-catalog/FilterCatalog.svelte';
 	import FilterRow from '$components/universe/filter-row/FilterRow.svelte';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import type { Filter, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters';
 	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
 	import { defaultFilterValue, getFilter } from '$lib/shared/utils/filter-registry';

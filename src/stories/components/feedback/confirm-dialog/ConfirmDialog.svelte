@@ -22,7 +22,7 @@
 	import type { Snippet } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import Button from '$components/actions/button/Button.svelte';
-	import WarningIcon from 'phosphor-svelte/lib/Warning';
+	import WarningIcon from 'phosphor-svelte/lib/WarningIcon';
 
 	const {
 		open,

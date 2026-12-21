@@ -42,8 +42,8 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
-	import GpsIcon from 'phosphor-svelte/lib/Gps';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
+	import GpsIcon from 'phosphor-svelte/lib/GpsIcon';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import MapView, {
 		type MapLocation
@@ -53,10 +53,10 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import LocationForm from '$components/data-inputs/location-form/LocationForm.svelte';
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
-	import StorefrontIcon from 'phosphor-svelte/lib/Storefront';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import PencilLineIcon from 'phosphor-svelte/lib/PencilLine';
+	import StorefrontIcon from 'phosphor-svelte/lib/StorefrontIcon';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import PencilLineIcon from 'phosphor-svelte/lib/PencilLineIcon';
 	import type { LocationFields, LocationEditProposal } from '$lib/schemas/location';
 
 	const {

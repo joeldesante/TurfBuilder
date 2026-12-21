@@ -9,8 +9,8 @@
 		useFilterEntity,
 		useFilterSource
 	} from '$components/universe/filter-group/filter-source.svelte';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import { resolveSentenceNames } from '$lib/client/filter-source';
 	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
 	import type { Filter } from '$lib/shared/types/filters';

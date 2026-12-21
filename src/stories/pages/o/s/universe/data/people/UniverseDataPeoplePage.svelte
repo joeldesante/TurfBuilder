@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Pagination from '$components/data-display/pagination/Pagination.svelte';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import UserIcon from 'phosphor-svelte/lib/User';
+	import UserIcon from 'phosphor-svelte/lib/UserIcon';
 
 	export interface PersonRow {
 		id: string;

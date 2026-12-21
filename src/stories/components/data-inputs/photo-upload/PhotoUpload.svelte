@@ -19,8 +19,8 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
-	import CameraIcon from 'phosphor-svelte/lib/Camera';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
+	import CameraIcon from 'phosphor-svelte/lib/CameraIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
 
 	let {
 		keys = $bindable([]),

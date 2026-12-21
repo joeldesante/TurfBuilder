@@ -25,7 +25,7 @@
 </script>
 
 <script lang="ts">
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import { formatAnswer } from '$lib/shared/utils/survey-answer';
 
 	interface Props {

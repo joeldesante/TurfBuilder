@@ -3,8 +3,8 @@
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircle';
-	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircle';
+	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
+	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import { formatBytes } from '$lib/shared/utils/format-bytes';
 	import { formatDuration } from '$lib/shared/utils/chart-format';
 	import type { SystemHealth } from '$lib/shared/types/system-health';

@@ -11,11 +11,11 @@
 </script>
 
 <script lang="ts">
-	import StackIcon from 'phosphor-svelte/lib/Stack';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import EyeIcon from 'phosphor-svelte/lib/Eye';
-	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlash';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import StackIcon from 'phosphor-svelte/lib/StackIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
+	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
 
 	/**

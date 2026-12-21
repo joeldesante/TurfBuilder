@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
-	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
-	import FileCsvIcon from 'phosphor-svelte/lib/FileCsv';
-	import FileCodeIcon from 'phosphor-svelte/lib/FileCode';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+	import FileCsvIcon from 'phosphor-svelte/lib/FileCsvIcon';
+	import FileCodeIcon from 'phosphor-svelte/lib/FileCodeIcon';
 
 	const FORMATS = {
 		csv: {

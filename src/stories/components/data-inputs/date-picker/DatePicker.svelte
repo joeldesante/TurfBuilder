@@ -2,9 +2,9 @@
 	import { getContext } from 'svelte';
 	import { DatePicker } from 'bits-ui';
 	import type { DateValue } from '@internationalized/date';
-	import CalendarBlank from 'phosphor-svelte/lib/CalendarBlank';
-	import CaretLeft from 'phosphor-svelte/lib/CaretLeft';
-	import CaretRight from 'phosphor-svelte/lib/CaretRight';
+	import CalendarBlank from 'phosphor-svelte/lib/CalendarBlankIcon';
+	import CaretLeft from 'phosphor-svelte/lib/CaretLeftIcon';
+	import CaretRight from 'phosphor-svelte/lib/CaretRightIcon';
 
 	interface Props {
 		value?: DateValue;

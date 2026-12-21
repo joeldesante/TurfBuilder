@@ -8,7 +8,7 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import { formatDate, formatDaysAgo } from '$lib/shared/utils/format-date';
 	import type { Page } from '$lib/shared/utils/pagination';
 	import type {

@@ -5,10 +5,10 @@
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
 	import Checkbox from '$components/data-inputs/checkbox/Checkbox.svelte';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import {
 		CONTACT_SCHEMA_FIELD_TYPES,
 		CONTACT_SCHEMA_FIELD_TYPE_LABELS,
