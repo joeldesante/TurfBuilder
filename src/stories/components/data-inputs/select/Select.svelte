@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { getContext } from 'svelte';
 
 	interface SelectItem {
@@ -52,16 +53,14 @@
 	let describedBy = $derived(ctx?.describedBy);
 
 	let computedClass = $derived(
-		[
+		cn(
 			'w-full text-base text-on-surface bg-surface',
 			'h-12 md:h-10 px-3 rounded-sm border appearance-none',
 			'focus-visible:outline-2 focus-visible:outline-offset-2',
 			'disabled:opacity-50 disabled:cursor-not-allowed',
 			isInvalid ? 'border-error focus-visible:outline-error' : 'border-outline',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

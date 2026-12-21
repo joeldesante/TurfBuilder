@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { ToggleGroup as ToggleGroupPrimitive } from 'bits-ui';
 	import { WarningIcon } from 'phosphor-svelte';
 
@@ -69,7 +70,7 @@
 	let helperId = $derived(helperText ? `${groupId}-helper` : undefined);
 	let errorId = $derived(invalid ? `${groupId}-error` : undefined);
 
-	let computedClass = $derived(['flex flex-col gap-1.5', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col gap-1.5', className));
 
 	let itemListClass = $derived(
 		['flex gap-2', orientation === 'vertical' ? 'flex-col' : 'flex-row flex-wrap']

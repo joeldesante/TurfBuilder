@@ -143,15 +143,14 @@ describe('MembersPage', () => {
 		});
 
 		it('goes back to the real role when the change is refused', async () => {
-			const onAssignRole = vi.fn().mockRejectedValue(new Error('refused'));
+			// The route's handler shows the error itself and resolves, leaving the members unchanged.
+			const onAssignRole = vi.fn().mockResolvedValue(undefined);
 			render(MembersPage, { props: { ...manage, onAssignRole } });
 
 			await page.getByRole('button', { name: 'Role for Bob Smith' }).click();
-			await page
-				.getByRole('option', { name: 'Owner' })
-				.click()
-				.catch(() => {});
+			await page.getByRole('option', { name: 'Owner' }).click();
 
+			expect(onAssignRole).toHaveBeenCalledWith('2', 'r1');
 			await expect
 				.element(page.getByRole('button', { name: 'Role for Bob Smith' }))
 				.toHaveTextContent('Member');

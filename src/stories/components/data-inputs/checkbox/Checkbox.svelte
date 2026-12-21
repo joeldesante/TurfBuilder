@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import type { Snippet } from 'svelte';
 	import { getContext } from 'svelte';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
@@ -47,7 +48,7 @@
 	let describedBy = $derived(ctx?.describedBy);
 
 	let boxClass = $derived(
-		[
+		cn(
 			'size-5 shrink-0 rounded-sm border inline-flex items-center justify-center',
 			'focus-visible:outline-2 focus-visible:outline-offset-2',
 			'disabled:opacity-50 disabled:cursor-not-allowed',
@@ -55,9 +56,7 @@
 			'data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:text-on-primary',
 			isInvalid ? 'border-error focus-visible:outline-error' : 'border-outline',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

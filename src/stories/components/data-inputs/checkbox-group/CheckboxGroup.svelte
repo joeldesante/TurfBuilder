@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
 	import Checkbox from '../checkbox/Checkbox.svelte';
 	import { WarningIcon } from 'phosphor-svelte';
@@ -42,7 +43,7 @@
 	let helperId = $derived(helperText ? `${groupId}-helper` : undefined);
 	let errorId = $derived(invalid ? `${groupId}-error` : undefined);
 
-	let computedClass = $derived(['flex flex-col space-y-2', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col space-y-2', className));
 
 	let listClass = $derived(
 		['flex', orientation === 'vertical' ? 'flex-col gap-3' : 'flex-row flex-wrap gap-5']

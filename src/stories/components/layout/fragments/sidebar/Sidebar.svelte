@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import type { SidebarNavEntry } from './types';
 	import SidebarSection from './SidebarSection.svelte';
 	import SidebarItem from './SidebarItem.svelte';
@@ -90,7 +91,7 @@
 	});
 
 	let sidebarClass = $derived(
-		[
+		cn(
 			'relative flex flex-col bg-surface-container-lowest h-dvh border-r border-outline-subtle overflow-hidden',
 			// Mobile: fixed overlay, slide in/out
 			'max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50',
@@ -101,9 +102,7 @@
 			'max-md:w-[280px]',
 			'md:transition-[width] md:duration-200',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 
 	const themeIcons: Record<Theme, typeof SunIcon> = {
@@ -178,7 +177,12 @@
 				</Button>
 			</div>
 			<div class="flex md:hidden {collapsed ? '' : 'ml-auto'}">
-				<Button variant="ghost" iconOnly aria-label="Close menu" onclick={() => (mobileOpen = false)}>
+				<Button
+					variant="ghost"
+					iconOnly
+					aria-label="Close menu"
+					onclick={() => (mobileOpen = false)}
+				>
 					<XIcon />
 				</Button>
 			</div>
@@ -200,7 +204,12 @@
 				</Button>
 			</div>
 			<div class="flex md:hidden ml-auto">
-				<Button variant="ghost" iconOnly aria-label="Close menu" onclick={() => (mobileOpen = false)}>
+				<Button
+					variant="ghost"
+					iconOnly
+					aria-label="Close menu"
+					onclick={() => (mobileOpen = false)}
+				>
 					<XIcon />
 				</Button>
 			</div>

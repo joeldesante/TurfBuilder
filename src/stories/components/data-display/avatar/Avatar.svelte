@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	type Variant = 'default' | 'primary';
 
 	interface Props {
@@ -35,14 +36,12 @@
 	});
 
 	let computedClass = $derived(
-		[
+		cn(
 			'inline-flex items-center justify-center rounded-full font-semibold select-none shrink-0',
 			variantClasses[variant],
 			sizeClasses[size],
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

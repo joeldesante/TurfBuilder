@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { onMount } from 'svelte';
 	import type { EditorView } from '@codemirror/view';
 
@@ -14,7 +15,15 @@
 		class?: string;
 	}
 
-	let { value = $bindable(''), label, language = 'html', minHeight = 240, readonly = false, onchange, class: className = '' }: Props = $props();
+	let {
+		value = $bindable(''),
+		label,
+		language = 'html',
+		minHeight = 240,
+		readonly = false,
+		onchange,
+		class: className = ''
+	}: Props = $props();
 
 	let host: HTMLDivElement;
 	let view: EditorView | null = null;
@@ -23,7 +32,12 @@
 		let disposed = false;
 
 		(async () => {
-			const [{ EditorView, keymap }, { EditorState }, { basicSetup }, { defaultKeymap, indentWithTab }] = await Promise.all([
+			const [
+				{ EditorView, keymap },
+				{ EditorState },
+				{ basicSetup },
+				{ defaultKeymap, indentWithTab }
+			] = await Promise.all([
 				import('@codemirror/view'),
 				import('@codemirror/state'),
 				import('codemirror'),
@@ -35,7 +49,10 @@
 				EditorView.lineWrapping,
 				EditorView.contentAttributes.of({ 'aria-label': label }),
 				EditorState.readOnly.of(readonly),
-				EditorView.theme({ '&': { minHeight: `${minHeight}px`, fontSize: '0.8125rem' }, '.cm-scroller': { fontFamily: 'ui-monospace, monospace' } }),
+				EditorView.theme({
+					'&': { minHeight: `${minHeight}px`, fontSize: '0.8125rem' },
+					'.cm-scroller': { fontFamily: 'ui-monospace, monospace' }
+				}),
 				EditorView.updateListener.of((update) => {
 					if (!update.docChanged) return;
 					value = update.state.doc.toString();
@@ -43,10 +60,14 @@
 				})
 			];
 			if (language === 'html') extensions.push((await import('@codemirror/lang-html')).html());
-			if (document.documentElement.dataset.theme === 'dark') extensions.push((await import('@codemirror/theme-one-dark')).oneDark);
+			if (document.documentElement.dataset.theme === 'dark')
+				extensions.push((await import('@codemirror/theme-one-dark')).oneDark);
 
 			if (disposed) return;
-			view = new EditorView({ state: EditorState.create({ doc: value, extensions }), parent: host });
+			view = new EditorView({
+				state: EditorState.create({ doc: value, extensions }),
+				parent: host
+			});
 		})();
 
 		return () => {
@@ -60,7 +81,10 @@
 	export function insert(text: string) {
 		if (!view) return;
 		const { from, to } = view.state.selection.main;
-		view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length } });
+		view.dispatch({
+			changes: { from, to, insert: text },
+			selection: { anchor: from + text.length }
+		});
 		view.focus();
 	}
 
@@ -73,4 +97,7 @@
 	});
 </script>
 
-<div bind:this={host} class={['overflow-hidden rounded-md border border-outline bg-surface', className]}></div>
+<div
+	bind:this={host}
+	class={cn('overflow-hidden rounded-md border border-outline bg-surface', className)}
+></div>
