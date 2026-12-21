@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { DropdownMenu } from 'bits-ui';
 	import type { Snippet, Component } from 'svelte';
 
@@ -80,12 +81,10 @@
 			{side}
 			{align}
 			{sideOffset}
-			class={[
+			class={cn(
 				'z-50 min-w-48 rounded-lg border border-outline-subtle bg-surface p-1 shadow-md outline-none',
 				className
-			]
-				.filter(Boolean)
-				.join(' ')}
+			)}
 		>
 			{#each items as item}
 				{#if 'separator' in item}

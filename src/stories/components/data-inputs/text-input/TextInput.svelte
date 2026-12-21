@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { getContext } from 'svelte';
 	import InputGroup from '$components/data-inputs/input-group/InputGroup.svelte';
 	import { EyeIcon, EyeSlashIcon } from 'phosphor-svelte';
@@ -48,10 +49,12 @@
 	let effectiveType = $derived(type === 'password' ? (visible ? 'text' : 'password') : type);
 
 	let computedClass = $derived(
-		[
+		cn(
 			'w-full text-base text-on-surface bg-surface placeholder:text-on-surface-subtle',
 			'h-12 md:h-10 px-3 rounded-sm',
-			grouped || type === 'password' ? 'focus:outline-none' : 'focus-visible:outline-2 focus-visible:outline-offset-2',
+			grouped || type === 'password'
+				? 'focus:outline-none'
+				: 'focus-visible:outline-2 focus-visible:outline-offset-2',
 			'disabled:opacity-50 disabled:cursor-not-allowed',
 			!(grouped || type === 'password') && 'border',
 			!(grouped || type === 'password') && isInvalid
@@ -60,9 +63,7 @@
 					? 'border-outline'
 					: '',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

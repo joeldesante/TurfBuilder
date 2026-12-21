@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	type OptionType = 'radio' | 'checkbox';
 
 	interface Props {
@@ -26,16 +27,14 @@
 	}: Props = $props();
 
 	let computedClass = $derived(
-		[
+		cn(
 			'flex items-center gap-3 w-full min-h-14 md:min-h-12 px-4 py-3 rounded-sm border cursor-pointer transition-colors duration-150 select-none',
 			selected
 				? 'bg-primary-container border-primary'
 				: 'bg-surface border-outline hover:bg-surface-container',
 			disabled ? 'opacity-50 cursor-not-allowed' : '',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 
 	let indicatorClass = $derived(

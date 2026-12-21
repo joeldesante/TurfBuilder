@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import type { Component } from 'svelte';
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import { SmileyAngryIcon } from 'phosphor-svelte';
@@ -44,13 +45,16 @@
 	let fillClass = $derived(variantFillClasses[variant]);
 	let iconColorClass = $derived(variantIconColorClasses[variant]);
 
-	let computedClass = $derived(
-		['relative inline-block w-6 h-8 cursor-pointer', className].filter(Boolean).join(' ')
-	);
+	let computedClass = $derived(cn('relative inline-block w-6 h-8 cursor-pointer', className));
 </script>
 
 <div class={computedClass} role="img" aria-label="{variant} location marker" {...restProps}>
-	<svg viewBox="0 0 24 32" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-sm" overflow="visible">
+	<svg
+		viewBox="0 0 24 32"
+		xmlns="http://www.w3.org/2000/svg"
+		class="w-full h-full drop-shadow-sm"
+		overflow="visible"
+	>
 		<!-- Pin shape: circle head at top, pointed tail at bottom -->
 		<path
 			d="M12 0C5.373 0 0 5.373 0 12c0 6.627 12 20 12 20S24 18.627 24 12C24 5.373 18.627 0 12 0z"

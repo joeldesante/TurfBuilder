@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { getContext } from 'svelte';
 	import { DatePicker } from 'bits-ui';
 	import type { DateValue } from '@internationalized/date';
@@ -62,7 +63,7 @@
 	let describedBy = $derived(ctx?.describedBy);
 
 	let inputClass = $derived(
-		[
+		cn(
 			'flex items-center w-full h-12 md:h-10 px-3 rounded-sm border bg-surface cursor-text',
 			'text-sm text-on-surface select-none',
 			'has-[:focus]:outline-2 has-[:focus]:outline-offset-2',
@@ -71,9 +72,7 @@
 				? 'border-error has-[:focus]:outline-error'
 				: 'border-outline has-[:focus]:outline-primary',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 
 	const editableSegmentClass =

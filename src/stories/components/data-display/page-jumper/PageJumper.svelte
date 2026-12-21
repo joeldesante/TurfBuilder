@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { motion } from 'motion-sv';
 	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
 	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
@@ -68,7 +69,10 @@
 {#if pageCount > 1}
 	<nav
 		aria-label={label}
-		class="pointer-events-auto flex items-center gap-0.5 rounded-full border border-outline-subtle bg-surface/95 p-1 shadow-sm backdrop-blur-sm {className}"
+		class={cn(
+			'pointer-events-auto flex items-center gap-0.5 rounded-full border border-outline-subtle bg-surface/95 p-1 shadow-sm backdrop-blur-sm',
+			className
+		)}
 	>
 		{@render chevron('Previous section', current - 1, current <= 0)}
 		<div class="relative overflow-hidden" style:width="{shown * SLOT}px" style:height="{SLOT}px">

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import { getContext } from 'svelte';
 	import { PinInput as PinInputPrimitive, REGEXP_ONLY_DIGITS_AND_CHARS } from 'bits-ui';
 
@@ -56,9 +57,7 @@
 	}
 
 	let rootClass = $derived(
-		['flex items-center gap-2', isDisabled && 'opacity-50 cursor-not-allowed', className]
-			.filter(Boolean)
-			.join(' ')
+		cn('flex items-center gap-2', isDisabled && 'opacity-50 cursor-not-allowed', className)
 	);
 
 	function cellClass(isActive: boolean): string {

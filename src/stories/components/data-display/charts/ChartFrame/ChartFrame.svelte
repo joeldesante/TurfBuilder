@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn';
 	import type { Snippet } from 'svelte';
 	import Button from '$components/actions/button/Button.svelte';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
@@ -49,10 +50,15 @@
 
 	let width = $state(0);
 
-	const slug = $derived(title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
+	const slug = $derived(
+		title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-|-$/g, '')
+	);
 </script>
 
-<figure class="min-w-0 rounded-xl border border-outline-subtle bg-surface p-4 {className}">
+<figure class={cn('min-w-0 rounded-xl border border-outline-subtle bg-surface p-4', className)}>
 	<figcaption class="flex items-start justify-between gap-3">
 		<div class="min-w-0">
 			<h3 class="text-sm font-medium text-on-surface">{title}</h3>
@@ -86,11 +92,16 @@
 				<span class="sr-only">Loading {title}</span>
 			</div>
 		{:else if error}
-			<div class="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-on-surface-subtle" role="alert">
+			<div
+				class="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-on-surface-subtle"
+				role="alert"
+			>
 				{error}
 			</div>
 		{:else if empty}
-			<div class="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-on-surface-subtle">
+			<div
+				class="absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-on-surface-subtle"
+			>
 				{emptyText}
 			</div>
 		{:else if width > 0}
