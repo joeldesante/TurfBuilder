@@ -6,7 +6,7 @@
 /// <reference types="vite-plugin-pwa/client" />
 
 import type { Session, User } from 'better-auth';
-import type { AppSettings } from '$lib/server/services/platform/settings';
+import type { PublicSettings } from '$lib/shared/types/system-settings';
 import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics';
 
 declare global {
@@ -16,7 +16,7 @@ declare global {
 			session?: Session;
 			user?: User;
 			/** Null on /setup and /auth routes before settings have been configured. */
-			config?: AppSettings;
+			config?: PublicSettings;
 			/** Browser analytics setup; null when analytics is off. */
 			analytics?: ClientAnalyticsConfig | null;
 			organization?: {
@@ -28,7 +28,7 @@ declare global {
 			impersonatedBy?: string | null;
 		}
 		interface PageData {
-			config?: AppSettings;
+			config?: PublicSettings;
 			organization?: {
 				id: string;
 				name: string;

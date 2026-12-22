@@ -12,6 +12,13 @@ import svelteConfig from './svelte.config.js';
 
 const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
+const MODULE_VARIABLES_AT_TOP = {
+	selector:
+		'Program > :matches(FunctionDeclaration, ClassDeclaration, ExpressionStatement, ExportNamedDeclaration[declaration.type=/^(FunctionDeclaration|ClassDeclaration)$/], ExportDefaultDeclaration) ~ :matches(VariableDeclaration, ExportNamedDeclaration[declaration.type="VariableDeclaration"])',
+	message:
+		'Declare module-level variables at the top of the file, before any function, class or statement.'
+};
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	{ ignores: ['tools/**', 'functions/**'] },
@@ -60,6 +67,31 @@ export default defineConfig(
 								'Only services touch the database. Call a service in $lib/server/services instead.'
 						}
 					]
+				}
+			]
+		}
+	},
+	{
+		// Module-level variables go at the top of the file, right after the
+		// imports, before any function, class or statement. Types go in
+		// $lib/server/types, never in a service (see the next block).
+		files: ['src/**/*.ts', 'src/**/*.js'],
+		rules: {
+			'no-restricted-syntax': ['error', MODULE_VARIABLES_AT_TOP]
+		}
+	},
+	{
+		// Services hold logic only. Interfaces and type aliases live in
+		// src/lib/server/types (or $lib/shared/types when browsers use them).
+		files: ['src/lib/server/services/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				MODULE_VARIABLES_AT_TOP,
+				{
+					selector: 'TSInterfaceDeclaration, TSTypeAliasDeclaration',
+					message:
+						'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
 				}
 			]
 		}

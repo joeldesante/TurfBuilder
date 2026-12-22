@@ -1,3 +1,4 @@
+import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import type { PoolClient } from 'pg';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database';
 import { activityEventLabel, type ActivityEventType } from '$lib/shared/registries/activity-events';
@@ -268,10 +269,7 @@ export async function pruneActivity(): Promise<number> {
 
 /** The oldest moment activity is kept from, by the retention setting; null keeps everything. */
 async function retentionCutoff(): Promise<Date | null> {
-	const setting = await POOL.query<{ value: string }>(
-		`SELECT value FROM system_setting WHERE key = 'activity.retention_days'`
-	);
-	const days = Number(setting.rows[0]?.value ?? 0);
+	const days = Number((await getSetting('activity.retention_days')) ?? 0);
 	if (!Number.isFinite(days) || days <= 0) return null;
 	return new Date(Date.now() - days * 86_400_000);
 }

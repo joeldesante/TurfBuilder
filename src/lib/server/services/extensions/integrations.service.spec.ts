@@ -50,8 +50,8 @@ describe('setIntegrationEnabled', () => {
 		await setIntegrationEnabled('u1', id, false);
 
 		expect(m.client.query.mock.calls[0][1].slice(0, 2)).toEqual([
-			`integration.${id}.enabled`,
-			'false'
+			[`integration.${id}.enabled`],
+			['false']
 		]);
 		expect(m.audit).toHaveBeenCalledWith(
 			'u1',

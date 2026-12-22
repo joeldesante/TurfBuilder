@@ -1,5 +1,5 @@
 import { logger, scrubMessage } from '$lib/server/utils/logger';
-import type { ObservabilitySettings } from '$lib/server/services/platform/settings';
+import type { ObservabilitySettings } from '$lib/shared/types/system-settings';
 import type { AnalyticsProvider } from './types';
 
 /**

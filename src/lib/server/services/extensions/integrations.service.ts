@@ -1,5 +1,6 @@
+import { clearSettingsCache, getMultipleSettings, saveSettings } from '$lib/server/services/platform/system-settings.service';
 import { error } from '@sveltejs/kit';
-import { POOL, withTransaction } from '$lib/server/services/platform/database';
+import { withTransaction } from '$lib/server/services/platform/database';
 import { requireActiveMembership } from '$lib/server/services/access/list-access';
 import { INTEGRATIONS, settingKey } from '$lib/server/utils/integrations';
 import type { IntegrationDef } from '$lib/server/types/integrations';
@@ -19,13 +20,9 @@ export async function listIntegrations(
 ): Promise<(IntegrationDef & { enabled: boolean })[]> {
 	await requireActiveMembership(userId, orgId);
 
-	const result = await POOL.query<{ key: string; value: string }>(
-		`SELECT key, value FROM system_setting WHERE key = ANY($1)`,
-		[INTEGRATIONS.map((i) => settingKey(i.id))]
-	);
-	const enabled = new Map(result.rows.map((r) => [r.key, r.value === 'true']));
+	const settings = await getMultipleSettings(INTEGRATIONS.map((integration) => settingKey(integration.id)));
 
-	return INTEGRATIONS.map((def) => ({ ...def, enabled: enabled.get(settingKey(def.id)) ?? false }));
+	return INTEGRATIONS.map((def) => ({ ...def, enabled: settings[settingKey(def.id)] === 'true' }));
 }
 
 /**
@@ -41,12 +38,9 @@ export async function setIntegrationEnabled(
 
 	const key = settingKey(integrationId);
 	await withTransaction(async (client) => {
-		await client.query(
-			`INSERT INTO system_setting (key, value, description)
-			 VALUES ($1, $2, $3)
-			 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-			[key, String(enabled), `Integration enabled flag: ${integrationId}`]
-		);
+		await saveSettings(client, [
+			{ key, value: String(enabled), description: `Integration enabled flag: ${integrationId}` }
+		]);
 		await audit(
 			userId,
 			'settings.update',
@@ -55,4 +49,5 @@ export async function setIntegrationEnabled(
 			client
 		);
 	});
+	clearSettingsCache();
 }

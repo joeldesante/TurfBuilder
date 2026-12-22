@@ -40,8 +40,10 @@ vi.mock('@aws-sdk/client-sesv2', () => ({
 }));
 
 import { deliverEmail, isMailConfigured } from './mail';
+import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
 beforeEach(() => {
+	clearSettingsCache();
 	vi.clearAllMocks();
 	m.logInserts.length = 0;
 	for (const key of Object.keys(m.env)) delete m.env[key];
@@ -119,6 +121,7 @@ describe('the other transports', () => {
 		m.settings['mail.transport'] = 'ses';
 		expect(await isMailConfigured()).toBe(false);
 
+		clearSettingsCache();
 		m.settings['mail.ses.region'] = 'us-east-1';
 		expect(await isMailConfigured()).toBe(true);
 		await deliverEmail('a@x.org', 'test', 'Hi', '<p>Hi</p>');

@@ -6,7 +6,8 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { organization } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins';
-import { POOL, AUTH_POOL } from '$lib/server/services/platform/database';
+import { AUTH_POOL } from '$lib/server/services/platform/database';
+import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activity.service';
 import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin';
 import { organizationStatusGuard } from '$lib/server/services/access/organization-status-guard';
@@ -26,10 +27,7 @@ async function buildAuth() {
 	// when the system_setting table doesn't exist yet.
 	let baseURLs: string[];
 	try {
-		const result = await POOL.query<{ value: string }>(
-			`SELECT value FROM system_setting WHERE key = 'base_url'`
-		);
-		const raw = result.rows[0]?.value ?? env.BETTER_AUTH_URL ?? 'http://localhost:5173';
+		const raw = (await getSetting('base_url')) ?? env.BETTER_AUTH_URL ?? 'http://localhost:5173';
 		baseURLs = raw.split('\n').map((s) => s.trim()).filter(Boolean);
 	} catch {
 		baseURLs = [env.BETTER_AUTH_URL ?? 'http://localhost:5173'];

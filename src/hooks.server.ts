@@ -3,7 +3,7 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
 import { redirect, error, isHttpError, isRedirect, type Handle } from '@sveltejs/kit';
 import { resolveRequestOrganization } from '$lib/server/services/organizations/request-organization.service';
-import { getAllSettings, NotReadyError } from '$lib/server/services/platform/settings';
+import { getAllSettings, NotReadyError } from '$lib/server/services/platform/system-settings.service';
 import { errorPage } from '$lib/server/utils/error-page';
 import { touchActiveDay } from '$lib/server/services/platform/activity.service';
 import { audit } from '$lib/server/services/platform/audit.service';
@@ -111,6 +111,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 			}
 		}
 
+		// FIXME: Remove the placeholder email flow, see #278
 		// Users with fake emails must set a real one before doing anything else.
 		const isFakeEmail = isPlaceholderEmail(session.user.email);
 		if (isFakeEmail && !isAuthRoute) {

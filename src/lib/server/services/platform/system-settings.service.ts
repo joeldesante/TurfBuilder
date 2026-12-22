@@ -1,37 +1,84 @@
 import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { z } from 'zod';
+import type { PoolClient } from 'pg';
 import { resetAuth } from '$lib/auth';
 import { POOL, withTransaction } from '$lib/server/services/platform/database';
 import { storageCredentialsPresent } from '$lib/server/services/platform/storage';
 import { audit } from '$lib/server/services/platform/audit.service';
+import { Cache } from '$lib/server/utils/cache';
 import {
 	externalLinkSchema,
 	SETTINGS_BY_KEY,
 	SYSTEM_SETTINGS
 } from '$lib/shared/registries/system-settings';
-import type { SystemSettingValue } from '$lib/shared/types/system-settings';
+import type {
+	PublicSettings,
+	ObservabilitySettings,
+	StoredSetting,
+	SystemSettingValue
+} from '$lib/shared/types/system-settings';
 import type { ExternalLink } from '$lib/shared/types/infra';
+import type { ErrorCode } from '$lib/shared/registries/error-codes';
 
-/** Every registered setting's stored value, or its default when it has never been saved. */
-async function readValues(keys: string[]): Promise<Map<string, { value: string; updatedAt: Date | null }>> {
-	const result = await POOL.query<{ key: string; value: string; updated_at: Date }>(
-		`SELECT key, value, updated_at FROM system_setting WHERE key = ANY($1)`,
-		[keys]
-	);
-	const stored = new Map(result.rows.map((r) => [r.key, { value: r.value, updatedAt: r.updated_at }]));
-	return new Map(
-		keys.map((key) => [key, stored.get(key) ?? { value: SETTINGS_BY_KEY.get(key)?.defaultValue ?? '', updatedAt: null }])
+/** Settings the app cannot serve without; `npm run setup` saves them. */
+const REQUIRED: (keyof PublicSettings)[] = ['base_url', 'application_name'];
+
+const settingsCache = new Cache<Map<string, StoredSetting>>(5000);
+
+/** Forgets the cached settings so the next read goes to the database. */
+export function clearSettingsCache(): void {
+	settingsCache.clear();
+}
+
+function loadStoredSettings(): Promise<Map<string, StoredSetting>> {
+	return settingsCache.load('all', async () => {
+		const result = await POOL.query<{ key: string; value: string; updated_at: Date }>(
+			`SELECT key, value, updated_at FROM system_setting`
+		);
+		return new Map(result.rows.map((row) => [row.key, { value: row.value, updatedAt: row.updated_at }]));
+	});
+}
+
+function valueOrDefault(stored: Map<string, StoredSetting>, key: string): string {
+	return stored.get(key)?.value ?? SETTINGS_BY_KEY.get(key)?.defaultValue ?? '';
+}
+
+export async function getSetting(key: string): Promise<string | undefined> {
+	return (await loadStoredSettings()).get(key)?.value;
+}
+
+export async function getMultipleSettings(keys: string[]): Promise<Record<string, string>> {
+	const settings = await loadStoredSettings();
+	return Object.fromEntries(
+		keys.filter((key) => settings.has(key)).map((key) => [key, settings.get(key)!.value])
 	);
 }
 
-/** The settings page's values. 403 without `settings.manage`. */
+/**
+ * Creates or updates settings inside the caller's transaction. The one place
+ * that writes the table. The caller must call clearSettingsCache() after the
+ * transaction commits, so a read in between cannot cache the old values.
+ */
+export async function saveSettings(
+	client: PoolClient,
+	entries: { key: string; value: string; description: string }[]
+): Promise<void> {
+	await client.query(
+		`INSERT INTO system_setting (key, value, description)
+		 SELECT k, v, d FROM unnest($1::text[], $2::text[], $3::text[]) AS t(k, v, d)
+		 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+		[entries.map((entry) => entry.key), entries.map((entry) => entry.value), entries.map((entry) => entry.description)]
+	);
+}
+
 export async function getSystemSettings(userId: string): Promise<SystemSettingValue[]> {
-	const values = await readValues(SYSTEM_SETTINGS.map((s) => s.key));
-	return SYSTEM_SETTINGS.map((s) => {
-		const v = values.get(s.key)!;
-		return { key: s.key, value: v.value, updatedAt: v.updatedAt?.toISOString() ?? null };
-	});
+	const stored = await loadStoredSettings();
+	return SYSTEM_SETTINGS.map(({ key }) => ({
+		key,
+		value: valueOrDefault(stored, key),
+		updatedAt: stored.get(key)?.updatedAt.toISOString() ?? null
+	}));
 }
 
 /**
@@ -50,16 +97,17 @@ export async function updateSystemSettings(
 		if (!SETTINGS_BY_KEY.has(key)) throw error(400, `Unknown setting: ${key}`);
 	}
 
-	const before = await readValues(keys);
-	const changed = keys.filter((key) => before.get(key)?.value !== values[key]);
+	// A change made on another pod in the last few seconds must not hide this one.
+	clearSettingsCache();
+	const stored = await loadStoredSettings();
+	const before = Object.fromEntries(keys.map((key) => [key, valueOrDefault(stored, key)]));
+	const changed = keys.filter((key) => before[key] !== values[key]);
 	if (changed.length === 0) return { saved: [], restartRequired: false };
 
 	await withTransaction(async (client) => {
-		await client.query(
-			`INSERT INTO system_setting (key, value, description)
-			 SELECT k, v, d FROM unnest($1::text[], $2::text[], $3::text[]) AS t(k, v, d)
-			 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-			[changed, changed.map((key) => values[key]), changed.map((key) => SETTINGS_BY_KEY.get(key)!.help)]
+		await saveSettings(
+			client,
+			changed.map((key) => ({ key, value: values[key], description: SETTINGS_BY_KEY.get(key)!.help }))
 		);
 
 		// Raw HTML is not copied into the log; it can be long and holds script tags.
@@ -70,7 +118,7 @@ export async function updateSystemSettings(
 			{
 				changes: changed.map((key) => ({
 					key,
-					from: key === 'html.header_content' ? '(html)' : (before.get(key)?.value ?? null),
+					from: key === 'html.header_content' ? '(html)' : before[key],
 					to: key === 'html.header_content' ? '(html)' : values[key]
 				}))
 			},
@@ -78,6 +126,7 @@ export async function updateSystemSettings(
 		);
 	});
 
+	clearSettingsCache();
 	if (changed.includes('base_url')) resetAuth();
 
 	return {
@@ -92,16 +141,16 @@ export async function updateSystemSettings(
  * skipped. No access check: callers only show these to infra admins.
  */
 export async function getExternalLinks(): Promise<ExternalLink[]> {
-	const values = await readValues(['links.analytics_url', 'links.tracing_url', 'links.custom']);
+	const stored = await loadStoredSettings();
 	const links: ExternalLink[] = [];
 
-	const analytics = values.get('links.analytics_url')?.value.trim();
+	const analytics = valueOrDefault(stored, 'links.analytics_url').trim();
 	if (analytics) links.push({ label: 'Analytics', url: analytics });
-	const tracing = values.get('links.tracing_url')?.value.trim();
+	const tracing = valueOrDefault(stored, 'links.tracing_url').trim();
 	if (tracing) links.push({ label: 'Tracing', url: tracing });
 
 	try {
-		const custom = z.array(externalLinkSchema).safeParse(JSON.parse(values.get('links.custom')?.value || '[]'));
+		const custom = z.array(externalLinkSchema).safeParse(JSON.parse(valueOrDefault(stored, 'links.custom') || '[]'));
 		if (custom.success) links.push(...custom.data);
 	} catch {
 		// A malformed list is shown as no links rather than breaking every page.
@@ -124,4 +173,55 @@ export async function getCredentialStatus(userId: string): Promise<{
 		storageAccessKey: storage.accessKeyId,
 		storageSecretKey: storage.secretAccessKey
 	};
+}
+
+/** App and observability settings from one read of system_setting. */
+export async function getAllSettings(): Promise<{ app: PublicSettings; observability: ObservabilitySettings }> {
+	let stored: Map<string, StoredSetting>;
+
+	try {
+		stored = await loadStoredSettings();
+	} catch (e) {
+		// 42P01 is a missing table: the database answers but has not been migrated.
+		const code = (e as { code?: string }).code === '42P01' ? 'APP_NOT_MIGRATED' : 'DATABASE_UNREACHABLE';
+		throw new NotReadyError(code, e);
+	}
+
+	for (const key of REQUIRED) {
+		if (!stored.get(key)?.value) {
+			throw new NotReadyError('APP_NOT_SET_UP', `Required system setting '${key}' has not been configured`);
+		}
+	}
+
+	const value = (key: string) => valueOrDefault(stored, key).trim();
+
+	return {
+		app: {
+			base_url: valueOrDefault(stored, 'base_url'),
+			application_name: valueOrDefault(stored, 'application_name'),
+			header_content: valueOrDefault(stored, 'html.header_content'),
+			cat_gifs_enabled: valueOrDefault(stored, 'errors.cat_gifs') === 'true'
+		},
+		observability: {
+			analytics: {
+				provider: value('analytics.provider') === 'posthog' ? 'posthog' : 'none',
+				posthogHost: value('analytics.posthog.host'),
+				posthogToken: value('analytics.posthog.token')
+			},
+			telemetry: {
+				tracesEndpoint: value('telemetry.traces_endpoint'),
+				logsEndpoint: value('telemetry.logs_endpoint')
+			}
+		}
+	};
+}
+
+/** The app cannot serve yet. The code picks the page shown (see error-codes.ts); the cause is kept for the log. */
+export class NotReadyError extends Error {
+	constructor(
+		public readonly code: ErrorCode,
+		cause?: unknown
+	) {
+		super(`The app is not ready: ${code}`, { cause });
+	}
 }

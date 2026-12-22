@@ -43,6 +43,7 @@ import {
 	replaceOrganization,
 	updateOrganization
 } from '$lib/server/services/organizations/organizations.service';
+import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
 const input = { name: 'Acme', slug: 'acme' };
 
@@ -51,7 +52,7 @@ function stub({ role = 'owner' as string | null, creation = 'true', slugTaken = 
 		if (sql.includes('FROM auth.member')) {
 			return Promise.resolve(role ? { rowCount: 1, rows: [{ role }] } : { rowCount: 0, rows: [] });
 		}
-		if (sql.includes('system_setting')) return Promise.resolve({ rows: [{ value: creation }] });
+		if (sql.includes('system_setting')) return Promise.resolve({ rows: [{ key: 'organizations.allow_creation', value: creation }] });
 		if (sql.includes('SELECT 1 FROM auth.organization')) {
 			return Promise.resolve({ rowCount: slugTaken ? 1 : 0, rows: [] });
 		}
@@ -60,6 +61,7 @@ function stub({ role = 'owner' as string | null, creation = 'true', slugTaken = 
 }
 
 beforeEach(() => {
+	clearSettingsCache();
 	vi.clearAllMocks();
 	stub();
 });
@@ -68,9 +70,11 @@ describe('isOrgCreationAllowed', () => {
 	it('is true only when the setting is exactly "true"', async () => {
 		expect(await isOrgCreationAllowed()).toBe(true);
 
+		clearSettingsCache();
 		stub({ creation: 'false' });
 		expect(await isOrgCreationAllowed()).toBe(false);
 
+		clearSettingsCache();
 		mockClient.query.mockResolvedValue({ rows: [] });
 		expect(await isOrgCreationAllowed()).toBe(false);
 	});

@@ -1,3 +1,4 @@
+import { getMultipleSettings } from '$lib/server/services/platform/system-settings.service';
 import {
 	S3Client,
 	PutObjectCommand,
@@ -6,7 +7,6 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '$env/dynamic/private';
-import { POOL } from '$lib/server/services/platform/database';
 import { logger } from '$lib/server/utils/logger';
 
 /**
@@ -48,12 +48,7 @@ export class StorageNotConfiguredError extends Error {
 }
 
 export async function loadSpacesSettings(): Promise<SpacesSettings> {
-	const result = await POOL.query<{ key: string; value: string }>(
-		`SELECT key, value FROM system_setting WHERE key IN (
-			'spaces.endpoint', 'spaces.region', 'spaces.bucket'
-		)`
-	);
-	const map = Object.fromEntries(result.rows.map((r) => [r.key, r.value]));
+	const map = await getMultipleSettings(['spaces.endpoint', 'spaces.region', 'spaces.bucket']);
 	return {
 		endpoint: map['spaces.endpoint'] ?? '',
 		// || not ??: the seeded row holds an empty string until someone sets it.

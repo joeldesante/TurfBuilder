@@ -1,3 +1,4 @@
+import { getMultipleSettings } from '$lib/server/services/platform/system-settings.service';
 import nodemailer from 'nodemailer';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { env } from '$env/dynamic/private';
@@ -23,13 +24,10 @@ export interface EmailTemplate {
 }
 
 async function loadMailSettings(): Promise<MailSettings> {
-	const result = await POOL.query<{ key: string; value: string }>(
-		`SELECT key, value FROM system_setting WHERE key IN (
-			'mail.transport', 'mail.domain', 'application_name', 'mail.ses.region',
-			'mail.smtp.host', 'mail.smtp.port', 'mail.smtp.secure'
-		)`
-	);
-	const map = Object.fromEntries(result.rows.map((r) => [r.key, r.value]));
+	const map = await getMultipleSettings([
+		'mail.transport', 'mail.domain', 'application_name', 'mail.ses.region',
+		'mail.smtp.host', 'mail.smtp.port', 'mail.smtp.secure'
+	]);
 	return {
 		transport: map['mail.transport'] ?? 'direct',
 		domain: map['mail.domain'] ?? '',

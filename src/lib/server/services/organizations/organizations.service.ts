@@ -1,3 +1,4 @@
+import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import { POOL } from '$lib/server/services/platform/database';
@@ -42,10 +43,7 @@ export async function isSlugAvailable(slug: string): Promise<boolean> {
 
 /** Whether people may create organizations themselves (the `organizations.allow_creation` system setting). */
 export async function isOrgCreationAllowed(): Promise<boolean> {
-	const setting = await POOL.query<{ value: string }>(
-		`SELECT value FROM system_setting WHERE key = 'organizations.allow_creation'`
-	);
-	return setting.rows[0]?.value === 'true';
+	return (await getSetting('organizations.allow_creation')) === 'true';
 }
 
 /**

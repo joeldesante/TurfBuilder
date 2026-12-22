@@ -1,5 +1,5 @@
 import { logger } from '$lib/server/utils/logger';
-import type { ObservabilitySettings } from '$lib/server/services/platform/settings';
+import type { ObservabilitySettings } from '$lib/shared/types/system-settings';
 
 /**
  * Points the OpenTelemetry exporters at the endpoints in the infra dashboard.

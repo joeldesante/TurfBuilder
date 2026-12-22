@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { AppSettings } from '$lib/server/services/platform/settings';
+	import type { PublicSettings } from '$lib/shared/types/system-settings';
 	import type { User } from 'better-auth';
 	import { page } from '$app/stores';
 	import { authClient } from '$lib/client';
@@ -15,7 +15,7 @@
 	const { children, data } = $props<{
 		children: () => any;
 		data: {
-			config: AppSettings;
+			config: PublicSettings;
 			user: User;
 			organization: { id: string; name: string; slug: string };
 			buckets: { id: string; name: string; slug: string }[];

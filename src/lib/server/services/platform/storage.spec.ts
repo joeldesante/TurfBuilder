@@ -61,6 +61,7 @@ import {
 	isStorageConfigured,
 	testStorage
 } from './storage';
+import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
@@ -76,6 +77,7 @@ const configured = [
 ];
 
 beforeEach(() => {
+	clearSettingsCache();
 	vi.clearAllMocks();
 	getSignedUrl.mockResolvedValue('https://signed.example/put');
 	stubSettings(configured);
@@ -290,6 +292,7 @@ describe('health checks', () => {
 	it('isStorageConfigured needs every setting and the credentials', async () => {
 		expect(await isStorageConfigured()).toBe(true);
 
+		clearSettingsCache();
 		stubSettings(configured.filter((s) => s.key !== 'spaces.bucket'));
 		expect(await isStorageConfigured()).toBe(false);
 	});

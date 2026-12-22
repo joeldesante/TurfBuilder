@@ -17,7 +17,7 @@ vi.mock('$lib/server/services/platform/database', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)
 }));
-vi.mock('$lib/server/services/platform/settings', () => ({
+vi.mock('$lib/server/services/platform/system-settings.service', () => ({
 	getAllSettings: mocks.getAllSettings,
 	NotReadyError: class extends Error {
 		constructor(
@@ -81,7 +81,7 @@ beforeEach(() => {
 
 describe('an app that is not ready', () => {
 	it('answers with the error page for the code, without serving the request', async () => {
-		const { NotReadyError } = await import('$lib/server/services/platform/settings');
+		const { NotReadyError } = await import('$lib/server/services/platform/system-settings.service');
 		mocks.getAllSettings.mockRejectedValue(new NotReadyError('APP_NOT_SET_UP'));
 
 		const { event, run } = call('/o/riverside');

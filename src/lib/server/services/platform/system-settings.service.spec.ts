@@ -21,7 +21,10 @@ vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.aud
 
 import {
 	getCredentialStatus,
+	clearSettingsCache,
+	getAllSettings,
 	getExternalLinks,
+	NotReadyError,
 	getSystemSettings,
 	updateSystemSettings
 } from '$lib/server/services/platform/system-settings.service';
@@ -31,13 +34,14 @@ const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 /** Makes the table hold exactly these rows. */
 function stored(rows: Record<string, string>) {
-	mocks.pool.query.mockImplementation(async (sql: string, params: unknown[]) => {
+	mocks.pool.query.mockImplementation(async (sql: string) => {
 		if (sql.startsWith('SELECT')) {
-			const keys = params[0] as string[];
 			return {
-				rows: keys
-					.filter((k) => k in rows)
-					.map((key) => ({ key, value: rows[key], updated_at: new Date('2026-10-01T00:00:00Z') }))
+				rows: Object.entries(rows).map(([key, value]) => ({
+					key,
+					value,
+					updated_at: new Date('2026-10-01T00:00:00Z')
+				}))
 			};
 		}
 		return { rows: [], rowCount: 1 };
@@ -45,6 +49,7 @@ function stored(rows: Record<string, string>) {
 }
 
 beforeEach(() => {
+	clearSettingsCache();
 	vi.clearAllMocks();
 	stored({});
 });
@@ -161,4 +166,46 @@ describe('getCredentialStatus', () => {
 
 		expect((await getCredentialStatus(ADMIN)).aws).toBe(false);
 	});
+});
+
+describe('getAllSettings when the app is not ready', () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		clearSettingsCache();
+	});
+
+	async function failure(): Promise<NotReadyError> {
+		return getAllSettings().then(
+			() => {
+				throw new Error('expected getAllSettings to fail');
+			},
+			(e) => e
+		);
+	}
+
+	it('reports a missing table as not migrated', async () => {
+		mocks.pool.query.mockRejectedValue(Object.assign(new Error('relation "system_setting" does not exist'), { code: '42P01' }));
+
+		const e = await failure();
+		expect(e).toBeInstanceOf(NotReadyError);
+		expect(e.code).toBe('APP_NOT_MIGRATED');
+	});
+
+	it('reports any other database failure as unreachable, keeping the cause', async () => {
+		const cause = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+		mocks.pool.query.mockRejectedValue(cause);
+
+		const e = await failure();
+		expect(e.code).toBe('DATABASE_UNREACHABLE');
+		expect(e.cause).toBe(cause);
+	});
+
+	it.each([[[]], [[{ key: 'base_url', value: 'https://turf.test', updated_at: new Date() }]]])(
+		'reports missing required settings as not set up',
+		async (rows) => {
+			mocks.pool.query.mockResolvedValue({ rows });
+
+			expect((await failure()).code).toBe('APP_NOT_SET_UP');
+		}
+	);
 });
