@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import { listMembers } from '$lib/server/services/organizations/members.service';
 import { listInviteLinks } from '$lib/server/services/organizations/invite-links.service';
 

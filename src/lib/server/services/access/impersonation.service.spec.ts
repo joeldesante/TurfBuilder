@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 	infraImpersonateUser: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: mocks.pool }));
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
 vi.mock('$lib/auth', () => ({
 	getAuth: async () => ({ api: { infraImpersonateUser: mocks.infraImpersonateUser } })

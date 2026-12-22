@@ -6,8 +6,8 @@
 /// <reference types="vite-plugin-pwa/client" />
 
 import type { Session, User } from 'better-auth';
-import type { PublicSettings } from '$lib/shared/types/system-settings';
-import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics';
+import type { PublicSettings } from '$lib/shared/types/system-settings.types';
+import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics.types';
 
 declare global {
 	namespace App {

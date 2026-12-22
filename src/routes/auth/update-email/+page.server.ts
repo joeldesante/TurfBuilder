@@ -1,4 +1,4 @@
-import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email';
+import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email.util';
 import { redirect } from '@sveltejs/kit';
 
 export async function load({ locals }) {

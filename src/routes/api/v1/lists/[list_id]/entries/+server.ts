@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import { listListEntries } from '$lib/server/services/lists/lists.service';
 
 /**

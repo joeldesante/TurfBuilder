@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { parseSettingsUpdate } from '$lib/shared/registries/system-settings';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { parseSettingsUpdate } from '$lib/shared/registries/system-settings.registry';
 import { getSystemSettings, updateSystemSettings } from '$lib/server/services/platform/system-settings.service';
 
 /**

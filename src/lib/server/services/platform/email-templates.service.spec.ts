@@ -11,11 +11,11 @@ const mocks = vi.hoisted(() => ({
 	isMailConfigured: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withTransaction: async (fn: (c: unknown) => unknown) => fn(mocks.pool)
 }));
-vi.mock('$lib/server/services/platform/mail', () => ({
+vi.mock('$lib/server/services/platform/mail.service', () => ({
 	deliverEmail: mocks.deliverEmail,
 	isMailConfigured: mocks.isMailConfigured
 }));
@@ -28,7 +28,7 @@ import {
 	sendTemplateTest,
 	updateEmailTemplate
 } from '$lib/server/services/platform/email-templates.service';
-import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates';
+import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates.registry';
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 const KEY = 'auth.reset_password';

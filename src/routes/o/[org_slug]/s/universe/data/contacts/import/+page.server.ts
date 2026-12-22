@@ -4,7 +4,7 @@ import {
 	listContactImports
 } from '$lib/server/services/contacts/contact-imports.service';
 import { listContactSchemas } from '$lib/server/services/contacts/contact-schemas.service';
-import { IMPORTS_KEY, parseImportState } from '$lib/shared/utils/import-state';
+import { IMPORTS_KEY, parseImportState } from '$lib/shared/utils/import-state.util';
 
 export async function load({ locals, url, depends }) {
 	// Lets the page read its data again without re-running the layouts around it.

@@ -9,11 +9,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withTransaction: async (fn: (c: unknown) => unknown) => fn(mocks.pool)
 }));
-vi.mock('$lib/server/services/platform/storage', () => ({
+vi.mock('$lib/server/services/platform/storage.service', () => ({
 	storageCredentialsPresent: mocks.storageCredentialsPresent
 }));
 vi.mock('$lib/auth', () => ({ resetAuth: mocks.resetAuth }));
@@ -28,7 +28,7 @@ import {
 	getSystemSettings,
 	updateSystemSettings
 } from '$lib/server/services/platform/system-settings.service';
-import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings';
+import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings.registry';
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 

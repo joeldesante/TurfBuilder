@@ -1,6 +1,6 @@
-import { POOL } from '$lib/server/services/platform/database';
-import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
-import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
+import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity.types';
 
 /** One page of the email log, newest first. No access check; callers have made one. */
 export async function queryEmailLogPage(

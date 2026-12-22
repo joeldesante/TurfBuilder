@@ -1,9 +1,9 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
+import { requireUser } from '$lib/server/services/access/list-access.service';
 import { isSlugAvailable } from '$lib/server/services/organizations/organizations.service';
-import { organizationSlugSchema } from '$lib/shared/schemas/organizations';
-import type { OrganizationSlugAvailability } from '$lib/shared/types/organizations';
+import { organizationSlugSchema } from '$lib/shared/schemas/organizations.schema';
+import type { OrganizationSlugAvailability } from '$lib/shared/types/organizations.types';
 
 /**
  * Whether an organization URL slug is free, so the create form can flag a taken one as the user

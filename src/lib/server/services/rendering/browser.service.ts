@@ -1,5 +1,5 @@
 import puppeteer, { type Browser } from 'puppeteer';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 
 /** Chrome processes this server has open right now; each one costs hundreds of MB. */
 let activeBrowsers = 0;

@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { nanoid } from 'nanoid';
-import { POOL } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import type { InviteLink, InviteSettings } from '$lib/shared/types/members';
+import type { InviteLink, InviteSettings } from '$lib/shared/types/members.types';
 
 /**
  * Ways to join an organization without an emailed invitation: token links

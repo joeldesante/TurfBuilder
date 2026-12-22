@@ -11,16 +11,16 @@ const mocks = vi.hoisted(() => {
 	};
 });
 
-vi.mock('$lib/server/services/access/list-access', () => ({
+vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership
 }));
-vi.mock('$lib/server/services/platform/storage', () => ({
+vi.mock('$lib/server/services/platform/storage.service', () => ({
 	ALLOWED_PHOTO_TYPES: ['image/jpeg', 'image/webp', 'image/png'],
 	presignPhotoUpload: mocks.presignPhotoUpload,
 	presignPhotoDownload: mocks.presignPhotoDownload,
 	StorageNotConfiguredError: mocks.StorageNotConfiguredError
 }));
-vi.mock('$lib/server/utils/logger', () => ({ logger: { warn: mocks.warn } }));
+vi.mock('$lib/server/utils/logger.util', () => ({ logger: { warn: mocks.warn } }));
 
 import { createPhotoUpload, getPhotoUrl, PhotoUploadSchema } from '$lib/server/services/canvassing/photos.service';
 

@@ -1,5 +1,5 @@
-import { parseId } from '$lib/server/services/access/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { parseId } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import {
 	getUser,
 	listUserActivity,

@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireDocumentOrg, requireListAccess, requireListOrg } from '$lib/server/services/access/list-access';
-import { listDocumentKey, presignDocumentDownload } from '$lib/server/services/platform/storage';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireDocumentOrg, requireListAccess, requireListOrg } from '$lib/server/services/access/list-access.service';
+import { listDocumentKey, presignDocumentDownload } from '$lib/server/services/platform/storage.service';
 import { generateListDocument } from '$lib/server/services/lists/list-document.service';
 
 export type DocumentStatus = 'pending' | 'ready' | 'failed';

@@ -1,5 +1,5 @@
 import type { RequestEvent, RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { runPluginApi } from '$lib/server/services/organizations/plugin-installations.service';
 
 /**

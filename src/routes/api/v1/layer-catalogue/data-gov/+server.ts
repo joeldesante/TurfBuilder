@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
+import { requireUser } from '$lib/server/services/access/list-access.service';
 import { searchDataGov } from '$lib/server/services/maps/layer-catalogue.service';
-import { dataGovSearchSchema } from '$lib/shared/schemas/layer-catalogue';
+import { dataGovSearchSchema } from '$lib/shared/schemas/layer-catalogue.schema';
 
 /**
  * Searches data.gov for datasets that can be loaded as map layers. data.gov does not allow

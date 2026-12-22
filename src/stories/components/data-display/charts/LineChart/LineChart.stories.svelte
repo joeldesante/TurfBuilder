@@ -2,7 +2,7 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import LineChart from './LineChart.svelte';
 	import { activeUsers, signups, wave } from '../fixtures';
-	import { cumulative } from '$lib/shared/utils/chart-series';
+	import { cumulative } from '$lib/shared/utils/chart-series.util';
 
 	const { Story } = defineMeta({
 		title: 'Components/Data Display/Charts/LineChart',

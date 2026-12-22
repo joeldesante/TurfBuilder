@@ -4,7 +4,7 @@
 	import DropdownMenu, { type DropdownMenuEntry } from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import ToggleGroup from '$components/data-inputs/toggle-group/ToggleGroup.svelte';
 	import MapView, { type MapLayerData, type MapLocation } from '$components/data-display/map-view/MapView.svelte';
-	import type { MapLayerSummary } from '$lib/shared/types/map-layers';
+	import type { MapLayerSummary } from '$lib/shared/types/map-layers.types';
 	import XIcon from 'phosphor-svelte/lib/X';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
 	import GlobeIcon from 'phosphor-svelte/lib/Globe';

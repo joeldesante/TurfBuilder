@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { POOL, withOrgTransaction, withTransaction } from '$lib/server/services/platform/database';
+import { POOL, withOrgTransaction, withTransaction } from '$lib/server/services/platform/database.service';
 import { audit, listAuditEventsFor } from '$lib/server/services/platform/audit.service';
 import { queryActivityPage, recordEvent } from '$lib/server/services/platform/activity.service';
 import { queryMembersPage } from '$lib/server/services/organizations/members.service';
-import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
+import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type {
 	OrgCounts,
 	OrgFilters,
@@ -12,9 +12,9 @@ import type {
 	OrgMember,
 	PlatformOrgDetail,
 	PlatformOrgRow
-} from '$lib/shared/types/platform-organizations';
-import type { ActivityEntry } from '$lib/shared/types/activity';
-import type { AuditEntry } from '$lib/shared/types/audit';
+} from '$lib/shared/types/platform-organizations.types';
+import type { ActivityEntry } from '$lib/shared/types/activity.types';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 /** Whether the member role column (comma-separated) includes owner. */
 const isOwner = (alias: string) =>

@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { PublicSettings } from '$lib/shared/types/system-settings';
-	import type { User } from 'better-auth';
+	import type { LayoutData } from './$types';
 	import { page } from '$app/stores';
 	import { authClient } from '$lib/client';
 	import { goto } from '$app/navigation';
@@ -12,16 +11,7 @@
 	import BetaBanner from '$components/feedback/beta-banner/BetaBanner.svelte';
 	import SearchBox from '$components/data-inputs/searchbox/SearchBox.svelte';
 
-	const { children, data } = $props<{
-		children: () => any;
-		data: {
-			config: PublicSettings;
-			user: User;
-			organization: { id: string; name: string; slug: string };
-			buckets: { id: string; name: string; slug: string }[];
-			betaBannerDismissed: boolean;
-		};
-	}>();
+	const { children, data }: { children: () => any; data: LayoutData } = $props();
 
 	let mobileOpen = $state(false);
 	let isSearchOpen = $state(false);

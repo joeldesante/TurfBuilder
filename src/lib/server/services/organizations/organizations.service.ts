@@ -1,10 +1,10 @@
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
-import { POOL } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
-import { analytics } from '$lib/server/services/platform/analytics';
-import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
+import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations.types';
 
 export interface OrganizationInput {
 	name: string;

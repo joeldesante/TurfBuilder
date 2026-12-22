@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireSurveyOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireSurveyOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
 
 /** Counts and survey results for the staff insight pages. */
 

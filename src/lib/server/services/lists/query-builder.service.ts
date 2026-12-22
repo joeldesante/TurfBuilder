@@ -1,5 +1,5 @@
 import z from 'zod';
-import { POOL } from '$lib/server/services/platform/database';
+import { POOL } from '$lib/server/services/platform/database.service';
 
 // --- Join type ---
 

@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import FilterSentence from './FilterSentence.svelte';
-import type { SentencePart } from '$lib/shared/utils/filter-sentence';
+import type { SentencePart } from '$lib/shared/utils/filter-sentence.util';
 
 const parts: SentencePart[] = [
 	{ text: 'Select only ' },

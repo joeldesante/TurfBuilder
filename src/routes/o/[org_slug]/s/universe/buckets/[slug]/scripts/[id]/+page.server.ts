@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { parseId } from '$lib/server/services/access/list-access';
+import { parseId } from '$lib/server/services/access/list-access.service';
 import { getScript } from '$lib/server/services/extensions/scripts.service';
 
 export async function load({ params, locals, parent }) {

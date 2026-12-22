@@ -13,13 +13,13 @@ const mocks = vi.hoisted(() => ({
 	sendVerificationEmail: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
 	// Plain transactions run on the pool mock, so query assertions read one place.
 	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.pool))
 }));
-vi.mock('$lib/server/services/platform/mail', () => ({ isMailConfigured: mocks.isMailConfigured }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: mocks.isMailConfigured }));
 vi.mock('$lib/auth', () => ({
 	getAuth: async () => ({
 		api: {

@@ -1,23 +1,23 @@
-import { POOL } from '$lib/server/services/platform/database';
-import { isMailConfigured } from '$lib/server/services/platform/mail';
-import { isStorageConfigured } from '$lib/server/services/platform/storage';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { isMailConfigured } from '$lib/server/services/platform/mail.service';
+import { isStorageConfigured } from '$lib/server/services/platform/storage.service';
 import { countBefore, earliest, rollingActiveUsers, timeSeries } from '$lib/server/services/reporting/time-series.service';
 import { queryAuditPage } from '$lib/server/services/platform/audit.service';
 import { emailLogTotals } from '$lib/server/services/platform/email-log.service';
 import { getExternalLinks } from '$lib/server/services/platform/system-settings.service';
 import { rangeStart, type DashboardRange } from '$lib/dashboard-range';
-import { activityEventLabel } from '$lib/shared/registries/activity-events';
-import { cumulative, ratioSeries } from '$lib/shared/utils/chart-series';
-import type { CategoryDatum, Granularity, MatrixCell } from '$lib/shared/types/charts';
+import { activityEventLabel } from '$lib/shared/registries/activity-events.registry';
+import { cumulative, ratioSeries } from '$lib/shared/utils/chart-series.util';
+import type { CategoryDatum, Granularity, MatrixCell } from '$lib/shared/types/charts.types';
 import type {
 	MetricResult,
 	MetricsWindow,
 	PlatformMetricKey,
 	PlatformMetrics,
 	PlatformOverview
-} from '$lib/shared/types/metrics';
-import { PLATFORM_METRICS } from '$lib/shared/types/metrics';
-import { mapWithLimit } from '$lib/shared/utils/map-with-limit';
+} from '$lib/shared/types/metrics.types';
+import { PLATFORM_METRICS } from '$lib/shared/types/metrics.types';
+import { mapWithLimit } from '$lib/shared/utils/map-with-limit.util';
 
 const DAY_MS = 86_400_000;
 

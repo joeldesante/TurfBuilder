@@ -24,7 +24,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/services/platform/storage', () => ({ presignDocumentDownload }));
+vi.mock('$lib/server/services/platform/storage.service', () => ({ presignDocumentDownload }));
 
 import { GET, DELETE } from './+server';
 

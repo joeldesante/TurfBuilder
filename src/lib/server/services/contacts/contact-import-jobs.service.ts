@@ -1,15 +1,15 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireContactImportJobOrg, requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import { logger } from '$lib/server/utils/logger';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireContactImportJobOrg, requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { logger } from '$lib/server/utils/logger.util';
 import {
 	FunctionsNotConfiguredError,
 	invokeFunction
 } from '$lib/server/services/extensions/functions.service';
-import type { ContactSchemaField } from '$lib/shared/types/contact-schemas';
-import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types/contact-imports';
-import { mapTargets, mappingFormSchema } from '$lib/shared/utils/csv-mapping';
+import type { ContactSchemaField } from '$lib/shared/types/contact-schemas.types';
+import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types/contact-imports.types';
+import { mapTargets, mappingFormSchema } from '$lib/shared/utils/csv-mapping.util';
 
 /** Staff access, the same permission the upload page asks for. */
 

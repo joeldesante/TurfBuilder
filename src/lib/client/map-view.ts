@@ -3,7 +3,7 @@ import type {
 	LayerSpecification,
 	SourceSpecification
 } from 'maplibre-gl';
-import type { LayerGeoJSON } from '$lib/shared/types/map-layers';
+import type { LayerGeoJSON } from '$lib/shared/types/map-layers.types';
 
 /**
  * Pure builders for MapView: the GeoJSON it hands MapLibre and the style layers

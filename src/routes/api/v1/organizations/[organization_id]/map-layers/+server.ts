@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import { createMapLayer, listMapLayers } from '$lib/server/services/maps/map-layers.service';
-import { createMapLayerSchema } from '$lib/shared/schemas/map-layers';
+import { createMapLayerSchema } from '$lib/shared/schemas/map-layers.schema';
 
 /**
  * The organization's map layers, top first, without their shapes: fetch one layer's GeoJSON from `GET /api/v1/map-layers/{map_layer_id}` when it is shown.

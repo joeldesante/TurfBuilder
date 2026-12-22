@@ -3,7 +3,7 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import { loadOptions } from '$lib/client/filter-source';
 	import type { SourceBucket, SourceQuestion, SourceSurvey, FilterSource } from '$lib/client/filter-source';
-	import type { SurveyResponseValue } from '$lib/shared/types/filters';
+	import type { SurveyResponseValue } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		/** Where the buckets, surveys, and questions come from. */

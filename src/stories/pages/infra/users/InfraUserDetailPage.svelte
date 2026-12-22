@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/platform-users';
+	import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/platform-users.schema';
 	import type { z } from 'zod';
 
 	export type UserTab = 'overview' | 'organizations' | 'sessions' | 'activity' | 'emails' | 'audit';
@@ -25,7 +25,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { editUserFormSchema } from '$lib/shared/schemas/platform-users';
+	import { editUserFormSchema } from '$lib/shared/schemas/platform-users.schema';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import Tabs from '$components/layout/tabs/Tabs.svelte';
 	import Badge from '$components/data-display/badge/Badge.svelte';
@@ -48,16 +48,16 @@
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
 	import EmailLogTable from '$components/data-display/email-log-table/EmailLogTable.svelte';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date';
-	import { describeUserAgent } from '$lib/shared/utils/user-agent';
-	import type { Page } from '$lib/shared/utils/pagination';
+	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date.util';
+	import { describeUserAgent } from '$lib/shared/utils/user-agent.util';
+	import type { Page } from '$lib/shared/utils/pagination.util';
 	import type {
 		PlatformUserDetail,
 		UserMembership,
 		UserSession
-	} from '$lib/shared/types/platform-users';
-	import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity';
-	import type { AuditEntry } from '$lib/shared/types/audit';
+	} from '$lib/shared/types/platform-users.types';
+	import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		user: PlatformUserDetail;

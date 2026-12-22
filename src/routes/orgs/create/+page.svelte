@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/client/api';
-	import type { OrganizationSlugAvailability } from '$lib/shared/types/organizations';
+	import type { OrganizationSlugAvailability } from '$lib/shared/types/organizations.types';
 	import CreateOrg from '$pages/orgs/create/CreateOrg.svelte';
 
 	// ApiError messages are written to be shown, and the form displays whatever is thrown.

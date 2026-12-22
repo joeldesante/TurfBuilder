@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as d3 from 'd3';
-	import type { TimePoint } from '$lib/shared/types/charts';
+	import type { TimePoint } from '$lib/shared/types/charts.types';
 
 	interface Props {
 		points: TimePoint[];

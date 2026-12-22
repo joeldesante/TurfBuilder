@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import FilterQueryDemo from './FilterQueryDemo.svelte';
-import type { FilterGroup } from '$lib/shared/types/filters';
+import type { FilterGroup } from '$lib/shared/types/filters.types';
 
 const city: FilterGroup = {
 	operator: 'AND',

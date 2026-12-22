@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { auditFiltersFromUrl } from '$lib/shared/schemas/audit';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { auditFiltersFromUrl } from '$lib/shared/schemas/audit.schema';
 import { listAuditEvents } from '$lib/server/services/platform/audit.service';
 
 /**

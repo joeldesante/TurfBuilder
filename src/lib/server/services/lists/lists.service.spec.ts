@@ -26,7 +26,7 @@ const found = { rowCount: 1, rows: [{ id: BUCKET }] };
 
 import { createBucketList, createList, listBucketLists, listListEntries } from '$lib/server/services/lists/lists.service';
 import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 function stub(member = true) {
 	mockClient.query.mockImplementation((sql: string) => {

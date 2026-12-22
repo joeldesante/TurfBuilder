@@ -14,9 +14,9 @@ const m = vi.hoisted(() => ({
 	emailLogTotals: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: m.pool }));
-vi.mock('$lib/server/services/platform/mail', () => ({ isMailConfigured: vi.fn(async () => true) }));
-vi.mock('$lib/server/services/platform/storage', () => ({ isStorageConfigured: vi.fn(async () => false) }));
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: m.pool }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: vi.fn(async () => true) }));
+vi.mock('$lib/server/services/platform/storage.service', () => ({ isStorageConfigured: vi.fn(async () => false) }));
 vi.mock('$lib/server/services/reporting/time-series.service', () => ({
 	timeSeries: m.timeSeries,
 	rollingActiveUsers: m.rollingActiveUsers,

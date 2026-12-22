@@ -8,7 +8,7 @@ import {
 	mergeLocationFields,
 	type CurrentVersion
 } from '$lib/server/services/contacts/locations.service';
-import type { LocationFields } from '$lib/schemas/location';
+import type { LocationFields } from '$lib/schemas/location.schema';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }

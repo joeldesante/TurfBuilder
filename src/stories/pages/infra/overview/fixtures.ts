@@ -1,4 +1,4 @@
-import type { PlatformOverview } from '$lib/shared/types/metrics';
+import type { PlatformOverview } from '$lib/shared/types/metrics.types';
 import { wave } from '$components/data-display/charts/fixtures';
 
 /** Sample data for the infra overview story and spec. */

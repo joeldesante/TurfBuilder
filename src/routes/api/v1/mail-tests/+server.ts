@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
+import { requireUser } from '$lib/server/services/access/list-access.service';
 import { sendTestMail } from '$lib/server/services/platform/system-tests.service';
 
 /**

@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$app/environment', () => ({ building: false }));
 vi.mock('$lib/auth', () => ({ getAuth: async () => ({ api: { getSession: mocks.getSession } }) }));
 vi.mock('better-auth/svelte-kit', () => ({ svelteKitHandler: mocks.svelteKitHandler }));
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)
 }));
@@ -28,19 +28,19 @@ vi.mock('$lib/server/services/platform/system-settings.service', () => ({
 		}
 	}
 }));
-vi.mock('$lib/server/services/platform/analytics', () => ({
+vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({
 	analytics: { capture: vi.fn(), captureException: vi.fn() },
 	configureAnalytics: vi.fn(async () => {})
 }));
-vi.mock('$lib/server/services/platform/telemetry', () => ({ applyTelemetry: vi.fn() }));
+vi.mock('$lib/server/services/platform/telemetry.service', () => ({ applyTelemetry: vi.fn() }));
 vi.mock('$lib/server/services/platform/activity.service', () => ({ touchActiveDay: mocks.touchActiveDay }));
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
-vi.mock('$lib/server/services/platform/runtime-metrics', () => ({ startRuntimeMetrics: vi.fn() }));
+vi.mock('$lib/server/services/platform/runtime-metrics.service', () => ({ startRuntimeMetrics: vi.fn() }));
 // Off, whatever a developer's .env says; maintenance mode has its own spec.
-vi.mock('$lib/server/utils/maintenance', () => ({ isMaintenanceMode: () => false }));
+vi.mock('$lib/server/utils/maintenance.util', () => ({ isMaintenanceMode: () => false }));
 
 import { handle } from './hooks.server';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 
 const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
 const ADMIN = 'admin-1';

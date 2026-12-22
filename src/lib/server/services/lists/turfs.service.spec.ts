@@ -5,10 +5,10 @@ const m = vi.hoisted(() => ({
 	requireActiveMembership: vi.fn(async () => ({ role: 'member' }))
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access', () => ({ requireActiveMembership: m.requireActiveMembership }));
+vi.mock('$lib/server/services/access/list-access.service', () => ({ requireActiveMembership: m.requireActiveMembership }));
 
 import { joinTurfByCode } from '$lib/server/services/lists/turfs.service';
 

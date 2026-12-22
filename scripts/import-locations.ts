@@ -15,7 +15,7 @@ import pg from 'pg';
 import dotenv from 'dotenv';
 import { insertAddress } from '$lib/server/services/contacts/addresses.service';
 import { createContactVersion, insertContact } from '$lib/server/services/contacts/contacts.service';
-import { locationToAddress } from '$lib/shared/utils/location-address';
+import { locationToAddress } from '$lib/shared/utils/location-address.util';
 
 dotenv.config();
 

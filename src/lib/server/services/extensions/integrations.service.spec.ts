@@ -7,15 +7,15 @@ const m = vi.hoisted(() => ({
 	audit: vi.fn(async () => undefined)
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: m.pool,
 	withTransaction: async (fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access', () => ({ requireActiveMembership: m.requireActiveMembership }));
+vi.mock('$lib/server/services/access/list-access.service', () => ({ requireActiveMembership: m.requireActiveMembership }));
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: m.audit }));
 
 import { listIntegrations, setIntegrationEnabled } from '$lib/server/services/extensions/integrations.service';
-import { INTEGRATIONS } from '$lib/server/utils/integrations';
+import { INTEGRATIONS } from '$lib/server/utils/integrations.util';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 

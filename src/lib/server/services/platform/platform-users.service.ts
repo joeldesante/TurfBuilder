@@ -1,22 +1,22 @@
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import type { PoolClient } from 'pg';
-import { POOL, withTransaction } from '$lib/server/services/platform/database';
-import { isMailConfigured } from '$lib/server/services/platform/mail';
+import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
+import { isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { audit, listAuditEventsFor } from '$lib/server/services/platform/audit.service';
 import { queryActivityPage } from '$lib/server/services/platform/activity.service';
 import { queryEmailLogPage } from '$lib/server/services/platform/email-log.service';
-import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
+import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type {
 	PlatformUserDetail,
 	PlatformUserRow,
 	UserFilters,
 	UserMembership,
 	UserSession
-} from '$lib/shared/types/platform-users';
-import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/platform-users';
-import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity';
-import type { AuditEntry } from '$lib/shared/types/audit';
+} from '$lib/shared/types/platform-users.types';
+import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/platform-users.schema';
+import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 const UNIQUE_VIOLATION = '23505';
 

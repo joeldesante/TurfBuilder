@@ -1,13 +1,13 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
-import { logger } from '$lib/server/utils/logger';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { logger } from '$lib/server/utils/logger.util';
 import {
 	ALLOWED_PHOTO_TYPES,
 	presignPhotoDownload,
 	presignPhotoUpload,
 	StorageNotConfiguredError
-} from '$lib/server/services/platform/storage';
+} from '$lib/server/services/platform/storage.service';
 
 /** 5 MB, comfortably above a compressed phone photo and well below a raw one. */
 export const MAX_PHOTO_BYTES = 5_000_000;

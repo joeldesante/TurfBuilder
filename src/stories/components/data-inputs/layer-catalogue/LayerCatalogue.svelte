@@ -10,10 +10,10 @@
 		PROVIDER_NAMES,
 		type CatalogueEntry,
 		type CatalogueProvider
-	} from '$lib/shared/registries/layer-catalogue';
-	import { CITIES } from '$lib/shared/registries/cities';
+	} from '$lib/shared/registries/layer-catalogue.registry';
+	import { CITIES } from '$lib/shared/registries/cities.registry';
 	import { PROVIDERS, searchProvider, type Cursor } from '$lib/client/layer-search';
-	import type { Bounds } from '$lib/shared/utils/geojson-bounds';
+	import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
 
 	/**
 	 * Searches public map layers live: ArcGIS Hub (most cities and agencies), city portals on

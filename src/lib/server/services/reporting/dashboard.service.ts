@@ -1,8 +1,8 @@
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { findBucketBySlug } from '$lib/server/services/contacts/buckets.service';
 import { buildFilterQuery, FILTER_COLUMNS } from '$lib/server/services/lists/filters.service';
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 import { rangeInterval, type DashboardRange } from '$lib/dashboard-range';
 
 export type { DashboardRange };

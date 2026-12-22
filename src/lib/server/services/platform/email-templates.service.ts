@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { POOL, withTransaction } from '$lib/server/services/platform/database';
-import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail';
+import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
+import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { audit } from '$lib/server/services/platform/audit.service';
-import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates';
-import { fillTemplate } from '$lib/shared/utils/email-template';
-import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates';
-import type { EmailTemplateDetail, EmailTemplateSummary } from '$lib/shared/types/email-templates';
-import { logger } from '$lib/server/utils/logger';
+import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates.registry';
+import { fillTemplate } from '$lib/shared/utils/email-template.util';
+import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
+import type { EmailTemplateDetail, EmailTemplateSummary } from '$lib/shared/types/email-templates.types';
+import { logger } from '$lib/server/utils/logger.util';
 
 interface TemplateRow {
 	key: string;

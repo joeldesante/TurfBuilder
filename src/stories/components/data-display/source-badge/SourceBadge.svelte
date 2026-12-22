@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
 	import DatabaseIcon from 'phosphor-svelte/lib/Database';
-	import { PROVIDER_NAMES, type CatalogueProvider } from '$lib/shared/registries/layer-catalogue';
+	import { PROVIDER_NAMES, type CatalogueProvider } from '$lib/shared/registries/layer-catalogue.registry';
 
 	/**
 	 * A small tag saying where a map layer comes from: the service that listed it, and the

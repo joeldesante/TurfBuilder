@@ -1,4 +1,4 @@
-import { buildInfraNav } from '$lib/shared/utils/infra-nav';
+import { buildInfraNav } from '$lib/shared/utils/infra-nav.util';
 import { getExternalLinks } from '$lib/server/services/platform/system-settings.service';
 
 export async function load({ locals }) {

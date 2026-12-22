@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { parseTemplateKey } from '$lib/server/utils/request';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { parseTemplateKey } from '$lib/server/utils/request.util';
 import { resetEmailTemplate } from '$lib/server/services/platform/email-templates.service';
 
 /**

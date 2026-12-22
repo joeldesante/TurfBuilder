@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer';
+	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer.util';
 	import SurveyAnswerOption from '../survey-answer-option/SurveyAnswerOption.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
 

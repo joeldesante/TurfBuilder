@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { emailLogFiltersFromUrl } from '$lib/shared/schemas/email-log';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { emailLogFiltersFromUrl } from '$lib/shared/schemas/email-log.schema';
 import { listEmailLog } from '$lib/server/services/platform/email-log.service';
 
 /**

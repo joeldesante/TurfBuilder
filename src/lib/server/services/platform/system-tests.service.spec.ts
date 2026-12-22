@@ -12,12 +12,12 @@ const mocks = vi.hoisted(() => ({
 	testStorage: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/services/platform/mail', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({
 	deliverEmail: mocks.deliverEmail,
 	isMailConfigured: mocks.isMailConfigured
 }));
-vi.mock('$lib/server/services/platform/storage', () => ({
+vi.mock('$lib/server/services/platform/storage.service', () => ({
 	testStorage: mocks.testStorage,
 	StorageNotConfiguredError: class StorageNotConfiguredError extends Error {
 		constructor() {
@@ -28,7 +28,7 @@ vi.mock('$lib/server/services/platform/storage', () => ({
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
 
 import { sendTestMail, testStorageConnection } from '$lib/server/services/platform/system-tests.service';
-import { StorageNotConfiguredError } from '$lib/server/services/platform/storage';
+import { StorageNotConfiguredError } from '$lib/server/services/platform/storage.service';
 
 const ADMIN = '11111111-1111-4111-8111-111111111111';
 

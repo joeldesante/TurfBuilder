@@ -6,9 +6,9 @@
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
 	import MapView, { type MapLayerData } from '$components/data-display/map-view/MapView.svelte';
 	import ReorderList from '$components/layout/reorder-list/ReorderList.svelte';
-	import { defaultLayerColor } from '$lib/shared/utils/layer-colors';
-	import type { Bounds } from '$lib/shared/utils/geojson-bounds';
-	import type { LayerGeoJSON, MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers';
+	import { defaultLayerColor } from '$lib/shared/utils/layer-colors.util';
+	import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
+	import type { LayerGeoJSON, MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers.types';
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
 	import TrashIcon from 'phosphor-svelte/lib/Trash';
 	import EyeIcon from 'phosphor-svelte/lib/Eye';

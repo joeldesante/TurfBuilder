@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ActiveImportsPage from '$pages/o/s/universe/data/contacts/import/active/ActiveImportsPage.svelte';
 	import { api } from '$lib/client/api';
-	import type { ContactImportJob } from '$lib/shared/types/contact-imports';
+	import type { ContactImportJob } from '$lib/shared/types/contact-imports.types';
 
 	const { data } = $props();
 

@@ -4,7 +4,7 @@ import type {
 	OrgMember,
 	PlatformOrgDetail,
 	PlatformOrgRow
-} from '$lib/shared/types/platform-organizations';
+} from '$lib/shared/types/platform-organizations.types';
 
 /** Sample data for the infra organization page stories and specs. */
 export const orgRows: PlatformOrgRow[] = [

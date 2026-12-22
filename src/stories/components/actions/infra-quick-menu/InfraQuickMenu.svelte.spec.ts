@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import { describe, expect, test } from 'vitest';
 import InfraQuickMenu from './InfraQuickMenu.svelte';
-import { buildInfraNav } from '$lib/shared/utils/infra-nav';
+import { buildInfraNav } from '$lib/shared/utils/infra-nav.util';
 // The real stylesheet, so positioning and sizing classes apply as they do in the app.
 import '/src/app.css';
 

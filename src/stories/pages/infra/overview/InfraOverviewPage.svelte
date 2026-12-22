@@ -7,10 +7,10 @@
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircle';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircle';
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
-	import { percentChange } from '$lib/shared/utils/chart-series';
-	import { formatDate } from '$lib/shared/utils/format-date';
-	import type { PlatformOverview } from '$lib/shared/types/metrics';
-	import type { AuditEntry } from '$lib/shared/types/audit';
+	import { percentChange } from '$lib/shared/utils/chart-series.util';
+	import { formatDate } from '$lib/shared/utils/format-date.util';
+	import type { PlatformOverview } from '$lib/shared/types/metrics.types';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		overview: PlatformOverview;

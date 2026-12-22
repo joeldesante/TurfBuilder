@@ -29,7 +29,7 @@
 		locationFormToFields,
 		locationFieldsToForm,
 		type LocationFields
-	} from '$lib/schemas/location';
+	} from '$lib/schemas/location.schema';
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import PhotoUpload from '$components/data-inputs/photo-upload/PhotoUpload.svelte';

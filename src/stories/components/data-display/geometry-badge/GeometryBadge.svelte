@@ -2,7 +2,7 @@
 	import PolygonIcon from 'phosphor-svelte/lib/Polygon';
 	import LineSegmentsIcon from 'phosphor-svelte/lib/LineSegments';
 	import MapPinSimpleIcon from 'phosphor-svelte/lib/MapPinSimple';
-	import type { GeometryKind } from '$lib/shared/utils/geojson-geometry';
+	import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 
 	/** A small tag saying whether a map layer is made of shapes (polygons), lines or points. */
 	interface Props {

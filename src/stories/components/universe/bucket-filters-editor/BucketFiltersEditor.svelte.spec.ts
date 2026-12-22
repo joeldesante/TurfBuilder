@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import BucketFiltersEditor from './BucketFiltersEditor.svelte';
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 const none: BucketFilters = { v: 2, people: null, locations: null };
 const austin: BucketFilters = {

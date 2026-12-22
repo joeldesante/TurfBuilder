@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
+import { requireUser } from '$lib/server/services/access/list-access.service';
 import { getPhotoUrl } from '$lib/server/services/canvassing/photos.service';
 
 /**

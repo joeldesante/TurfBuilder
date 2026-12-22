@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import { setIntegrationEnabled } from '$lib/server/services/extensions/integrations.service';
 
 const ID = /^[a-z0-9_]{1,100}$/;

@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import type { FilterPath } from '$lib/shared/utils/filter-tree';
+import type { FilterPath } from '$lib/shared/utils/filter-tree.util';
 
 const KEY = Symbol('filter-dnd');
 

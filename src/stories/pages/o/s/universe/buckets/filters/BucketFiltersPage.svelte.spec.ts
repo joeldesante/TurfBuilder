@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import { toast, Toaster } from 'svelte-sonner';
 import BucketFiltersPage from './BucketFiltersPage.svelte';
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 const austin: BucketFilters = {
 	v: 2,

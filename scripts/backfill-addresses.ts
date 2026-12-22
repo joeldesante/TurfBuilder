@@ -87,7 +87,7 @@ import {
 	toAddressFields,
 	type ParsedAddress,
 	type ParsedComponent
-} from '$lib/shared/utils/address-parse';
+} from '$lib/shared/utils/address-parse.util';
 
 dotenv.config();
 

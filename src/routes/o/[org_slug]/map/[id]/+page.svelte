@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import TurfMapPage from '$pages/o/map/TurfMapPage.svelte';
-	import type { LocationFields, LocationEditProposal } from '$lib/schemas/location';
+	import type { LocationFields, LocationEditProposal } from '$lib/schemas/location.schema';
 	import { api } from '$lib/client/api';
 
 	const { data, params } = $props();

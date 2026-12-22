@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import MapEditorPage from './MapEditorPage.svelte';
-	import type { MapLayer } from '$lib/shared/types/map-layers';
+	import type { MapLayer } from '$lib/shared/types/map-layers.types';
 
 	const square = (west: number, south: number, size: number) => ({
 		type: 'Polygon',

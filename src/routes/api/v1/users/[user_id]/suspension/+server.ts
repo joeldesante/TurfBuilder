@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { suspendUserSchema } from '$lib/shared/schemas/platform-users';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { suspendUserSchema } from '$lib/shared/schemas/platform-users.schema';
 import { suspendUser, unsuspendUser } from '$lib/server/services/platform/platform-users.service';
 
 /**

@@ -3,9 +3,9 @@ import type {
 	PlatformUserRow,
 	UserMembership,
 	UserSession
-} from '$lib/shared/types/platform-users';
-import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity';
-import type { AuditEntry } from '$lib/shared/types/audit';
+} from '$lib/shared/types/platform-users.types';
+import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 /** Sample data for the infra user page stories and specs. */
 export const userRows: PlatformUserRow[] = [

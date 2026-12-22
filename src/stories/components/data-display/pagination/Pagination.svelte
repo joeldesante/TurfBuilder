@@ -3,7 +3,7 @@
 	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
 	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
 	import type { Snippet } from 'svelte';
-	import { pageLinks } from '$lib/shared/utils/pagination';
+	import { pageLinks } from '$lib/shared/utils/pagination.util';
 
 	interface Props {
 		/** 1-based number of the page being shown. */

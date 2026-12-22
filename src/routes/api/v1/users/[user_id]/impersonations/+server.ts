@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { startImpersonation } from '$lib/server/services/access/impersonation.service';
-import { analytics } from '$lib/server/services/platform/analytics';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 
 /**
  * Signs the caller in as the user for an hour. The response sets the new

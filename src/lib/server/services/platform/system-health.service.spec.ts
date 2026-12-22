@@ -9,9 +9,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/services/platform/mail', () => ({ isMailConfigured: mocks.isMailConfigured }));
-vi.mock('$lib/server/services/platform/storage', () => ({ isStorageConfigured: mocks.isStorageConfigured }));
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: mocks.isMailConfigured }));
+vi.mock('$lib/server/services/platform/storage.service', () => ({ isStorageConfigured: mocks.isStorageConfigured }));
 vi.mock('$lib/server/services/platform/email-log.service', () => ({ emailLogTotals: mocks.emailLogTotals }));
 
 import { getSystemHealth } from '$lib/server/services/platform/system-health.service';

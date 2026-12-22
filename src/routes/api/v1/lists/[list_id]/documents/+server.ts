@@ -1,9 +1,9 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { createDocument, listDocuments } from '$lib/server/services/lists/documents.service';
-import { analytics } from '$lib/server/services/platform/analytics';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 
 /**
  * The caller's IANA timezone, used to print times on the document. Temporary:

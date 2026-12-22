@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { parseBody, parseTemplateKey } from '$lib/server/utils/request';
-import { testSendSchema } from '$lib/shared/schemas/email-templates';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody, parseTemplateKey } from '$lib/server/utils/request.util';
+import { testSendSchema } from '$lib/shared/schemas/email-templates.schema';
 import { sendTemplateTest } from '$lib/server/services/platform/email-templates.service';
-import { analytics } from '$lib/server/services/platform/analytics';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 
 /**
  * Emails the template, filled with sample values, to the signed-in admin. Unsaved text can be sent by passing it.

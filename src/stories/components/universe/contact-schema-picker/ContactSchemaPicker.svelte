@@ -2,8 +2,8 @@
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
 	import { loadOptions } from '$lib/client/filter-source';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import type { ContactSchema } from '$lib/shared/types/contact-schemas';
-	import type { ContactSchemaValue } from '$lib/shared/types/filters';
+	import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
+	import type { ContactSchemaValue } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		/** Where the organization's contact schemas come from. */

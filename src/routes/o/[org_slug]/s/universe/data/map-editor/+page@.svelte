@@ -1,7 +1,7 @@
 <script lang="ts">
 	import MapEditorPage from '$pages/o/s/universe/data/map-editor/MapEditorPage.svelte';
 	import { api } from '$lib/client/api';
-	import type { MapLayerSummary } from '$lib/shared/types/map-layers';
+	import type { MapLayerSummary } from '$lib/shared/types/map-layers.types';
 
 	const { data } = $props();
 

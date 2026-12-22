@@ -1,7 +1,7 @@
-import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings';
-import type { SystemSettingValue } from '$lib/shared/types/system-settings';
-import type { EmailTemplateDetail, EmailTemplateSummary } from '$lib/shared/types/email-templates';
-import type { EmailLogEntry } from '$lib/shared/types/activity';
+import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings.registry';
+import type { SystemSettingValue } from '$lib/shared/types/system-settings.types';
+import type { EmailTemplateDetail, EmailTemplateSummary } from '$lib/shared/types/email-templates.types';
+import type { EmailLogEntry } from '$lib/shared/types/activity.types';
 
 /** Every setting at its default, as a fresh install shows them. */
 export const settings: SystemSettingValue[] = SYSTEM_SETTINGS.map((s) => ({

@@ -2,11 +2,11 @@
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
 	import ArrowDownIcon from 'phosphor-svelte/lib/ArrowDown';
 	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRight';
-	import { mapTargets, type ColumnMapping, type MapTarget } from '$lib/shared/utils/csv-mapping';
+	import { mapTargets, type ColumnMapping, type MapTarget } from '$lib/shared/utils/csv-mapping.util';
 	import {
 		CONTACT_SCHEMA_FIELD_TYPE_LABELS,
 		type ContactSchemaField
-	} from '$lib/shared/types/contact-schemas';
+	} from '$lib/shared/types/contact-schemas.types';
 
 	/**
 	 * Matches a CSV's columns to what a contact holds. One row for each place a column can go,

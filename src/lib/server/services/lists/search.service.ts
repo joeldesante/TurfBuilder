@@ -1,5 +1,5 @@
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 
 /**
  * The staff search box: surveys, turfs, members, locations, and people whose

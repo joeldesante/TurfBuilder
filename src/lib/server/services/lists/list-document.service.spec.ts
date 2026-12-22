@@ -40,14 +40,14 @@ vi.mock('pg', () => ({
 
 vi.mock('$lib/server/services/rendering/pdf-engine.service', () => ({ generatePDF }));
 vi.mock('$lib/server/services/maps/map-engine.service', () => ({ openMapRenderer }));
-vi.mock('$lib/server/services/platform/storage', () => ({ uploadObject, StorageNotConfiguredError }));
+vi.mock('$lib/server/services/platform/storage.service', () => ({ uploadObject, StorageNotConfiguredError }));
 
 import {
 	generateListDocument,
 	GENERATION_TIMEOUT_MS,
 	GENERIC_FAILURE
 } from '$lib/server/services/lists/list-document.service';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const job = {

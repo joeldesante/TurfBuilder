@@ -1,10 +1,10 @@
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import type { PoolClient } from 'pg';
-import { POOL, withOrgTransaction } from '$lib/server/services/platform/database';
-import { activityEventLabel, type ActivityEventType } from '$lib/shared/registries/activity-events';
-import { clampPage, pageOffset, type Page } from '$lib/shared/utils/pagination';
-import type { ActivityEntry } from '$lib/shared/types/activity';
-import { logger } from '$lib/server/utils/logger';
+import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { activityEventLabel, type ActivityEventType } from '$lib/shared/registries/activity-events.registry';
+import { clampPage, pageOffset, type Page } from '$lib/shared/utils/pagination.util';
+import type { ActivityEntry } from '$lib/shared/types/activity.types';
+import { logger } from '$lib/server/utils/logger.util';
 
 export interface RecordEventInput {
 	userId?: string | null;

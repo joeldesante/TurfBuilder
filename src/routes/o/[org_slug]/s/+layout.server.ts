@@ -1,8 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { getActivePlugins } from '$lib/server/services/extensions/plugins';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
 import { getBucketNavigation } from '$lib/server/services/contacts/buckets.service';
 import { BETA_BANNER_COOKIE } from '$components/feedback/beta-banner/BetaBanner.svelte';
-import { isEmailVerificationDisabled } from '$lib/server/utils/security';
+import { isEmailVerificationDisabled } from '$lib/server/utils/security.util';
 
 export async function load({ locals, parent, cookies }) {
 	const parentData = await parent();

@@ -3,23 +3,23 @@ import { env } from '$env/dynamic/private';
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
 import { resetAuth } from '$lib/auth';
-import { POOL, withTransaction } from '$lib/server/services/platform/database';
-import { storageCredentialsPresent } from '$lib/server/services/platform/storage';
+import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
+import { storageCredentialsPresent } from '$lib/server/services/platform/storage.service';
 import { audit } from '$lib/server/services/platform/audit.service';
-import { Cache } from '$lib/server/utils/cache';
+import { Cache } from '$lib/server/utils/cache.util';
 import {
 	externalLinkSchema,
 	SETTINGS_BY_KEY,
 	SYSTEM_SETTINGS
-} from '$lib/shared/registries/system-settings';
+} from '$lib/shared/registries/system-settings.registry';
 import type {
 	PublicSettings,
 	ObservabilitySettings,
 	StoredSetting,
 	SystemSettingValue
-} from '$lib/shared/types/system-settings';
-import type { ExternalLink } from '$lib/shared/types/infra';
-import type { ErrorCode } from '$lib/shared/registries/error-codes';
+} from '$lib/shared/types/system-settings.types';
+import type { ExternalLink } from '$lib/shared/types/infra.types';
+import type { ErrorCode } from '$lib/shared/registries/error-codes.registry';
 
 /** Settings the app cannot serve without; `npm run setup` saves them. */
 const REQUIRED: (keyof PublicSettings)[] = ['base_url', 'application_name'];

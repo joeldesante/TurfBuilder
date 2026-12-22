@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { LocationEditProposalSchema } from '$lib/schemas/location';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { LocationEditProposalSchema } from '$lib/schemas/location.schema';
 import { proposeLocationEdit } from '$lib/server/services/canvassing/canvass.service';
 
 /**

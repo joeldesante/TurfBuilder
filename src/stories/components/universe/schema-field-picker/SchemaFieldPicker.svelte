@@ -3,8 +3,8 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import { loadOptions } from '$lib/client/filter-source';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import type { ContactSchema, ContactSchemaFieldType } from '$lib/shared/types/contact-schemas';
-	import type { SchemaFieldValue } from '$lib/shared/types/filters';
+	import type { ContactSchema, ContactSchemaFieldType } from '$lib/shared/types/contact-schemas.types';
+	import type { SchemaFieldValue } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		/** Where the organization's contact schemas, with their fields, come from. */

@@ -1,11 +1,11 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireDoorOrg, requireTurfOrg } from '$lib/server/services/access/list-access';
-import type { LocationEditProposal, LocationFields, LocationPatch } from '$lib/schemas/location';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireDoorOrg, requireTurfOrg } from '$lib/server/services/access/list-access.service';
+import type { LocationEditProposal, LocationFields, LocationPatch } from '$lib/schemas/location.schema';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import { locationColumns } from '$lib/server/services/contacts/contact-columns';
+import { locationColumns } from '$lib/server/services/contacts/contact-columns.service';
 import {
 	createLocationVersion,
 	deleteUnreviewedLocation,

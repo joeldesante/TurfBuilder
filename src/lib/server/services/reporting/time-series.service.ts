@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
-import type { POOL } from '$lib/server/services/platform/database';
-import type { Granularity, TimePoint } from '$lib/shared/types/charts';
+import type { POOL } from '$lib/server/services/platform/database.service';
+import type { Granularity, TimePoint } from '$lib/shared/types/charts.types';
 
 type Db = PoolClient | typeof POOL;
 

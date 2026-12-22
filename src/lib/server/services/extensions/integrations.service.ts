@@ -1,9 +1,9 @@
 import { clearSettingsCache, getMultipleSettings, saveSettings } from '$lib/server/services/platform/system-settings.service';
 import { error } from '@sveltejs/kit';
-import { withTransaction } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
-import { INTEGRATIONS, settingKey } from '$lib/server/utils/integrations';
-import type { IntegrationDef } from '$lib/server/types/integrations';
+import { withTransaction } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { INTEGRATIONS, settingKey } from '$lib/server/utils/integrations.util';
+import type { IntegrationDef } from '$lib/server/types/integrations.types';
 import { audit } from '$lib/server/services/platform/audit.service';
 
 /**

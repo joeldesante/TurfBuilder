@@ -1,21 +1,21 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import {
 	currentAddressLeftJoin,
 	identifierSql,
 	line1Sql
-} from '$lib/server/services/contacts/contact-columns';
-import { requireContactSchemaOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
+} from '$lib/server/services/contacts/contact-columns.service';
+import { requireContactSchemaOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
 import type {
 	ContactSchemaFieldInput,
 	CreateContactSchemaInput,
 	UpdateContactSchemaInput
-} from '$lib/shared/schemas/contact-schemas';
-import { clampPage, PAGE_SIZE, pageOffset, type Page } from '$lib/shared/utils/pagination';
-import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas';
-import type { FilterGroup } from '$lib/shared/types/filters';
+} from '$lib/shared/schemas/contact-schemas.schema';
+import { clampPage, PAGE_SIZE, pageOffset, type Page } from '$lib/shared/utils/pagination.util';
+import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas.types';
+import type { FilterGroup } from '$lib/shared/types/filters.types';
 
 /**
  * Contact schemas describe the metadata a contact carries: a list of fields,

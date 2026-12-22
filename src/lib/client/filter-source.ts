@@ -1,11 +1,11 @@
-import type { ContactSchema } from '$lib/shared/types/contact-schemas';
+import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
 import type {
 	ContactMadeValue,
 	Filter,
 	SchemaFieldValue,
 	SurveyResponseValue
-} from '$lib/shared/types/filters';
-import type { SentenceNames } from '$lib/shared/utils/filter-sentence';
+} from '$lib/shared/types/filters.types';
+import type { SentenceNames } from '$lib/shared/utils/filter-sentence.util';
 
 export interface SourceBucket {
 	id: string;

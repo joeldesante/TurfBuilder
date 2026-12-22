@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { customAlphabet } from 'nanoid';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireActiveMembership, requireListAccess, requireListOrg, requireTurfOrg } from '$lib/server/services/access/list-access';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership, requireListAccess, requireListOrg, requireTurfOrg } from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns';
+import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
 
 /**
  * Turfs: the walkable pieces cut from a list, which canvassers join with a

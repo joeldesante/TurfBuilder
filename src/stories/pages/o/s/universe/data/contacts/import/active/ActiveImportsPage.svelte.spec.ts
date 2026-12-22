@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { describe, it, expect, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import ActiveImportsPage from './ActiveImportsPage.svelte';
-import type { ContactImportJob } from '$lib/shared/types/contact-imports';
+import type { ContactImportJob } from '$lib/shared/types/contact-imports.types';
 
 const job = (over: Partial<ContactImportJob> = {}): ContactImportJob => ({
 	id: 'j1',

@@ -3,15 +3,15 @@
 
 	import { goto, invalidate, replaceState } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
-	import { IMPORTS_KEY } from '$lib/shared/utils/import-state';
+	import { IMPORTS_KEY } from '$lib/shared/utils/import-state.util';
 	import { api, ApiError, errorMessage } from '$lib/client/api';
 	import { indexCsvFile } from '$lib/client/csv-index';
 	import { putFile } from '$lib/client/upload';
 
-	import type { ColumnMapping } from '$lib/shared/utils/csv-mapping';
-	import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports';
+	import type { ColumnMapping } from '$lib/shared/utils/csv-mapping.util';
+	import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
 
-	import { importStateParams, type ImportViewState } from '$lib/shared/utils/import-state';
+	import { importStateParams, type ImportViewState } from '$lib/shared/utils/import-state.util';
 
 	const { data } = $props();
 

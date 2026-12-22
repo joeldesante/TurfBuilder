@@ -3,8 +3,8 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
-	import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types/contact-imports';
-	import { formatDateTime } from '$lib/shared/utils/format-date';
+	import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types/contact-imports.types';
+	import { formatDateTime } from '$lib/shared/utils/format-date.util';
 
 	interface Props {
 		orgSlug: string;

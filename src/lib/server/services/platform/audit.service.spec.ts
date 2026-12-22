@@ -8,7 +8,7 @@ const { pool } = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: pool }));
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: pool }));
 vi.mock('$app/server', () => ({
 	getRequestEvent: () => ({
 		getClientAddress: () => '203.0.113.9',

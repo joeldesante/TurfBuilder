@@ -4,7 +4,7 @@
 	import type { FilterSource } from '$lib/client/filter-source';
 	import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
 	import type { FilterEntity, FilterQuery } from '$lib/server/services/lists/filters.service';
-	import type { FilterGroup } from '$lib/shared/types/filters';
+	import type { FilterGroup } from '$lib/shared/types/filters.types';
 	import SqlPreview from '$components/data-display/sql-preview/SqlPreview.svelte';
 
 	interface Props {

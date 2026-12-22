@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { indexCsvChunks } from '$lib/shared/utils/csv-index';
+import { indexCsvChunks } from '$lib/shared/utils/csv-index.util';
 import { createCsvRowSource, fileReader, urlReader } from './csv-rows';
 
 const encode = (text: string) => new TextEncoder().encode(text);

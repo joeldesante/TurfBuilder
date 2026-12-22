@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { replacePluginConfig } from '$lib/server/services/organizations/plugin-installations.service';
 
 /**

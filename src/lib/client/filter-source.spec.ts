@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createFilterSource, loadOptions, resolveSentenceNames } from './filter-source';
 import type { FilterSource } from './filter-source';
-import { defaultContactMade } from '$lib/shared/utils/filter-registry';
+import { defaultContactMade } from '$lib/shared/utils/filter-registry.util';
 
 const B = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const L = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';

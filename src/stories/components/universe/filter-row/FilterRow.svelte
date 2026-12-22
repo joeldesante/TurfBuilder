@@ -12,11 +12,11 @@
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
 	import XIcon from 'phosphor-svelte/lib/X';
 	import { resolveSentenceNames } from '$lib/client/filter-source';
-	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
-	import type { Filter } from '$lib/shared/types/filters';
-	import { describeFilter } from '$lib/shared/utils/filter-sentence';
-	import { asPolygon, asRadius } from '$lib/shared/utils/filter-values';
-	import type { SentenceNames } from '$lib/shared/utils/filter-sentence';
+	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
+	import type { Filter } from '$lib/shared/types/filters.types';
+	import { describeFilter } from '$lib/shared/utils/filter-sentence.util';
+	import { asPolygon, asRadius } from '$lib/shared/utils/filter-values.util';
+	import type { SentenceNames } from '$lib/shared/utils/filter-sentence.util';
 
 	interface Props {
 		/** The registry entry this row shows; decides its wording and the settings in the editor. */

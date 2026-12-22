@@ -26,7 +26,7 @@ const { getOrg } = vi.hoisted(() => ({
 vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ getOrg }));
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
-vi.mock('$lib/server/services/platform/analytics', () => ({ analytics: { capture } }));
+vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({ analytics: { capture } }));
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 

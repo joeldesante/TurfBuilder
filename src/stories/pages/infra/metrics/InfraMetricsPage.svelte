@@ -5,8 +5,8 @@
 	import BarChart from '$components/data-display/charts/BarChart/BarChart.svelte';
 	import DonutChart from '$components/data-display/charts/DonutChart/DonutChart.svelte';
 	import Heatmap from '$components/data-display/charts/Heatmap/Heatmap.svelte';
-	import { formatBucket } from '$lib/shared/utils/chart-format';
-	import type { MetricResult, PlatformMetricKey, PlatformMetrics } from '$lib/shared/types/metrics';
+	import { formatBucket } from '$lib/shared/utils/chart-format.util';
+	import type { MetricResult, PlatformMetricKey, PlatformMetrics } from '$lib/shared/types/metrics.types';
 
 	interface Props {
 		metrics: PlatformMetrics;

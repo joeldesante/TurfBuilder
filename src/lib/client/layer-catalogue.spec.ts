@@ -6,7 +6,7 @@ import {
 	MAX_FEATURES,
 	PAGE_SIZE
 } from './layer-catalogue';
-import { CENSUS_ENTRIES, type CatalogueEntry } from '$lib/shared/registries/layer-catalogue';
+import { CENSUS_ENTRIES, type CatalogueEntry } from '$lib/shared/registries/layer-catalogue.registry';
 
 const collection = (count: number) => ({
 	type: 'FeatureCollection',

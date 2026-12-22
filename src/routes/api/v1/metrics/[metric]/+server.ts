@@ -1,10 +1,10 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metrics';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metrics.schema';
 import { getPlatformMetric } from '$lib/server/services/reporting/platform-metrics.service';
-import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series';
-import type { MetricResult } from '$lib/shared/types/metrics';
+import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series.util';
+import type { MetricResult } from '$lib/shared/types/metrics.types';
 
 function toCsv(metric: MetricResult): string {
 	if (metric.kind === 'series') return seriesToCsv(metric.series);

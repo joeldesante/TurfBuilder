@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { env } from '$env/dynamic/private';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 
 /**
  * The serverless functions the app can call, and the arguments each takes.
@@ -323,7 +323,7 @@ function kubernetesProvider(): FunctionProvider {
 		token: () => readFile(`${SERVICE_ACCOUNT_DIR}/token`, 'utf8').then((t) => t.trim()),
 		extraEnv: async () => {
 			// Storage settings live in the database, so the Job is told them at the moment it is made.
-			const { loadSpacesSettings } = await import('$lib/server/services/platform/storage');
+			const { loadSpacesSettings } = await import('$lib/server/services/platform/storage.service');
 			const spaces = await loadSpacesSettings();
 			return {
 				SPACES_ENDPOINT: spaces.endpoint,

@@ -277,7 +277,7 @@ Schema changes are node-pg-migrate SQL files in `migrations/`, applied in filena
 
 - **First install:** `npm run migrate`, then `npm run setup` (`scripts/setup.ts`). It saves `base_url` and `application_name`, creates the first admin user with a verified email. It asks for what is missing in a terminal; elsewhere pass flags and `--password-stdin` (`npm run setup -- --help`). The spec is `scripts/setup.spec.ts`
 - **Contacts cutover (#237):** `20261109120000000_contacts-cutover` refuses to run while any `org_location` version has no contact. Before deploying it, put the app in maintenance mode (`MAINTENANCE_MODE=true`), run `scripts/backfill-addresses.ts --apply`, then deploy (which migrates) and turn maintenance mode off
-- The app has no setup or migration page. While the database is not migrated, not set up, or unreachable, every request answers 503 with a plain page for the matching code in `src/lib/shared/registries/error-codes.ts`
+- The app has no setup or migration page. While the database is not migrated, not set up, or unreachable, every request answers 503 with a plain page for the matching code in `src/lib/shared/registries/error-codes.registry.ts`
 
 ### System Settings
 

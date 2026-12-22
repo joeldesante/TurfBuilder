@@ -13,12 +13,12 @@ const mocks = vi.hoisted(() => {
 	};
 });
 
-vi.mock('$lib/server/services/access/list-access', () => ({
+vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership,
 	requireContactImportOrg: mocks.requireContactImportOrg,
 	requireContactImportJobOrg: mocks.requireContactImportJobOrg
 }));
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: (_orgId: string, run: (client: unknown) => unknown) =>
 		run({ query: mocks.query })
 }));
@@ -26,7 +26,7 @@ vi.mock('$lib/server/services/extensions/functions.service', () => ({
 	invokeFunction: mocks.invokeFunction,
 	FunctionsNotConfiguredError: mocks.FunctionsNotConfiguredError
 }));
-vi.mock('$lib/server/utils/logger', () => ({ logger: { error: mocks.error } }));
+vi.mock('$lib/server/utils/logger.util', () => ({ logger: { error: mocks.error } }));
 
 import {
 	StartContactImportJobSchema,

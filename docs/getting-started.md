@@ -133,7 +133,7 @@ If the database cannot serve the app, every page answers `503` with a short page
 | `APP_NOT_SET_UP` | The schema exists but `base_url` or `application_name` is missing | Run `npm run setup` |
 | `DATABASE_UNREACHABLE` | The app could not connect | Check that the database is running and `DATABASE_URL` is correct |
 
-The codes and their messages live in `src/lib/shared/registries/error-codes.ts`. The cause is also logged, with the same code.
+The codes and their messages live in `src/lib/shared/registries/error-codes.registry.ts`. The cause is also logged, with the same code.
 
 ## Changing the database schema
 

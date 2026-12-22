@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { portalsNear, searchCensus, searchCkanPage, searchDataGovPage, searchHub, searchSocrata } from './layer-search';
-import { OFFICIAL_HUB_ORGS } from '$lib/shared/registries/layer-catalogue';
+import { OFFICIAL_HUB_ORGS } from '$lib/shared/registries/layer-catalogue.registry';
 
 const reply = (body: unknown, ok = true) =>
 	vi.fn<(url: string) => Promise<unknown>>(() =>

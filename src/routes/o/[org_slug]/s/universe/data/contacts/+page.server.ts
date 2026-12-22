@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { filterGroupSchema } from '$lib/shared/schemas/filters';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import type { FilterGroup } from '$lib/shared/types/filters';
+import { filterGroupSchema } from '$lib/shared/schemas/filters.schema';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import type { FilterGroup } from '$lib/shared/types/filters.types';
 import {
 	listAllContacts,
 	listContactMarkers,

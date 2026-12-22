@@ -1,5 +1,5 @@
-import type { CategoryDatum, MatrixCell, TimePoint, TimeSeries } from '$lib/shared/types/charts';
-import { bucketRange } from '$lib/shared/utils/chart-series';
+import type { CategoryDatum, MatrixCell, TimePoint, TimeSeries } from '$lib/shared/types/charts.types';
+import { bucketRange } from '$lib/shared/utils/chart-series.util';
 
 /** A repeatable wave with weekly rhythm, so stories and specs see the same data every time. */
 export function wave(days: number, base: number, swing: number, seed = 1, start = '2026-08-01'): TimePoint[] {

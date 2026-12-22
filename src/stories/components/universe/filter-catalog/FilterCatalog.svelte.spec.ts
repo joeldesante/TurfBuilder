@@ -1,8 +1,8 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import FilterCatalog from './FilterCatalog.svelte';
-import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
-import { getFilters } from '$lib/shared/utils/filter-registry';
+import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
+import { getFilters } from '$lib/shared/utils/filter-registry.util';
 
 const entry = (id: string, name: string, category: FilterRegistryEntry['category']) =>
 	({

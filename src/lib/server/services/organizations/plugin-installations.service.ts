@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
-import { getActivePlugins } from '$lib/server/services/extensions/plugins';
-import { logger, zodIssues } from '$lib/server/utils/logger';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
+import { logger, zodIssues } from '$lib/server/utils/logger.util';
 import { requireRequestOrganization } from '$lib/server/services/organizations/request-organization.service';
 import { getPlugin } from '$plugins/registry';
 import type { PluginContext, PluginManifest } from '$plugins/types';

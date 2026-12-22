@@ -4,9 +4,9 @@
 	import ChartTooltip from '../ChartTooltip/ChartTooltip.svelte';
 	import Legend from '../Legend/Legend.svelte';
 	import { seriesColor } from '../chart-utils';
-	import { categoriesToCsv, foldOther } from '$lib/shared/utils/chart-series';
-	import { formatValue } from '$lib/shared/utils/chart-format';
-	import type { CategoryDatum, ValueFormat } from '$lib/shared/types/charts';
+	import { categoriesToCsv, foldOther } from '$lib/shared/utils/chart-series.util';
+	import { formatValue } from '$lib/shared/utils/chart-format.util';
+	import type { CategoryDatum, ValueFormat } from '$lib/shared/types/charts.types';
 
 	interface Props {
 		title: string;

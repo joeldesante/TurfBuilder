@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getDashboardPoints, getDashboardProgress } from '$lib/server/services/reporting/dashboard.service';
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';

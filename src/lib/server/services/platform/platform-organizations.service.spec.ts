@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 	recordEvent: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
 	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.client))

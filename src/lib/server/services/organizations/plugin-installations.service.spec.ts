@@ -13,11 +13,11 @@ const m = vi.hoisted(() => ({
 	handler: vi.fn(async () => new Response('ok'))
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access', () => ({ requireActiveMembership: m.requireActiveMembership }));
-vi.mock('$lib/server/services/extensions/plugins', () => ({ getActivePlugins: m.getActivePlugins }));
+vi.mock('$lib/server/services/access/list-access.service', () => ({ requireActiveMembership: m.requireActiveMembership }));
+vi.mock('$lib/server/services/extensions/plugins.service', () => ({ getActivePlugins: m.getActivePlugins }));
 vi.mock('$lib/server/services/organizations/request-organization.service', () => ({
 	requireRequestOrganization: m.requireRequestOrganization
 }));

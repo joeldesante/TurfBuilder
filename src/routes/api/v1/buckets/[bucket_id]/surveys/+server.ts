@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { createSurvey, listBucketSurveys } from '$lib/server/services/canvassing/surveys.service';
 
 const postSchema = z.object({

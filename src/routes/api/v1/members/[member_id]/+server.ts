@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import { removeMember } from '$lib/server/services/organizations/members.service';
 
 /**

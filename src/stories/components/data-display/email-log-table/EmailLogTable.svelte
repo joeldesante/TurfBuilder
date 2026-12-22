@@ -3,8 +3,8 @@
 	import DataTable, {
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
-	import type { EmailLogEntry } from '$lib/shared/types/activity';
-	import { formatDateTime } from '$lib/shared/utils/format-date';
+	import type { EmailLogEntry } from '$lib/shared/types/activity.types';
+	import { formatDateTime } from '$lib/shared/utils/format-date.util';
 
 	interface Props {
 		items: EmailLogEntry[];

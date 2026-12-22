@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
 	client: { query: vi.fn() }
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: m.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));

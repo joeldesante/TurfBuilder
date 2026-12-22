@@ -14,21 +14,21 @@ const mocks = vi.hoisted(() => {
 	};
 });
 
-vi.mock('$lib/server/services/access/list-access', () => ({
+vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership,
 	requireContactImportOrg: mocks.requireContactImportOrg
 }));
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: (_orgId: string, run: (client: unknown) => unknown) =>
 		run({ query: mocks.query })
 }));
-vi.mock('$lib/server/services/platform/storage', () => ({
+vi.mock('$lib/server/services/platform/storage.service', () => ({
 	presignContactImportUpload: mocks.presignContactImportUpload,
 	presignContactImportDownload: mocks.presignContactImportDownload,
 	isStorageConfigured: mocks.isStorageConfigured,
 	StorageNotConfiguredError: mocks.StorageNotConfiguredError
 }));
-vi.mock('$lib/server/utils/logger', () => ({ logger: { warn: mocks.warn } }));
+vi.mock('$lib/server/utils/logger.util', () => ({ logger: { warn: mocks.warn } }));
 
 import {
 	CompleteContactImportSchema,

@@ -4,7 +4,7 @@
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { createNamedResourceSchema } from '$lib/shared/schemas/named-resource';
+	import { createNamedResourceSchema } from '$lib/shared/schemas/named-resource.schema';
 
 	interface Props {
 		onCreate: (name: string) => Promise<void>;

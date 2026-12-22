@@ -9,7 +9,7 @@ const { pool, orgClient } = vi.hoisted(() => ({
 	orgClient: { query: vi.fn() }
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: pool,
 	withOrgTransaction: vi.fn(async (_orgId: string, fn: (client: unknown) => unknown) =>
 		fn(orgClient)
@@ -17,7 +17,7 @@ vi.mock('$lib/server/services/platform/database', () => ({
 }));
 
 import { recordEvent, touchActiveDay, backfillActivity, pruneActivity } from '$lib/server/services/platform/activity.service';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
 function flat(sql: unknown) {

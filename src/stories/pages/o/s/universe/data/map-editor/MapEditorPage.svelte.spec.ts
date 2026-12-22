@@ -14,7 +14,7 @@ vi.mock('$lib/theme.svelte', () => ({
 import { resetMapState } from '$components/__tests__/maplibre-mock';
 import Toaster from '$components/feedback/toaster/Toaster.svelte';
 import { ApiError } from '$lib/client/api';
-import type { MapLayer } from '$lib/shared/types/map-layers';
+import type { MapLayer } from '$lib/shared/types/map-layers.types';
 import MapEditorPage from './MapEditorPage.svelte';
 
 function layer(id: string, name: string, position: number): MapLayer {

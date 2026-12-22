@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireActiveMembership } from '$lib/server/services/access/list-access';
-import { currentAddressJoin, line1Sql, line2Sql, nameSql } from '$lib/server/services/contacts/contact-columns';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { currentAddressJoin, line1Sql, line2Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
 
 /**
  * The entity page: one person or location, current or at a given version.

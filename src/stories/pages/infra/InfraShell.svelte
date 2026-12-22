@@ -6,7 +6,7 @@
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
 	import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types';
 	import { INFRA_NAV_ICONS } from '$components/layout/fragments/infra-nav/icons';
-	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav';
+	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav.util';
 
 	type Theme = 'light' | 'dark' | 'system';
 

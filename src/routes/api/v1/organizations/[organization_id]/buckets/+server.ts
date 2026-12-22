@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { bucketFiltersSchema } from '$lib/shared/schemas/filters';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { bucketFiltersSchema } from '$lib/shared/schemas/filters.schema';
 import { createBucket, listBuckets } from '$lib/server/services/contacts/buckets.service';
 
 const postSchema = z.object({

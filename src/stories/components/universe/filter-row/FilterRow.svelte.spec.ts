@@ -4,9 +4,9 @@ import FilterRow from './FilterRow.svelte';
 import {
 	FILTER_SOURCE_KEY
 } from '$components/universe/filter-group/filter-source.svelte';
-import { defaultContactMade, getFilter } from '$lib/shared/utils/filter-registry';
+import { defaultContactMade, getFilter } from '$lib/shared/utils/filter-registry.util';
 import type { FilterSource } from '$lib/client/filter-source';
-import type { Filter } from '$lib/shared/types/filters';
+import type { Filter } from '$lib/shared/types/filters.types';
 
 const BUCKET = '11111111-1111-4111-8111-111111111111';
 

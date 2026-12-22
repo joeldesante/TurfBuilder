@@ -57,7 +57,7 @@
 	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
 	import TrashIcon from 'phosphor-svelte/lib/Trash';
 	import PencilLineIcon from 'phosphor-svelte/lib/PencilLine';
-	import type { LocationFields, LocationEditProposal } from '$lib/schemas/location';
+	import type { LocationFields, LocationEditProposal } from '$lib/schemas/location.schema';
 
 	const {
 		orgSlug,

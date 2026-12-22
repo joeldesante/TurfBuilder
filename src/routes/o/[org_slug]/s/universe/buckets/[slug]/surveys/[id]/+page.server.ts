@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { parseId } from '$lib/server/services/access/list-access';
+import { parseId } from '$lib/server/services/access/list-access.service';
 import { getSurvey, listSurveyQuestions } from '$lib/server/services/canvassing/surveys.service';
 
 export async function load({ params, locals, parent }) {

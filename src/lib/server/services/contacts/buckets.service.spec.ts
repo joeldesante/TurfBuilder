@@ -31,7 +31,7 @@ const found = { rowCount: 1, rows: [{ id: BUCKET, filters: stored }] };
 /** Saved filters that no longer pass the schema. */
 const invalidFilters = { v: 2, people: 'nope', locations: null };
 
-import type { BucketFilters } from '$lib/shared/types/filters';
+import type { BucketFilters } from '$lib/shared/types/filters.types';
 import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
 import {
 	listBuckets,

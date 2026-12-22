@@ -26,7 +26,7 @@
 
 <script lang="ts">
 	import XIcon from 'phosphor-svelte/lib/X';
-	import { formatAnswer } from '$lib/shared/utils/survey-answer';
+	import { formatAnswer } from '$lib/shared/utils/survey-answer.util';
 
 	interface Props {
 		location: Pick<MetricsLocationResult, 'name' | 'address_line_1' | 'city' | 'questions'>;

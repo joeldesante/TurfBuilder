@@ -1,4 +1,4 @@
-import type { AuditEntry } from '$lib/shared/types/audit';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 const actor = { actorId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567801', actorName: 'Grace Hopper', actorEmail: 'grace@example.org', ip: '203.0.113.7', userAgent: null };
 

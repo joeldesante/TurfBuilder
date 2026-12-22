@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import { createOrganization } from '$lib/server/services/organizations/organizations.service';
 import { listOrgs } from '$lib/server/services/platform/platform-organizations.service';
-import { createOrganizationSchema } from '$lib/shared/schemas/organizations';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations';
+import { createOrganizationSchema } from '$lib/shared/schemas/organizations.schema';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations.schema';
 
 /**
  * Every organization on the instance, one page at a time. Deleted ones only with `status=deleted`.

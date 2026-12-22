@@ -50,17 +50,17 @@
 	import ActivityFeed from '$components/data-display/activity-feed/ActivityFeed.svelte';
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date';
-	import type { Page } from '$lib/shared/utils/pagination';
-	import type { TimeSeries } from '$lib/shared/types/charts';
+	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date.util';
+	import type { Page } from '$lib/shared/utils/pagination.util';
+	import type { TimeSeries } from '$lib/shared/types/charts.types';
 	import type {
 		OrgInvitation,
 		OrgInviteLink,
 		OrgMember,
 		PlatformOrgDetail
-	} from '$lib/shared/types/platform-organizations';
-	import type { ActivityEntry } from '$lib/shared/types/activity';
-	import type { AuditEntry } from '$lib/shared/types/audit';
+	} from '$lib/shared/types/platform-organizations.types';
+	import type { ActivityEntry } from '$lib/shared/types/activity.types';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		org: PlatformOrgDetail;

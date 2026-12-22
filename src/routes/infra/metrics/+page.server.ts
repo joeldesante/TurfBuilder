@@ -1,4 +1,4 @@
-import { metricsWindowFromUrl } from '$lib/shared/schemas/metrics';
+import { metricsWindowFromUrl } from '$lib/shared/schemas/metrics.schema';
 import { getPlatformMetrics } from '$lib/server/services/reporting/platform-metrics.service';
 
 export async function load({ locals, url }) {

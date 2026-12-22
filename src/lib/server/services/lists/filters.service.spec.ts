@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getFilters } from '$lib/shared/utils/filter-registry';
+import { getFilters } from '$lib/shared/utils/filter-registry.util';
 import {
 	buildFilterQuery,
 	COMPILED_FILTER_IDS,

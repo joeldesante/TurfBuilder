@@ -1,5 +1,5 @@
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations.schema';
 import { listOrgs } from '$lib/server/services/platform/platform-organizations.service';
 
 export async function load({ locals, url }) {

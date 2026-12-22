@@ -14,10 +14,10 @@
 	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
 	import FunnelIcon from 'phosphor-svelte/lib/Funnel';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas';
-	import type { FilterGroup } from '$lib/shared/types/filters';
-	import { filtersFor } from '$lib/shared/utils/filter-registry';
-	import { isFilterGroup } from '$lib/shared/utils/filters';
+	import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas.types';
+	import type { FilterGroup } from '$lib/shared/types/filters.types';
+	import { filtersFor } from '$lib/shared/utils/filter-registry.util';
+	import { isFilterGroup } from '$lib/shared/utils/filters.util';
 
 	interface Props {
 		orgSlug: string;

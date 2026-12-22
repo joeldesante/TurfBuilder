@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import { recordVisit, VisitSchema } from '$lib/server/services/canvassing/canvass.service';
 
 /**

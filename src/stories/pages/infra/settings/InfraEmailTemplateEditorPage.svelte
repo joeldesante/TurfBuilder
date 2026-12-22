@@ -6,10 +6,10 @@
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import CodeEditor from '$components/data-inputs/code-editor/CodeEditor.svelte';
-	import { fillTemplate, unknownVariables } from '$lib/shared/utils/email-template';
+	import { fillTemplate, unknownVariables } from '$lib/shared/utils/email-template.util';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { emailTemplateBodySchema, type EmailTemplateBody } from '$lib/shared/schemas/email-templates';
-	import type { EmailTemplateDetail } from '$lib/shared/types/email-templates';
+	import { emailTemplateBodySchema, type EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
+	import type { EmailTemplateDetail } from '$lib/shared/types/email-templates.types';
 
 	interface Props {
 		template: EmailTemplateDetail;

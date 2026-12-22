@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import InfraOrgsPage from '$pages/infra/orgs/InfraOrgsPage.svelte';
-	import type { OrgFilters } from '$lib/shared/types/platform-organizations';
+	import type { OrgFilters } from '$lib/shared/types/platform-organizations.types';
 
 	const { data } = $props();
 

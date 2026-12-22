@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireMapLayerOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import type { CreateMapLayerInput, UpdateMapLayerInput } from '$lib/shared/schemas/map-layers';
-import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireMapLayerOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import type { CreateMapLayerInput, UpdateMapLayerInput } from '$lib/shared/schemas/map-layers.schema';
+import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers.types';
 
 /**
  * Map layers are GeoJSON shape sets an organization draws over its maps, each

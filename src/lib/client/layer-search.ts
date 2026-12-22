@@ -8,10 +8,10 @@ import {
 	type CatalogueEntry,
 	type CatalogueProvider,
 	type CataloguePage
-} from '$lib/shared/registries/layer-catalogue';
-import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue';
-import type { Bounds } from '$lib/shared/utils/geojson-bounds';
-import type { GeometryKind } from '$lib/shared/utils/geojson-geometry';
+} from '$lib/shared/registries/layer-catalogue.registry';
+import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue.types';
+import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
+import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 
 /** Results asked for per provider per page. */
 export const SEARCH_PAGE_SIZE = 25;

@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { logger } from '$lib/server/utils/logger';
-import { CKAN_PORTALS, type CatalogueEntry } from '$lib/shared/registries/layer-catalogue';
-import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue';
-import type { GeometryKind } from '$lib/shared/utils/geojson-geometry';
-import { plainText } from '$lib/shared/utils/plain-text';
+import { logger } from '$lib/server/utils/logger.util';
+import { CKAN_PORTALS, type CatalogueEntry } from '$lib/shared/registries/layer-catalogue.registry';
+import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue.types';
+import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
+import { plainText } from '$lib/shared/utils/plain-text.util';
 
 /** data.gov's search. It sends no CORS headers, so the browser cannot call it and this does. */
 const DATA_GOV_SEARCH = 'https://catalog.data.gov/search';

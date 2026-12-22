@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { AddressFields } from '$lib/schemas/address';
+import type { AddressFields } from '$lib/schemas/address.schema';
 
 /**
  * Address writes.

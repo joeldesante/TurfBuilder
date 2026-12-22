@@ -9,14 +9,14 @@
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import Button from '$components/actions/button/Button.svelte';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
-	import { formatDate, formatDaysAgo } from '$lib/shared/utils/format-date';
-	import type { Page } from '$lib/shared/utils/pagination';
+	import { formatDate, formatDaysAgo } from '$lib/shared/utils/format-date.util';
+	import type { Page } from '$lib/shared/utils/pagination.util';
 	import type {
 		OrgFilters,
 		OrgSort,
 		OrgStatusFilter,
 		PlatformOrgRow
-	} from '$lib/shared/types/platform-organizations';
+	} from '$lib/shared/types/platform-organizations.types';
 
 	interface Props {
 		page: Page<PlatformOrgRow>;

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-vi.mock('$lib/server/utils/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('$lib/server/utils/logger.util', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import { loadableSource, searchCkanPortal, searchDataGov } from '$lib/server/services/maps/layer-catalogue.service';
 

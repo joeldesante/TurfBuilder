@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import { POOL } from '$lib/server/services/platform/database';
-import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail';
-import { StorageNotConfiguredError, testStorage } from '$lib/server/services/platform/storage';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
+import { StorageNotConfiguredError, testStorage } from '$lib/server/services/platform/storage.service';
 import { audit } from '$lib/server/services/platform/audit.service';
-import { logger } from '$lib/server/utils/logger';
+import { logger } from '$lib/server/utils/logger.util';
 
 /** Sends a short test email to the admin's own address. 409 when mail is not set up, 502 when it is refused. */
 export async function sendTestMail(userId: string): Promise<{ to: string }> {

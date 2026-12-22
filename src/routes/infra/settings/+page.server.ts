@@ -1,4 +1,4 @@
-import { SETTING_GROUPS, type SettingGroup } from '$lib/shared/registries/system-settings';
+import { SETTING_GROUPS, type SettingGroup } from '$lib/shared/registries/system-settings.registry';
 import { getCredentialStatus, getSystemSettings } from '$lib/server/services/platform/system-settings.service';
 
 export async function load({ locals, url }) {

@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { suspendOrgSchema } from '$lib/shared/schemas/platform-organizations';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { suspendOrgSchema } from '$lib/shared/schemas/platform-organizations.schema';
 import { suspendOrg, unsuspendOrg } from '$lib/server/services/platform/platform-organizations.service';
 
 /**

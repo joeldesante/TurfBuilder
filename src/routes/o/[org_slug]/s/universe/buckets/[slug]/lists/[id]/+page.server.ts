@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import { getListDetail } from '$lib/server/services/lists/lists.service';
 
 export async function load({ params, parent, locals, url }) {

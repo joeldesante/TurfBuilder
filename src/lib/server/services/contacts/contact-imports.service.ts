@@ -1,16 +1,16 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import { logger } from '$lib/server/utils/logger';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { logger } from '$lib/server/utils/logger.util';
 import {
 	isStorageConfigured,
 	presignContactImportDownload,
 	presignContactImportUpload,
 	StorageNotConfiguredError
-} from '$lib/server/services/platform/storage';
-import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports';
-import { ROW_INDEX_INTERVAL } from '$lib/shared/utils/csv-index';
+} from '$lib/server/services/platform/storage.service';
+import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
+import { ROW_INDEX_INTERVAL } from '$lib/shared/utils/csv-index.util';
 
 /** Staff access, the same permission the contact schema pages ask for. */
 

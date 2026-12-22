@@ -18,11 +18,11 @@
 		useFilterSource
 	} from '$components/universe/filter-group/filter-source.svelte';
 	import XIcon from 'phosphor-svelte/lib/X';
-	import { filterSchema } from '$lib/shared/schemas/filters';
-	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
-	import type { ContactSchemaFieldType } from '$lib/shared/types/contact-schemas';
-	import type { Filter } from '$lib/shared/types/filters';
-	import { describeFilter } from '$lib/shared/utils/filter-sentence';
+	import { filterSchema } from '$lib/shared/schemas/filters.schema';
+	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
+	import type { ContactSchemaFieldType } from '$lib/shared/types/contact-schemas.types';
+	import type { Filter } from '$lib/shared/types/filters.types';
+	import { describeFilter } from '$lib/shared/utils/filter-sentence.util';
 	import {
 		asCalendarDate,
 		asContactMade,
@@ -31,8 +31,8 @@
 		asPolygon,
 		asRadius,
 		asSurveyResponse
-	} from '$lib/shared/utils/filter-values';
-	import { FILTER_OPERATION_LABELS, isAnsweredOperation } from '$lib/shared/utils/filters';
+	} from '$lib/shared/utils/filter-values.util';
+	import { FILTER_OPERATION_LABELS, isAnsweredOperation } from '$lib/shared/utils/filters.util';
 
 	interface Props {
 		open: boolean;

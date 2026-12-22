@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/services/access/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import { setSlugInvite } from '$lib/server/services/organizations/invite-links.service';
-import { slugInviteSchema } from '$lib/shared/schemas/members';
+import { slugInviteSchema } from '$lib/shared/schemas/members.schema';
 
 /**
  * Turns the open slug invite on or off. While on, anyone with

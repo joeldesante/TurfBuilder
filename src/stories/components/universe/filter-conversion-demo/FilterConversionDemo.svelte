@@ -8,7 +8,7 @@
 	import type { BucketFilterInput, StoredBucketFilter } from '$lib/server/services/lists/filter-converter.service';
 	import { buildFilterQuery, convertLegacyBucketFilter } from '$lib/server/services/lists/filters.service';
 	import type { FilterQuery } from '$lib/server/services/lists/filters.service';
-	import type { BucketFilters, FilterEntity } from '$lib/shared/types/filters';
+	import type { BucketFilters, FilterEntity } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		/** The old filter, as the old bucket form sent it. */

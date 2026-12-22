@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/services/access/list-access';
+import { requireUser } from '$lib/server/services/access/list-access.service';
 import { revokeInviteLink } from '$lib/server/services/organizations/invite-links.service';
 
 /** Invite link ids are generated tokens, not uuids. */

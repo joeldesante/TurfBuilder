@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { POOL, withOrgTransaction } from '$lib/server/services/platform/database';
+import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
 
 /**
  * The organization a request acts in, as the caller sees it. `hooks.server.ts`

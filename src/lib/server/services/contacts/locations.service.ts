@@ -2,24 +2,24 @@ import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import Papa from 'papaparse';
 import { z } from 'zod';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireLocationOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import type { AddressFields } from '$lib/schemas/address';
-import type { LocationFields, LocationPatch } from '$lib/schemas/location';
-import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
-import type { Page } from '$lib/shared/utils/pagination';
-import { editedAddress, locationToAddress } from '$lib/shared/utils/location-address';
-import { logger } from '$lib/server/utils/logger';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireLocationOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import type { AddressFields } from '$lib/schemas/address.schema';
+import type { LocationFields, LocationPatch } from '$lib/schemas/location.schema';
+import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
+import type { Page } from '$lib/shared/utils/pagination.util';
+import { editedAddress, locationToAddress } from '$lib/shared/utils/location-address.util';
+import { logger } from '$lib/server/utils/logger.util';
 import { createAddressVersion, insertAddress, softDeleteAddress } from '$lib/server/services/contacts/addresses.service';
 import { createContactVersion, insertContact, softDeleteContact } from '$lib/server/services/contacts/contacts.service';
-import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns';
+import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns.service';
 
 /**
  * Locations: what the pages call a contact at its address. Every location so
  * far is a 'business' contact (`universe.org_contact`, metadata `{ name }`) at
  * a structured address (`universe.org_address`). The pages and the API keep
  * the flat location fields (`address_line_1`, `city`, ...); this service maps
- * them onto the two (see `$lib/shared/utils/location-address`).
+ * them onto the two (see `$lib/shared/utils/location-address.util`).
  *
  * Contacts and addresses are versioned: an edit closes the current version and
  * inserts a successor. Lists and turfs record the contact version and the

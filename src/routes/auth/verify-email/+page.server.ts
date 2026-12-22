@@ -1,6 +1,6 @@
-import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email';
+import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email.util';
 import { redirect } from '@sveltejs/kit';
-import { isEmailVerificationDisabled } from '$lib/server/utils/security';
+import { isEmailVerificationDisabled } from '$lib/server/utils/security.util';
 
 export async function load({ locals }) {
 	if (!locals.user) {

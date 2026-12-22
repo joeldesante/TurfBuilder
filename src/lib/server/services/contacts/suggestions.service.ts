@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireLocationEditOrg, requireSuggestionOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireLocationEditOrg, requireSuggestionOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns.service';
 import {
 	applyApprovedProposal,
 	deleteUnreviewedLocation,

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireBucketOrg, requireSurveyOrg } from '$lib/server/services/access/list-access';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireBucketOrg, requireSurveyOrg } from '$lib/server/services/access/list-access.service';
 
 export interface Survey {
 	id: string;

@@ -1,8 +1,8 @@
 import { getRequestEvent } from '$app/server';
 import type { PoolClient } from 'pg';
-import { POOL } from '$lib/server/services/platform/database';
-import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination';
-import type { AuditEntry, AuditFilters, AuditTarget } from '$lib/shared/types/audit';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
+import type { AuditEntry, AuditFilters, AuditTarget } from '$lib/shared/types/audit.types';
 
 /** The caller's IP and user agent, when called while handling a request. */
 function requestMeta(): { ip: string | null; userAgent: string | null } {

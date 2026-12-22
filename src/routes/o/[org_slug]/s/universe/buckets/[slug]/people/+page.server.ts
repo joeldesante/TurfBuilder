@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { listBucketPeople } from '$lib/server/services/contacts/buckets.service';
-import { PAGE_SIZE, requestedPage } from '$lib/shared/utils/pagination';
+import { PAGE_SIZE, requestedPage } from '$lib/shared/utils/pagination.util';
 
 export interface PersonRow {
 	id: string;

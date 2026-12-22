@@ -1,9 +1,9 @@
 import { env } from '$env/dynamic/private';
-import { POOL } from '$lib/server/services/platform/database';
-import { isMailConfigured } from '$lib/server/services/platform/mail';
-import { isStorageConfigured } from '$lib/server/services/platform/storage';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { isMailConfigured } from '$lib/server/services/platform/mail.service';
+import { isStorageConfigured } from '$lib/server/services/platform/storage.service';
 import { emailLogTotals } from '$lib/server/services/platform/email-log.service';
-import type { SystemHealth } from '$lib/shared/types/system-health';
+import type { SystemHealth } from '$lib/shared/types/system-health.types';
 
 /** "PostgreSQL 16.2 on x86_64..." as "16.2". */
 function shortVersion(full: string): string {

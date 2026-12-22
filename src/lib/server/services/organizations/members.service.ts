@@ -1,10 +1,10 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireMemberOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireMemberOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
-import type { Page } from '$lib/shared/utils/pagination';
+import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
+import type { Page } from '$lib/shared/utils/pagination.util';
 
 export interface MemberRow {
 	/** The user's id. */

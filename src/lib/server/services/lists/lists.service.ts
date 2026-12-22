@@ -1,14 +1,14 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireBucketOrg, requireListAccess, requireListOrg, requireActiveMembership } from '$lib/server/services/access/list-access';
-import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination';
-import type { Page } from '$lib/shared/utils/pagination';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireBucketOrg, requireListAccess, requireListOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
+import type { Page } from '$lib/shared/utils/pagination.util';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters';
+import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters.types';
 import { findBucketById } from '$lib/server/services/contacts/buckets.service';
 import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
-import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns';
+import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
 
 export interface List {
 	id: string;

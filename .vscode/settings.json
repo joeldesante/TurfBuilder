@@ -15,5 +15,14 @@
 	"editor.rulers": [100],
 
 	// CSS
-	"css.lint.unknownAtRules": "ignore"
+	"css.lint.unknownAtRules": "ignore",
+
+	// Nest spec and story files under the file they belong to
+	"explorer.fileNesting.enabled": true,
+	"explorer.fileNesting.expand": false,
+	"explorer.fileNesting.patterns": {
+		"*.ts": "${capture}.spec.ts",
+		"*.svelte": "${capture}.stories.svelte, ${capture}.svelte.spec.ts",
+		"package.json": "package-lock.json"
+	}
 }

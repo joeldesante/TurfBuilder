@@ -4,7 +4,7 @@ const m = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({ POOL: m.pool }));
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: m.pool }));
 import {
 	emailLogTotals,
 	queryEmailLogPage

@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { requireBucketOrg, requireScriptOrg } from '$lib/server/services/access/list-access';
-import type { CreateScriptInput, UpdateScriptInput } from '$lib/shared/schemas/scripts';
-import type { Script, ScriptSummary } from '$lib/shared/types/scripts';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { requireBucketOrg, requireScriptOrg } from '$lib/server/services/access/list-access.service';
+import type { CreateScriptInput, UpdateScriptInput } from '$lib/shared/schemas/scripts.schema';
+import type { Script, ScriptSummary } from '$lib/shared/types/scripts.types';
 
 // The table names the bucket column `bucket`; callers see `bucket_id`.
 const SUMMARY_COLUMNS = 'id, bucket AS bucket_id, name, updated_at';

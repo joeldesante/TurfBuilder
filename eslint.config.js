@@ -1,5 +1,6 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from 'eslint-plugin-storybook';
+import checkFile from 'eslint-plugin-check-file';
 
 import { fileURLToPath } from 'node:url';
 import { includeIgnoreFile } from '@eslint/compat';
@@ -58,7 +59,7 @@ export default defineConfig(
 					patterns: [
 						{
 							group: [
-								'$lib/server/services/platform/database',
+								'$lib/server/services/platform/database.service',
 								'$lib/server/services/platform/database.*',
 								'$lib/server/services/contacts/contacts.service*',
 								'$lib/server/services/contacts/addresses.service*'
@@ -92,6 +93,37 @@ export default defineConfig(
 					selector: 'TSInterfaceDeclaration, TSTypeAliasDeclaration',
 					message:
 						'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
+				}
+			]
+		}
+	},
+	{
+		// File names say what a file is. Every .ts file in these folders (at any
+		// depth) ends in the suffix for its folder, optionally followed by
+		// .spec: cache.service.ts, cache.service.spec.ts.
+		files: [
+			'src/lib/server/services/**/*.ts',
+			'src/lib/server/types/**/*.ts',
+			'src/lib/server/utils/**/*.ts',
+			'src/lib/shared/types/**/*.ts',
+			'src/lib/shared/registries/**/*.ts',
+			'src/lib/shared/utils/**/*.ts',
+			'src/lib/shared/schemas/**/*.ts',
+			'src/lib/schemas/**/*.ts'
+		],
+		plugins: { 'check-file': checkFile },
+		rules: {
+			'check-file/filename-naming-convention': [
+				'error',
+				{
+					'src/lib/server/services/**/*.ts': '*.service?(.spec)',
+					'src/lib/server/types/**/*.ts': '*.types?(.spec)',
+					'src/lib/server/utils/**/*.ts': '*.util?(.spec)',
+					'src/lib/shared/types/**/*.ts': '*.types?(.spec)',
+					'src/lib/shared/registries/**/*.ts': '*.registry?(.spec)',
+					'src/lib/shared/utils/**/*.ts': '*.util?(.spec)',
+					'src/lib/shared/schemas/**/*.ts': '*.schema?(.spec)',
+					'src/lib/schemas/**/*.ts': '*.schema?(.spec)'
 				}
 			]
 		}

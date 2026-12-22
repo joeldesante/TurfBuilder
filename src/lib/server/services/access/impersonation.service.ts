@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
-import { POOL } from '$lib/server/services/platform/database';
+import { POOL } from '$lib/server/services/platform/database.service';
 import { audit } from '$lib/server/services/platform/audit.service';
 
 function statusOf(e: unknown): number | undefined {

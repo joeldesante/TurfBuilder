@@ -1,12 +1,12 @@
 import type { PoolClient } from 'pg';
-import { withOrgTransaction } from '$lib/server/services/platform/database';
-import { uploadObject, StorageNotConfiguredError } from '$lib/server/services/platform/storage';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { uploadObject, StorageNotConfiguredError } from '$lib/server/services/platform/storage.service';
 import { generatePDF } from '$lib/server/services/rendering/pdf-engine.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
 import { openMapRenderer, type MapRenderer } from '$lib/server/services/maps/map-engine.service';
 import TEMPLATE from './templates/list-document.html?raw';
-import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns';
-import { logger } from '$lib/server/utils/logger';
+import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
+import { logger } from '$lib/server/utils/logger.util';
 
 /** The columns of LocationRow, from contact `c` at address version `a`. */
 const SNAPSHOT_COLUMNS = `

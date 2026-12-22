@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import InfraQuickMenu from './InfraQuickMenu.svelte';
-	import { buildInfraNav } from '$lib/shared/utils/infra-nav';
+	import { buildInfraNav } from '$lib/shared/utils/infra-nav.util';
 
 	const links = [
 		{ label: 'Analytics', url: 'https://analytics.example.com' },

@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import ActivityFeed from './ActivityFeed.svelte';
-	import type { ActivityEntry } from '$lib/shared/types/activity';
+	import type { ActivityEntry } from '$lib/shared/types/activity.types';
 
 	const items: ActivityEntry[] = [
 		{

@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { filterGroupSchema } from '$lib/shared/schemas/filters';
-import { getFilter } from '$lib/shared/utils/filter-registry';
-import { isFilterGroup } from '$lib/shared/utils/filters';
-import { encodeChoice } from '$lib/shared/utils/survey-answer';
+import { filterGroupSchema } from '$lib/shared/schemas/filters.schema';
+import { getFilter } from '$lib/shared/utils/filter-registry.util';
+import { isFilterGroup } from '$lib/shared/utils/filters.util';
+import { encodeChoice } from '$lib/shared/utils/survey-answer.util';
 import type { ConditionNode, GroupNode, WhereNode } from '$lib/server/services/lists/query-builder.service';
 import type { StoredBucketFilter, StoredEntityFilter } from '$lib/server/services/lists/filter-converter.service';
 import type {
@@ -17,7 +17,7 @@ import type {
 	FilterOperation,
 	RadiusValue,
 	SurveyResponseValue
-} from '$lib/shared/types/filters';
+} from '$lib/shared/types/filters.types';
 
 export type { FilterEntity };
 

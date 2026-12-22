@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import LayerCatalogue from './LayerCatalogue.svelte';
-import { CITIES } from '$lib/shared/registries/cities';
+import { CITIES } from '$lib/shared/registries/cities.registry';
 import { resetOpenDataPhillyCache } from '$lib/client/opendataphilly';
 
 /** Answers each provider's search from a stub, so no test reaches the network. */

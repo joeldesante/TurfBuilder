@@ -8,8 +8,8 @@
 	import {
 		createOrganizationSchema,
 		organizationSlugSchema
-	} from '$lib/shared/schemas/organizations';
-	import { slugFromName } from '$lib/shared/utils/slug';
+	} from '$lib/shared/schemas/organizations.schema';
+	import { slugFromName } from '$lib/shared/utils/slug.util';
 	import { ArrowLeftIcon } from 'phosphor-svelte';
 
 	interface Props {

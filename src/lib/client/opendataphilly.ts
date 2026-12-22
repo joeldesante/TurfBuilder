@@ -1,6 +1,6 @@
-import { OPENDATAPHILLY, type CatalogueEntry, type CatalogueSource } from '$lib/shared/registries/layer-catalogue';
-import type { Bounds } from '$lib/shared/utils/geojson-bounds';
-import { plainText } from '$lib/shared/utils/plain-text';
+import { OPENDATAPHILLY, type CatalogueEntry, type CatalogueSource } from '$lib/shared/registries/layer-catalogue.registry';
+import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
+import { plainText } from '$lib/shared/utils/plain-text.util';
 
 /** One dataset in OpenDataPhilly's catalogue (datasets.json). */
 interface IndexItem {

@@ -6,7 +6,7 @@ import {
 	softDeleteAddress,
 	splitAddress
 } from '$lib/server/services/contacts/addresses.service';
-import type { AddressFields } from '$lib/schemas/address';
+import type { AddressFields } from '$lib/schemas/address.schema';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const ENTITY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';

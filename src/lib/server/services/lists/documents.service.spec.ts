@@ -9,16 +9,16 @@ const m = vi.hoisted(() => ({
 	presign: vi.fn(async () => 'https://storage/signed')
 }));
 
-vi.mock('$lib/server/services/platform/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access', () => ({
+vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireListOrg: m.requireListOrg,
 	requireDocumentOrg: m.requireDocumentOrg,
 	requireListAccess: m.requireListAccess
 }));
 vi.mock('$lib/server/services/lists/list-document.service', () => ({ generateListDocument: m.generateListDocument }));
-vi.mock('$lib/server/services/platform/storage', () => ({
+vi.mock('$lib/server/services/platform/storage.service', () => ({
 	listDocumentKey: (org: string, list: string, id: string) =>
 		`orgs/${org}/lists/${list}/documents/${id}.pdf`,
 	presignDocumentDownload: m.presign
