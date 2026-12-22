@@ -1,5 +1,6 @@
 import { Environment, type ParseResult } from "@marcbachmann/cel-js";
 import { z } from "zod";
+import type { PoolClient } from "pg";
 
 export interface AbacPolicy<C = ParseResult> {
 	name: string;
@@ -82,3 +83,47 @@ export const policiesEnvironment = new Environment()
 	.registerVariable('subject', 'Subject')
 	.registerVariable('resource', 'Resource')
 	.registerVariable('action', 'string');
+
+/** The verbs every resource handle accepts. Listing is `read`; soft-deleting is `delete`. */
+export type CrudVerb = 'create' | 'read' | 'update' | 'delete';
+
+/** Who a grant is for: one user, or every member of a role. */
+export interface AbacGrantee {
+	type: 'user' | 'role';
+	id: string;
+}
+
+/** One row of public.abac_grant as the guard reads it. */
+export interface AbacGrantRow {
+	grantee_type: 'user' | 'role';
+	grantee_id: string;
+	actions: string[];
+}
+
+/**
+ * The access check for one resource type, made with `abacResource`. Each
+ * service declares its handles once at the top of the file.
+ */
+export interface AbacHandle<Verb extends string> {
+	/** The resource type, such as `survey`. */
+	readonly type: string;
+	/**
+	 * Throws unless the user may perform `verb` on the resource. A null
+	 * `resourceId` checks the type as a whole (listing, creating), where only
+	 * grants on every resource of the type count. A denied `read` of one
+	 * resource answers 404, anything else denied 403.
+	 */
+	require(userId: string, orgId: string, resourceId: string | null, verb: Verb): Promise<void>;
+	/**
+	 * Grants `verbs` on one resource (or, with a null `resourceId`, on every
+	 * resource of the type) inside the caller's transaction, adding to any
+	 * grant the grantee already has there.
+	 */
+	grant(
+		client: PoolClient,
+		orgId: string,
+		resourceId: string | null,
+		grantee: AbacGrantee,
+		verbs: Verb[]
+	): Promise<void>;
+}

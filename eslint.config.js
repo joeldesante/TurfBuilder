@@ -1,6 +1,7 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from 'eslint-plugin-storybook';
 import checkFile from 'eslint-plugin-check-file';
+import abac from './eslint-rules/abac.js';
 
 import { fileURLToPath } from 'node:url';
 import { includeIgnoreFile } from '@eslint/compat';
@@ -95,6 +96,16 @@ export default defineConfig(
 						'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
 				}
 			]
+		}
+	},
+	{
+		// Every service function checks access through an abacResource handle or
+		// says why it is open (eslint-rules/abac.js).
+		files: ['src/lib/server/services/**/*.service.ts'],
+		plugins: { abac },
+		rules: {
+			'abac/handle-declaration': 'error',
+			'abac/require-guard': 'error'
 		}
 	},
 	{

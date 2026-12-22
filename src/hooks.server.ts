@@ -13,9 +13,7 @@ import { analytics, configureAnalytics } from '$lib/server/services/platform/ana
 import { applyTelemetry } from '$lib/server/services/platform/telemetry.service';
 import { isMaintenanceMode } from '$lib/server/utils/maintenance.util';
 import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email.util';
-import { loadAbacPolicies } from '$lib/server/services/access/abac.service';
 
-const AbacPolicies = loadAbacPolicies();
 if (!building) startRuntimeMetrics();
 
 export function handleError({ error: err, event, status, message }) {

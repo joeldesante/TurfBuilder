@@ -1,7 +1,24 @@
 import { parse as tomlParse } from 'toml';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { AbacResource, AbacSubject, abacPolicyFileSchema, policiesEnvironment, type AbacPolicy } from '$lib/server/types/abac.types';
+import { error } from '@sveltejs/kit';
+import { getRequestEvent } from '$app/server';
+import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { logger } from '$lib/server/utils/logger.util';
+import {
+	AbacResource,
+	AbacResourceGrantee,
+	AbacSubject,
+	abacPolicyFileSchema,
+	policiesEnvironment,
+	type AbacGrantRow,
+	type AbacHandle,
+	type AbacPolicy,
+	type CrudVerb
+} from '$lib/server/types/abac.types';
+
+/** Read once when the module loads, so a broken policies.toml fails at startup. */
+const POLICIES = loadAbacPolicies();
 
 export function loadAbacPolicies(): Array<AbacPolicy> {
 	const policiesPath = join(process.cwd(), 'policies.toml');
@@ -42,7 +59,7 @@ export function isActionAllowed(
 	for (let index = 0; index < policies.length; index++) {
 		const policy = policies[index];
 		if (
-			(policy.actions.includes("*") == false) && 
+			(policy.actions.includes("*") == false) &&
 			(policy.actions.includes(action) == false)
 		) { continue; }
 
@@ -53,12 +70,135 @@ export function isActionAllowed(
 		});
 
 		// Note, this will only put ALLOWED or DENIED into the matches array if the policy matches...
-		// This might seem obvious, but I apparently forgot this and thought I had an issue where all 
-		// non-matching polices would make every action a DENY... its not the case. 
-		// If the policy matches, only then does it say ALLOW or DENY... DUH... 
+		// This might seem obvious, but I apparently forgot this and thought I had an issue where all
+		// non-matching polices would make every action a DENY... its not the case.
+		// If the policy matches, only then does it say ALLOW or DENY... DUH...
 		// at that point if a deny is in the match list its because it's meant to be there... Trust brotha...
 		if(policyMatched) { policyMatches.push(policy.effect) }
 	}
 
 	return (policyMatches.length > 0) && (policyMatches.includes('deny') === false);
+}
+
+/**
+ * The current request's memo of grant and role loads, or null outside a
+ * request (specs, scripts), where every check queries the database.
+ */
+function requestMemo(): Map<string, Promise<unknown>> | null {
+	try {
+		const { locals } = getRequestEvent();
+		return (locals.abacMemo ??= new Map());
+	} catch {
+		return null;
+	}
+}
+
+/** `load()` once per request for `key`; every call outside a request. */
+function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
+	const memo = requestMemo();
+	if (!memo) return load();
+
+	const hit = memo.get(key) as Promise<T> | undefined;
+	if (hit) return hit;
+
+	const value = load();
+	memo.set(key, value);
+	// A failed load is not kept, so a retry in the same request queries again.
+	value.catch(() => memo.delete(key));
+	return value;
+}
+
+/** Grants on this resource and on every resource of its type (or of every type). */
+function loadGrants(orgId: string, type: string, resourceId: string | null): Promise<AbacGrantRow[]> {
+	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}`, () =>
+		withOrgTransaction(orgId, async (client) => {
+			const result = await client.query<AbacGrantRow>(
+				`SELECT grantee_type, grantee_id, actions
+				 FROM public.abac_grant
+				 WHERE organization_id = $1
+				   AND resource_type IN ($2, '*')
+				   AND (resource_id IS NULL OR resource_id = $3)`,
+				[orgId, type, resourceId]
+			);
+			return result.rows;
+		})
+	);
+}
+
+/** The ids of the roles the user holds in the org. */
+function loadRoleIds(orgId: string, userId: string): Promise<string[]> {
+	return memoized(`roles:${orgId}:${userId}`, () =>
+		withOrgTransaction(orgId, async (client) => {
+			const result = await client.query<{ role_id: string }>(
+				`SELECT role_id FROM public.abac_role_member WHERE organization_id = $1 AND user_id = $2`,
+				[orgId, userId]
+			);
+			return result.rows.map((row) => row.role_id);
+		})
+	);
+}
+
+async function decide(
+	userId: string,
+	orgId: string,
+	type: string,
+	resourceId: string | null,
+	action: string
+): Promise<boolean> {
+	const [grants, roleIds] = await Promise.all([
+		loadGrants(orgId, type, resourceId),
+		loadRoleIds(orgId, userId)
+	]);
+
+	const subject = new AbacSubject(userId, roleIds);
+	const resource = new AbacResource(
+		resourceId ?? `${type}:*`,
+		grants.map((g) => new AbacResourceGrantee(g.grantee_id, g.grantee_type, g.actions))
+	);
+	return isActionAllowed(POLICIES, subject, resource, action);
+}
+
+/**
+ * The access check for one resource type. Declare it once at the top of a
+ * service and call `require` in every exported function:
+ *
+ * ```ts
+ * const surveys = abacResource('survey');
+ * await surveys.require(userId, orgId, surveyId, 'update');
+ * ```
+ *
+ * Actions are `<type>:<verb>`. The verbs are the CRUD four plus any extra the
+ * type parameter names: `abacResource<'canvass'>('turf')`.
+ */
+export function abacResource<Extra extends string = never>(
+	type: string
+): AbacHandle<CrudVerb | Extra> {
+	return {
+		type,
+
+		async require(userId, orgId, resourceId, verb) {
+			const action = `${type}:${verb}`;
+			if (await decide(userId, orgId, type, resourceId, action)) return;
+
+			logger.info({ organizationId: orgId, action }, 'Access denied by policy');
+			// Someone who may not read a resource is not told it exists.
+			if (verb === 'read' && resourceId !== null) throw error(404, 'Not found');
+			throw error(403, 'You do not have permission to do this');
+		},
+
+		async grant(client, orgId, resourceId, grantee, verbs) {
+			await client.query(
+				`INSERT INTO public.abac_grant
+				   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
+				 VALUES ($1, $2, $3, $4, $5, $6)
+				 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+				 DO UPDATE SET actions = ARRAY(
+				   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
+				 )`,
+				[orgId, type, resourceId, grantee.type, grantee.id, verbs.map((verb) => `${type}:${verb}`)]
+			);
+			// Grants changed, so nothing loaded earlier in this request still holds.
+			requestMemo()?.clear();
+		}
+	};
 }

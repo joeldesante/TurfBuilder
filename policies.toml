@@ -9,9 +9,9 @@
 #     resource.grantees  list<Grantee> Users and roles granted access to it.
 #       grantee.uuid               string        User or role id.
 #       grantee.type               string        "user" or "role".
-#       grantee.authorizedActions  list<string>  Actions this grantee may perform.
+#       grantee.authorizedActions  list<string>  Actions this grantee may perform; "*" means all.
 #
-#   action    string      The action being attempted (lowercase), e.g. "survey.delete".
+#   action    string      The action being attempted (lowercase), e.g. "survey:delete".
 #
 # A policy applies when its `actions` contains the action or "*" and its
 # condition evaluates to true. Any matching "deny" wins; otherwise at least
@@ -21,10 +21,10 @@
 name = "Subject may act upon resources they are granted"
 effect = "allow"
 actions = ["*"]
-condition = 'resource.grantees.exists(g, (g.uuid == subject.uuid) && action in g.authorizedActions)'
+condition = 'resource.grantees.exists(g, (g.uuid == subject.uuid) && (action in g.authorizedActions || "*" in g.authorizedActions))'
 
 [[policy]]
 name = "Subject may act upon resources they are granted through an assigned role"
 effect = "allow"
 actions = ["*"]
-condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && action in g.authorizedActions)'
+condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && (action in g.authorizedActions || "*" in g.authorizedActions))'

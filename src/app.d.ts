@@ -26,6 +26,8 @@ declare global {
 			};
 			/** The infra admin's user id while they are signed in as this user. */
 			impersonatedBy?: string | null;
+			/** Grant and role loads made by access checks during this request. */
+			abacMemo?: Map<string, Promise<unknown>>;
 		}
 		interface PageData {
 			config?: PublicSettings;
