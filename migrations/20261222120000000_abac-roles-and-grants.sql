@@ -111,7 +111,8 @@ DECLARE
 	previous text := current_setting('app.current_org_id', true);
 BEGIN
 	PERFORM set_config('app.current_org_id', NEW.id::text, true);
-	PERFORM abac_create_system_roles(NEW.id);
+	-- Schema-qualified: better-auth inserts through a pool whose search_path is auth.
+	PERFORM public.abac_create_system_roles(NEW.id);
 	PERFORM set_config('app.current_org_id', COALESCE(previous, ''), true);
 	RETURN NEW;
 END;
@@ -172,7 +173,7 @@ DECLARE
 BEGIN
 	FOR org IN SELECT id FROM auth.organization LOOP
 		PERFORM set_config('app.current_org_id', org.id::text, true);
-		PERFORM abac_create_system_roles(org.id);
+		PERFORM public.abac_create_system_roles(org.id);
 
 		INSERT INTO public.abac_role_member (role_id, user_id, organization_id)
 		SELECT r.id, m.user_id, m.organization_id
