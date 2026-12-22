@@ -178,6 +178,6 @@ describe('InfraUserDetailPage', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Riverside Canvass' }))
 			.toHaveAttribute('href', `/infra/orgs/${memberships[0].organizationId}`);
-		await expect.element(page.getByText('Administrator, owner')).toBeVisible();
+		await expect.element(page.getByRole('cell', { name: 'Owner', exact: true })).toBeVisible();
 	});
 });
