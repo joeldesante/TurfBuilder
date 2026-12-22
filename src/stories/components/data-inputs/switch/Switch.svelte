@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 	import { getContext } from 'svelte';
 	import { Switch as SwitchPrimitive } from 'bits-ui';
@@ -45,7 +46,7 @@
 	let describedBy = $derived(ctx?.describedBy);
 
 	let trackClass = $derived(
-		[
+		cn(
 			'inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-transparent',
 			'transition-colors duration-150',
 			'focus-visible:outline-2 focus-visible:outline-offset-2',
@@ -53,9 +54,7 @@
 			'data-[state=checked]:bg-primary data-[state=unchecked]:bg-surface-container-highest',
 			isInvalid ? 'focus-visible:outline-error' : 'focus-visible:outline-primary',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

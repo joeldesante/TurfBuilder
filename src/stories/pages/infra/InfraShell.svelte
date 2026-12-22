@@ -2,8 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import Sidebar from '$components/layout/fragments/sidebar/Sidebar.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import ListIcon from 'phosphor-svelte/lib/List';
-	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
+	import ListIcon from 'phosphor-svelte/lib/ListIcon';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types';
 	import { INFRA_NAV_ICONS } from '$components/layout/fragments/infra-nav/icons';
 	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav.util';

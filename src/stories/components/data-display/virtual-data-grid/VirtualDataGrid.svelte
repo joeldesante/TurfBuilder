@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import {
 		createTable,
 		getCoreRowModel,
@@ -314,7 +315,7 @@
 	}
 </script>
 
-<div class="flex flex-col gap-2 {fill ? 'h-full min-h-0' : ''} {className}">
+<div class={cn('flex flex-col gap-2', fill && 'h-full min-h-0', className)}>
 	<!-- The frame: border, rounded corners, and the header laid over the rows as they scroll. -->
 	<div
 		role="grid"

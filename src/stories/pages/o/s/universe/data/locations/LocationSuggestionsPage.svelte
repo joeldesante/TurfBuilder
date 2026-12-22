@@ -69,9 +69,9 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import Badge from '$components/data-display/badge/Badge.svelte';
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquare';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquareIcon';
 
 	const {
 		suggestions,

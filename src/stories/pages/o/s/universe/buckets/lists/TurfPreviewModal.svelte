@@ -5,9 +5,9 @@
 	import { getMapStyle } from '$lib/map-style';
 	import MapMarker, { type Variant } from '$components/data-display/map-marker/MapMarker.svelte';
 	import MapPopup from '$components/data-display/map-popup/MapPopup.svelte';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
-	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGap';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
+	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import CopyButton from '$components/actions/copy-button/CopyButton.svelte';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+	import { cn } from '$lib/shared/utils/cn.util';
 	/** A layer as the toggle list shows it. */
 	export interface ToggleLayer {
 		id: string;
@@ -11,11 +12,11 @@
 </script>
 
 <script lang="ts">
-	import StackIcon from 'phosphor-svelte/lib/Stack';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import EyeIcon from 'phosphor-svelte/lib/Eye';
-	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlash';
-	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+	import StackIcon from 'phosphor-svelte/lib/StackIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
+	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon';
+	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
 
 	/**
@@ -39,7 +40,14 @@
 		class?: string;
 	}
 
-	let { layers, isOn, isLoading = () => false, onToggle, open = $bindable(false), class: className = '' }: Props = $props();
+	let {
+		layers,
+		isOn,
+		isLoading = () => false,
+		onToggle,
+		open = $bindable(false),
+		class: className = ''
+	}: Props = $props();
 
 	const uid = $props.id();
 	let query = $state('');
@@ -65,7 +73,7 @@
 	}
 </script>
 
-<div class="flex min-h-0 flex-col items-end gap-2 {className}">
+<div class={cn('flex min-h-0 flex-col items-end gap-2', className)}>
 	<button
 		bind:this={toggleButton}
 		type="button"
@@ -92,7 +100,11 @@
 				<button
 					type="button"
 					disabled={shown.length === 0}
-					onclick={() => onToggle(shown.map((l) => l.id), !allOn)}
+					onclick={() =>
+						onToggle(
+							shown.map((l) => l.id),
+							!allOn
+						)}
 					class="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-surface-container disabled:opacity-40"
 				>
 					{allOn ? 'Hide all' : 'Show all'}
@@ -108,7 +120,9 @@
 			</div>
 
 			{#if searchable}
-				<label class="mx-1.5 mb-1.5 flex shrink-0 items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1">
+				<label
+					class="mx-1.5 mb-1.5 flex shrink-0 items-center gap-1.5 rounded-lg bg-surface-container px-2 py-1"
+				>
 					<MagnifyingGlassIcon class="size-3.5 shrink-0 text-on-surface-subtle" />
 					<input
 						type="search"
@@ -134,7 +148,9 @@
 								: 'text-on-surface-subtle'}"
 						>
 							<span
-								class="size-3 shrink-0 rounded-full ring-2 ring-surface transition {on ? '' : 'opacity-30'}"
+								class="size-3 shrink-0 rounded-full ring-2 ring-surface transition {on
+									? ''
+									: 'opacity-30'}"
 								style="background-color: {layer.color};"
 							></span>
 							<span class="min-w-0 flex-1 truncate">{layer.name}</span>

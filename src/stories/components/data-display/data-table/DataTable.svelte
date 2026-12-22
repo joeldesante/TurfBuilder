@@ -1,4 +1,5 @@
 <script module lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 
 	export type DataTableBreakpoint = 'sm' | 'md' | 'lg' | 'xl';
@@ -188,7 +189,7 @@
 	});
 </script>
 
-<div class="overflow-auto {bordered ? 'rounded-lg border border-outline' : ''} {className}">
+<div class={cn('overflow-auto', bordered && 'rounded-lg border border-outline', className)}>
 	<table aria-label={label} class="w-full text-sm">
 		<thead>
 			{#each tableInstance.getHeaderGroups() as headerGroup (headerGroup.id)}

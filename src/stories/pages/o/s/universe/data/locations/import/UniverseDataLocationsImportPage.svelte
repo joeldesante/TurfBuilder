@@ -1,10 +1,10 @@
 <script lang="ts">
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
-	import LinkIcon from 'phosphor-svelte/lib/Link';
-	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircle';
-	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircle';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+	import LinkIcon from 'phosphor-svelte/lib/LinkIcon';
+	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
+	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	export type ImportSource = 'csv' | 'google-sheets';
 
 	export interface ImportResult {

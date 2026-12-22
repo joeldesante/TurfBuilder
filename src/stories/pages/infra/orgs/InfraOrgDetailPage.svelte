@@ -49,7 +49,7 @@
 	import DonutChart from '$components/data-display/charts/DonutChart/DonutChart.svelte';
 	import ActivityFeed from '$components/data-display/activity-feed/ActivityFeed.svelte';
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date.util';
 	import type { Page } from '$lib/shared/utils/pagination.util';
 	import type { TimeSeries } from '$lib/shared/types/charts.types';

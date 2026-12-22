@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { motion } from 'motion-sv';
 
 	export interface Tab {
@@ -54,7 +55,7 @@
 	</span>
 {/snippet}
 
-<nav aria-label={label} class="max-w-full {className}">
+<nav aria-label={label} class={cn('max-w-full', className)}>
 	<ul class="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-surface-container p-1">
 		{#each tabs as tab (tab.id)}
 			{@const current = tab.id === active}

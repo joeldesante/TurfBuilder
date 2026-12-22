@@ -12,6 +12,7 @@ import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activ
 import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin.service';
 import { organizationStatusGuard } from '$lib/server/services/access/organization-status-guard.service';
 import { logger } from '$lib/server/utils/logger.util';
+import { passkeyForHosts } from '$lib/server/utils/passkey.util';
 
 // Derived from buildAuth's own inferred return type rather than
 // `ReturnType<typeof betterAuth>`, which loses the plugins (organization,
@@ -31,6 +32,13 @@ async function buildAuth() {
 		baseURLs = raw.split('\n').map((s) => s.trim()).filter(Boolean);
 	} catch {
 		baseURLs = [env.BETTER_AUTH_URL ?? 'http://localhost:5173'];
+	}
+
+	let applicationName = 'TurfBuilder';
+	try {
+		applicationName = (await getSetting('application_name'))?.trim() || applicationName;
+	} catch {
+		// Before the settings table exists the default name is used.
 	}
 
 	const baseURL = (baseURLs.length === 1
@@ -157,6 +165,22 @@ async function buildAuth() {
 					user: {
 						fields: {
 							twoFactorEnabled: 'two_factor_enabled'
+						}
+					}
+				}
+			}),
+			// A passkey is tied to the host it was created on, so each base URL is its own relying party.
+			passkeyForHosts(baseURLs, {
+				rpName: applicationName,
+				schema: {
+					passkey: {
+						fields: {
+							publicKey: 'public_key',
+							userId: 'user_id',
+							credentialID: 'credential_id',
+							deviceType: 'device_type',
+							backedUp: 'backed_up',
+							createdAt: 'created_at'
 						}
 					}
 				}

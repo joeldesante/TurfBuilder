@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 	import { setContext } from 'svelte';
 	import { WarningIcon } from 'phosphor-svelte';
@@ -59,7 +60,7 @@
 		}
 	});
 
-	let computedClass = $derived(['flex flex-col gap-1.5', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col gap-1.5', className));
 </script>
 
 <div class={computedClass} {...restProps}>
@@ -68,7 +69,10 @@
 			.filter(Boolean)
 			.join(' ')}
 	>
-		<label for={fieldId} class={['text-sm font-medium', invalid ? 'text-error' : 'text-on-surface'].join(' ')}>
+		<label
+			for={fieldId}
+			class={['text-sm font-medium', invalid ? 'text-error' : 'text-on-surface'].join(' ')}
+		>
 			{label}
 			{#if requirementIndicator === 'required'}
 				<span class="text-error text-xs font-normal">*</span>

@@ -2,10 +2,10 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import Checkbox from '$components/data-inputs/checkbox/Checkbox.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import RowsIcon from 'phosphor-svelte/lib/Rows';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import UsersIcon from 'phosphor-svelte/lib/Users';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
+	import RowsIcon from 'phosphor-svelte/lib/RowsIcon';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 
 	export interface BucketList {
 		id: string;

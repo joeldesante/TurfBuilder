@@ -3,7 +3,7 @@
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import DatePicker from '$components/data-inputs/date-picker/DatePicker.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGap';
+	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import { api } from '$lib/client/api';
 
 	export interface MetricsBucket {

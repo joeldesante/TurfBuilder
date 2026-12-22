@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { Button } from 'bits-ui';
 	import SpinnerGapIcon from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import { dev } from '$app/environment';
@@ -109,7 +110,7 @@
 	};
 
 	let computedClass = $derived(
-		[
+		cn(
 			baseClasses,
 			weightClasses[weight],
 			sizeClasses[size],
@@ -119,9 +120,7 @@
 			disabled ? 'opacity-50' : '',
 			disabled || loading ? 'pointer-events-none' : '',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

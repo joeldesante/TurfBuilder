@@ -6,8 +6,8 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import DatePicker from '$components/data-inputs/date-picker/DatePicker.svelte';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGap';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import SpinnerGap from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import { api, errorMessage } from '$lib/client/api';
 
 	interface Props {

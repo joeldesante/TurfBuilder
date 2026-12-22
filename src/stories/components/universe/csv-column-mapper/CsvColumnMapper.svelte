@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
-	import ArrowDownIcon from 'phosphor-svelte/lib/ArrowDown';
-	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRight';
+	import ArrowDownIcon from 'phosphor-svelte/lib/ArrowDownIcon';
+	import ArrowRightIcon from 'phosphor-svelte/lib/ArrowRightIcon';
 	import { mapTargets, type ColumnMapping, type MapTarget } from '$lib/shared/utils/csv-mapping.util';
 	import {
 		CONTACT_SCHEMA_FIELD_TYPE_LABELS,

@@ -5,7 +5,7 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import { getMapStyle } from '$lib/map-style';
 	import { asSinglePolygon } from '$lib/shared/utils/geo.util';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import '@geoman-io/maplibre-geoman-free/dist/maplibre-geoman.css';

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { SidebarNavItem } from './types';
 	import { compactNumber } from '$lib/shared/utils/compact-number.util';
 
@@ -22,7 +23,7 @@
 	}: Props = $props();
 
 	let computedClass = $derived(
-		[
+		cn(
 			'flex items-center px-3 h-10 md:h-9 rounded-lg text-sm no-underline',
 			'transition-colors duration-150 [&>svg]:size-5',
 			onclick ? 'w-full cursor-pointer text-left' : '',
@@ -31,9 +32,7 @@
 				: 'text-on-surface-subtle hover:bg-surface-container hover:text-on-surface',
 			collapsed ? 'justify-center px-0' : 'gap-3',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

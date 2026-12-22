@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { Select } from 'bits-ui';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 
 	interface Item {
 		value: string;
@@ -90,7 +91,7 @@
 
 <Select.Root type="single" bind:value bind:open {items} {disabled} {onValueChange}>
 	<Select.Trigger
-		class={[
+		class={cn(
 			'inline-flex items-center justify-between border border-outline bg-surface text-on-surface',
 			size === 'sm'
 				? 'h-8 gap-1 rounded-full px-2.5 text-xs'
@@ -98,9 +99,7 @@
 			'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
 			'disabled:opacity-50 disabled:cursor-not-allowed',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')}
+		)}
 		{...restProps}
 	>
 		<span class={selectedLabel ? '' : 'text-on-surface-subtle'}>{selectedLabel ?? placeholder}</span
@@ -114,7 +113,9 @@
 			class="z-50 max-h-(--bits-select-content-available-height) min-w-(--bits-select-anchor-width) select-none overflow-y-auto rounded-lg border border-outline-subtle bg-surface p-1 shadow-md outline-none"
 		>
 			{#if showSearch}
-				<div class="sticky top-0 z-10 -mx-1 -mt-1 mb-1 rounded-t-lg border-b border-outline-subtle bg-surface p-2">
+				<div
+					class="sticky top-0 z-10 -mx-1 -mt-1 mb-1 rounded-t-lg border-b border-outline-subtle bg-surface p-2"
+				>
 					<input
 						bind:this={searchInput}
 						bind:value={search}
@@ -130,7 +131,9 @@
 			{/if}
 			<Select.Viewport>
 				{#if showSearch && shown.length === 0}
-					<p class="px-3 py-4 text-center text-sm text-on-surface-subtle">No options match "{search.trim()}".</p>
+					<p class="px-3 py-4 text-center text-sm text-on-surface-subtle">
+						No options match "{search.trim()}".
+					</p>
 				{:else if heading}
 					<Select.Group>
 						<Select.GroupHeading class="px-3 pt-1.5 pb-1 text-sm font-semibold text-on-surface">

@@ -9,15 +9,15 @@
 	import { defaultLayerColor } from '$lib/shared/utils/layer-colors.util';
 	import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
 	import type { LayerGeoJSON, MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers.types';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import EyeIcon from 'phosphor-svelte/lib/Eye';
-	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlash';
-	import SidebarIcon from 'phosphor-svelte/lib/SidebarSimple';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVertical';
-	import CaretUpIcon from 'phosphor-svelte/lib/CaretUp';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
+	import EyeSlashIcon from 'phosphor-svelte/lib/EyeSlashIcon';
+	import SidebarIcon from 'phosphor-svelte/lib/SidebarSimpleIcon';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVerticalIcon';
+	import CaretUpIcon from 'phosphor-svelte/lib/CaretUpIcon';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 
 	/**
 	 * The full-screen map editor. Staff add GeoJSON layers (from a file or the

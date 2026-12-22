@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
-	import DatabaseIcon from 'phosphor-svelte/lib/Database';
+	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
+	import DatabaseIcon from 'phosphor-svelte/lib/DatabaseIcon';
 	import { PROVIDER_NAMES, type CatalogueProvider } from '$lib/shared/registries/layer-catalogue.registry';
 
 	/**

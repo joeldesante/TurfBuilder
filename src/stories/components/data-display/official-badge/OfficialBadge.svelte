@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SealCheckIcon from 'phosphor-svelte/lib/SealCheck';
+	import SealCheckIcon from 'phosphor-svelte/lib/SealCheckIcon';
 	import Tooltip from '$components/feedback/tooltip/Tooltip.svelte';
 
 	/**

@@ -52,15 +52,15 @@
 <script lang="ts">
 	import Pagination from '$components/data-display/pagination/Pagination.svelte';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 	import DropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimple';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimple';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
+	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
+	import PencilSimpleIcon from 'phosphor-svelte/lib/PencilSimpleIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import Badge from '$components/data-display/badge/Badge.svelte';
 	import MapView, {
 		type MapLocation,

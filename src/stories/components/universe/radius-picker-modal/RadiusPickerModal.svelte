@@ -3,7 +3,7 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import MapView from '$components/data-display/map-view/MapView.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import type { RadiusValue } from '$lib/shared/types/filters.types';
 	import { circlePolygon, distanceMiles } from '$lib/shared/utils/geo.util';
 

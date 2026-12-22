@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 
 	interface BreadcrumbItem {
@@ -24,9 +25,7 @@
 		...restProps
 	}: Props = $props();
 
-	let containerClass = $derived(
-		['pt-2 lg:pt-4 pb-2 lg:pb-6 select-none', className].filter(Boolean).join(' ')
-	);
+	let containerClass = $derived(cn('pt-2 lg:pt-4 pb-2 lg:pb-6 select-none', className));
 </script>
 
 <div class={containerClass} {...restProps}>

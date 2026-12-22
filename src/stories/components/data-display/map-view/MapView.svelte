@@ -66,7 +66,7 @@
 	import MapLayerToggles from '$components/data-display/map-layer-toggles/MapLayerToggles.svelte';
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage } from '$lib/client/api';
-	import SmileyIcon from 'phosphor-svelte/lib/Smiley';
+	import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 
 	import 'maplibre-gl/dist/maplibre-gl.css';
 

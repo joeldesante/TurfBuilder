@@ -1,5 +1,5 @@
 <script lang="ts">
-	import SpinnerGapIcon from 'phosphor-svelte/lib/SpinnerGap';
+	import SpinnerGapIcon from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import GeometryBadge from '$components/data-display/geometry-badge/GeometryBadge.svelte';

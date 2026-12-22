@@ -1,7 +1,7 @@
 <script lang="ts">
-	import PolygonIcon from 'phosphor-svelte/lib/Polygon';
-	import LineSegmentsIcon from 'phosphor-svelte/lib/LineSegments';
-	import MapPinSimpleIcon from 'phosphor-svelte/lib/MapPinSimple';
+	import PolygonIcon from 'phosphor-svelte/lib/PolygonIcon';
+	import LineSegmentsIcon from 'phosphor-svelte/lib/LineSegmentsIcon';
+	import MapPinSimpleIcon from 'phosphor-svelte/lib/MapPinSimpleIcon';
 	import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 
 	/** A small tag saying whether a map layer is made of shapes (polygons), lines or points. */

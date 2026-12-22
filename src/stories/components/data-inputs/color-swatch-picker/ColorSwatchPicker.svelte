@@ -1,5 +1,5 @@
 <script lang="ts">
-	import CheckIcon from 'phosphor-svelte/lib/Check';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 	import { LAYER_COLORS } from '$lib/shared/utils/layer-colors.util';
 
 	/** A row of color circles to choose one color from a fixed list. */

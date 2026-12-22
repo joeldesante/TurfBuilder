@@ -125,4 +125,18 @@ describe('Button', () => {
 			await expect.element(button).toBeVisible();
 		});
 	});
+
+	describe('class override', () => {
+		it('lets a caller class replace a conflicting variant class', async () => {
+			const screen = render(Button, {
+				children: createChildrenSnippet('Pink'),
+				variant: 'outline',
+				class: 'bg-pink-500'
+			});
+			const button = screen.getByRole('button', { name: 'Pink' });
+			await expect.element(button).toHaveClass('bg-pink-500');
+			await expect.element(button).not.toHaveClass('bg-transparent');
+			await expect.element(button).toHaveClass('border-outline');
+		});
+	});
 });
