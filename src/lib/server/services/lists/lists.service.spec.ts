@@ -24,6 +24,7 @@ const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const found = { rowCount: 1, rows: [{ id: BUCKET }] };
 
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import { createBucketList, createList, listBucketLists, listListEntries } from '$lib/server/services/lists/lists.service';
 import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
 import type { BucketFilters } from '$lib/shared/types/filters.types';
@@ -42,6 +43,30 @@ function stub(member = true) {
 beforeEach(() => {
 	vi.clearAllMocks();
 	stub();
+});
+
+describe('access', () => {
+	it('listBucketLists checks list read on the type', async () => {
+		await listBucketLists('u1', BUCKET);
+
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
+	});
+
+	it('listListEntries checks list read on the list', async () => {
+		await listListEntries('u1', BUCKET, 1).catch(() => {});
+
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, BUCKET, 'read');
+	});
+
+	it('createBucketList checks list create before writing anything', async () => {
+		abacHandle('list').require.mockRejectedValueOnce(new Error('denied'));
+
+		await expect(
+			createBucketList('u1', BUCKET, { name: 'L', entity_type: 'locations' } as never)
+		).rejects.toThrow('denied');
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'create');
+		expect(mockClient.query.mock.calls.some((c) => String(c[0]).includes('INSERT'))).toBe(false);
+	});
 });
 
 describe('listBucketLists', () => {

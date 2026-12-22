@@ -6,15 +6,11 @@ import { withOrgTransaction } from '$lib/server/services/platform/database.servi
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
+import type { ImportResult, OrgPersonRow, PersonProfileRow } from '$lib/server/types/people.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
 
-export interface OrgPersonRow {
-	id: string;
-	first_name: string | null;
-	last_name: string | null;
-	email: string | null;
-	phone: string | null;
-	dob: string | null;
-}
+/** A person by its entity id. */
+const people = abacResource('person');
 
 // There are no person.* permission keys yet, so people use the staff check.
 
@@ -58,22 +54,9 @@ export async function listOrgPeople(
 	requested: number
 ): Promise<Page<OrgPersonRow>> {
 	await requireActiveMembership(userId, orgId);
+	await people.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, (client) => queryOrgPeoplePage(client, orgId, requested));
-}
-
-/** A person's current version, as their profile page shows it. */
-export interface PersonProfileRow {
-	id: string;
-	first_name: string | null;
-	middle_name: string | null;
-	last_name: string | null;
-	suffix: string | null;
-	preferred_name: string | null;
-	dob: string | null;
-	phone: string | null;
-	email: string | null;
-	gender: string | null;
 }
 
 /**
@@ -86,6 +69,8 @@ export async function getPerson(
 	personId: string
 ): Promise<PersonProfileRow> {
 	await requireActiveMembership(userId, orgId);
+	// A version id is not the entity id grants name, so this checks the type as a whole.
+	await people.require(userId, orgId, null, 'read');
 
 	const person = await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<PersonProfileRow>(
@@ -122,13 +107,6 @@ const PersonRowSchema = z.object({
 	gender: z.string().optional()
 });
 
-export interface ImportResult {
-	imported: number;
-	skipped: number;
-	/** The rows left out and why, numbered from 1 after the header. */
-	errors: { row: number; reason: string }[];
-}
-
 /**
  * Adds a person for each valid row of a CSV with a header row (first_name,
  * last_name, middle_name, suffix, preferred_name, dob as YYYY-MM-DD, phone,
@@ -142,6 +120,7 @@ export async function importPeopleCsv(
 	csv: string
 ): Promise<ImportResult> {
 	await requireActiveMembership(userId, orgId);
+	await people.require(userId, orgId, null, 'create');
 
 	const candidates = Papa.parse<Record<string, unknown>>(csv, {
 		header: true,

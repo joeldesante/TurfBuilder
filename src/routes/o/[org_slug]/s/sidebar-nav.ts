@@ -8,7 +8,6 @@ import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
 import ListChecksIcon from 'phosphor-svelte/lib/ListChecks';
 // import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePiece';
 import GlobeIcon from 'phosphor-svelte/lib/Globe';
-// import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
 import FilesIcon from 'phosphor-svelte/lib/FilesIcon';
 import StackIcon from 'phosphor-svelte/lib/Stack';
 import CircleIcon from 'phosphor-svelte/lib/Circle';
@@ -110,8 +109,6 @@ export function buildStaffNav(
 				label: 'Universe',
 				icon: GlobeIcon,
 				items: [
-					// Quick Search tab hidden from sidebar; page kept for later use.
-					// { label: 'Quick Search', href: `/o/${orgSlug}/s/universe/search`, icon: MagnifyingGlassIcon },
 					{
 						label: 'Buckets',
 						icon: StackIcon,

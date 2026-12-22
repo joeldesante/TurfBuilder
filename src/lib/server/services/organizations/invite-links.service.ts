@@ -4,6 +4,11 @@ import { POOL } from '$lib/server/services/platform/database.service';
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
 import type { InviteLink, InviteSettings } from '$lib/shared/types/members.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type { Invite } from '$lib/server/types/invite-links.types';
+
+/** Checked on the type as a whole: link ids are not uuids, so a grant cannot name one. */
+const inviteLinks = abacResource('invite_link');
 
 /**
  * Ways to join an organization without an emailed invitation: token links
@@ -14,7 +19,6 @@ import type { InviteLink, InviteSettings } from '$lib/shared/types/members.types
  * query filters by org_id itself.
  */
 
-
 /**
  * The org's open invite links, newest first, and whether its slug invite is on.
  * A link that has expired is left out, which includes one an infra admin closed:
@@ -22,6 +26,7 @@ import type { InviteLink, InviteSettings } from '$lib/shared/types/members.types
  */
 export async function listInviteLinks(userId: string, orgId: string): Promise<InviteSettings> {
 	await requireActiveMembership(userId, orgId);
+	await inviteLinks.require(userId, orgId, null, 'read');
 
 	const [links, slug] = await Promise.all([
 		POOL.query<InviteLink>(
@@ -49,6 +54,7 @@ export async function createInviteLink(
 	expiresAt: string | null
 ): Promise<InviteLink> {
 	await requireActiveMembership(userId, orgId);
+	await inviteLinks.require(userId, orgId, null, 'create');
 	if (expiresAt && /^\d{4}-\d{2}-\d{2}$/.test(expiresAt)) expiresAt = `${expiresAt}T23:59:59Z`;
 
 	const result = await POOL.query<InviteLink>(
@@ -75,6 +81,7 @@ export async function revokeInviteLink(userId: string, linkId: string): Promise<
 	await requireActiveMembership(userId, orgId).catch((e) => {
 		throw e?.status === 404 ? error(404, 'Invite link not found.') : e;
 	});
+	await inviteLinks.require(userId, orgId, null, 'delete');
 
 	await POOL.query(`DELETE FROM org_invite_link WHERE id = $1 AND org_id = $2`, [linkId, orgId]);
 }
@@ -86,6 +93,7 @@ export async function setSlugInvite(
 	enabled: boolean
 ): Promise<void> {
 	await requireActiveMembership(userId, orgId);
+	await inviteLinks.require(userId, orgId, null, 'update');
 
 	await POOL.query(
 		`INSERT INTO org_slug_invite (org_id, enabled) VALUES ($1, $2)
@@ -97,12 +105,6 @@ export async function setSlugInvite(
 // ---------------------------------------------------------------------------
 // Joining through a link
 // ---------------------------------------------------------------------------
-
-export interface Invite {
-	orgId: string;
-	orgName: string;
-	orgSlug: string;
-}
 
 /**
  * The organization a token joins: an open token link, or else an org whose
@@ -139,6 +141,8 @@ async function isMember(userId: string, orgId: string): Promise<boolean> {
 /**
  * What `/invite/{token}` shows: the organization, and whether the caller is
  * already in it (false when signed out). 404 when the token joins nothing.
+ *
+ * @abac-public the token is the check: whoever holds the link may see what it joins
  */
 export async function getInvite(
 	token: string,
@@ -155,6 +159,8 @@ export async function getInvite(
  * access, no staff role) and returns its slug. Checks the token again, so a
  * link that expired after the page loaded is refused with 404. Joining an org
  * the caller is already in changes nothing.
+ *
+ * @abac-public the token is the check: whoever holds the link may join
  */
 export async function acceptInvite(userId: string, token: string): Promise<{ orgSlug: string }> {
 	const invite = await findInvite(token);

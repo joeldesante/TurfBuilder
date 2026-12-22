@@ -1,31 +1,24 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireDocumentOrg, requireListAccess, requireListOrg } from '$lib/server/services/access/list-access.service';
-import { listDocumentKey, presignDocumentDownload } from '$lib/server/services/platform/storage.service';
+import {
+	requireDocumentOrg,
+	requireListAccess,
+	requireListOrg
+} from '$lib/server/services/access/list-access.service';
+import {
+	listDocumentKey,
+	presignDocumentDownload
+} from '$lib/server/services/platform/storage.service';
 import { generateListDocument } from '$lib/server/services/lists/list-document.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	CreatedDocument,
+	DocumentDetail,
+	DocumentSummary
+} from '$lib/server/types/documents.types';
 
-export type DocumentStatus = 'pending' | 'ready' | 'failed';
-
-export interface DocumentSummary {
-	id: string;
-	list_id: string;
-	status: DocumentStatus;
-	error: string | null;
-	created_at: string;
-	completed_at: string | null;
-}
-
-export interface DocumentDetail extends DocumentSummary {
-	/** Presigned link, set only when the document is ready. */
-	download_url: string | null;
-}
-
-export interface CreatedDocument {
-	id: string;
-	list_id: string;
-	status: DocumentStatus;
-	created_at: string;
-}
+/** A document is part of its list: reading or making one needs read on the list, deleting one update. */
+const lists = abacResource('list');
 
 /**
  * The list's current documents (generated PDFs), newest first, at most 20.
@@ -34,6 +27,7 @@ export interface CreatedDocument {
  */
 export async function listDocuments(userId: string, listId: string): Promise<DocumentSummary[]> {
 	const orgId = await requireListOrg(userId, listId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -60,6 +54,7 @@ export async function createDocument(
 	options: { timeZone?: string } = {}
 ): Promise<CreatedDocument> {
 	const orgId = await requireListOrg(userId, listId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	const document = await withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -110,6 +105,7 @@ export async function createDocument(
  */
 export async function getDocument(userId: string, documentId: string): Promise<DocumentDetail> {
 	const { orgId, listId } = await requireDocumentOrg(userId, documentId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	const { document, listName } = await withOrgTransaction(orgId, async (client) => {
 		const list = await requireListAccess(client, userId, orgId, listId);
@@ -141,6 +137,7 @@ export async function getDocument(userId: string, documentId: string): Promise<D
  */
 export async function deleteDocument(userId: string, documentId: string): Promise<void> {
 	const { orgId, listId } = await requireDocumentOrg(userId, documentId);
+	await lists.require(userId, orgId, listId, 'update');
 
 	await withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);

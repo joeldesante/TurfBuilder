@@ -32,22 +32,32 @@ vi.mock('$app/server', () => ({
 }));
 
 import { abacResource } from '$lib/server/services/access/abac.service';
+import type { Grant } from '$lib/server/types/abac.types';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const USER = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const ROLE = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SURVEY = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
+const TURF = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const surveys = abacResource('survey');
+const turfs = abacResource<'canvass'>('turf');
+const lists = abacResource('list');
+const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-type Grant = { grantee_type: 'user' | 'role'; grantee_id: string; actions: string[] };
-
-/** Answers the grant query with `grants` and the role query with `roleIds`. */
-function stub(grants: Grant[], roleIds: string[] = []) {
+/**
+ * Answers the grant query with `grants`, the role query with `roleIds`, and
+ * the turf or list attribute query with `expired` (no row when undefined).
+ */
+function stub(grants: Grant[], roleIds: string[] = [], expired?: boolean) {
 	mockClient.query.mockImplementation((sql: string) => {
 		if (sql.includes('FROM public.abac_grant')) return Promise.resolve({ rows: grants });
 		if (sql.includes('FROM public.abac_role_member')) {
 			return Promise.resolve({ rows: roleIds.map((role_id) => ({ role_id })) });
+		}
+		if (sql.includes('FROM universe.turf') || sql.includes('FROM universe.list')) {
+			return Promise.resolve({ rows: expired === undefined ? [] : [{ expired }] });
 		}
 		return Promise.resolve({ rows: [] });
 	});
@@ -81,12 +91,16 @@ describe('require', () => {
 
 	it('denies an action the grant does not name with 403', async () => {
 		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['survey:read'] }]);
-		await expect(surveys.require(USER, ORG, SURVEY, 'delete')).rejects.toMatchObject({ status: 403 });
+		await expect(surveys.require(USER, ORG, SURVEY, 'delete')).rejects.toMatchObject({
+			status: 403
+		});
 	});
 
 	it('denies a role the user does not hold', async () => {
 		stub([{ grantee_type: 'role', grantee_id: ROLE, actions: ['*'] }], []);
-		await expect(surveys.require(USER, ORG, SURVEY, 'update')).rejects.toMatchObject({ status: 403 });
+		await expect(surveys.require(USER, ORG, SURVEY, 'update')).rejects.toMatchObject({
+			status: 403
+		});
 	});
 
 	it('answers 404 for a denied read of one resource, so it is not revealed', async () => {
@@ -133,12 +147,113 @@ describe('grant', () => {
 		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['*'] }]);
 		await surveys.require(USER, ORG, SURVEY, 'read');
 
-		await surveys.grant(mockClient as never, ORG, SURVEY, { type: 'user', id: USER }, ['read', 'update']);
+		await surveys.grant(mockClient as never, ORG, SURVEY, { type: 'user', id: USER }, [
+			'read',
+			'update'
+		]);
 
 		const [, values] = queriesOf('INSERT INTO public.abac_grant')[0];
 		expect(values).toEqual([ORG, 'survey', SURVEY, 'user', USER, ['survey:read', 'survey:update']]);
 
 		await surveys.require(USER, ORG, SURVEY, 'read');
 		expect(queriesOf('FROM public.abac_grant')).toHaveLength(2);
+	});
+});
+
+describe('expired turf', () => {
+	const canvasser: Grant = {
+		grantee_type: 'user',
+		grantee_id: USER,
+		actions: ['turf:read', 'turf:canvass']
+	};
+
+	it('lets a canvasser read and canvass a turf that has not expired', async () => {
+		stub([canvasser], [], false);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).resolves.toBeUndefined();
+		await expect(turfs.require(USER, ORG, TURF, 'canvass')).resolves.toBeUndefined();
+	});
+
+	it('hides an expired turf from a canvasser and refuses canvassing it', async () => {
+		stub([canvasser], [], true);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).rejects.toMatchObject({ status: 404 });
+		await expect(turfs.require(USER, ORG, TURF, 'canvass')).rejects.toMatchObject({ status: 403 });
+	});
+
+	it('lets a role holding turf:access_expired keep its other grants', async () => {
+		stub(
+			[{ grantee_type: 'role', grantee_id: ROLE, actions: ['turf:read', 'turf:access_expired'] }],
+			[ROLE],
+			true
+		);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).resolves.toBeUndefined();
+	});
+
+	it('lets a user granted turf:access_expired directly through', async () => {
+		stub(
+			[canvasser, { grantee_type: 'user', grantee_id: USER, actions: ['turf:access_expired'] }],
+			[],
+			true
+		);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).resolves.toBeUndefined();
+	});
+
+	it('does not grant anything by turf:access_expired alone', async () => {
+		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['turf:access_expired'] }], [], true);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('lets a grant of every action through', async () => {
+		stub([{ grantee_type: 'role', grantee_id: ROLE, actions: ['*'] }], [ROLE], true);
+		await expect(turfs.require(USER, ORG, TURF, 'update')).resolves.toBeUndefined();
+	});
+
+	it('ignores an exemption held by a role the user does not hold', async () => {
+		stub(
+			[canvasser, { grantee_type: 'role', grantee_id: ROLE, actions: ['turf:access_expired'] }],
+			[],
+			true
+		);
+		await expect(turfs.require(USER, ORG, TURF, 'read')).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('loads no attributes for a type-level check', async () => {
+		stub([{ grantee_type: 'role', grantee_id: ROLE, actions: ['turf:read'] }], [ROLE], true);
+		await expect(turfs.require(USER, ORG, null, 'read')).resolves.toBeUndefined();
+		expect(queriesOf('FROM universe.turf')).toHaveLength(0);
+	});
+
+	it('loads no attributes for a type without a loader', async () => {
+		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['survey:read'] }]);
+		await surveys.require(USER, ORG, SURVEY, 'read');
+		expect(queriesOf('FROM universe.turf')).toHaveLength(0);
+	});
+});
+
+describe('expired list', () => {
+	const reader: Grant = { grantee_type: 'user', grantee_id: USER, actions: ['list:read'] };
+
+	it('lets a reader read a list that has not expired', async () => {
+		stub([reader], [], false);
+		await expect(lists.require(USER, ORG, LIST, 'read')).resolves.toBeUndefined();
+		expect(queriesOf('FROM universe.list')[0][1]).toEqual([LIST, ORG]);
+	});
+
+	it('hides an expired list from someone without list:access_expired', async () => {
+		stub([reader], [], true);
+		await expect(lists.require(USER, ORG, LIST, 'read')).rejects.toMatchObject({ status: 404 });
+	});
+
+	it('lets a role holding list:access_expired keep its other grants', async () => {
+		stub(
+			[{ grantee_type: 'role', grantee_id: ROLE, actions: ['list:read', 'list:access_expired'] }],
+			[ROLE],
+			true
+		);
+		await expect(lists.require(USER, ORG, LIST, 'read')).resolves.toBeUndefined();
+	});
+
+	it('does not accept the turf exemption for a list', async () => {
+		stub([reader, { grantee_type: 'user', grantee_id: USER, actions: ['turf:access_expired'] }], [], true);
+		await expect(lists.require(USER, ORG, LIST, 'read')).rejects.toMatchObject({ status: 404 });
 	});
 });

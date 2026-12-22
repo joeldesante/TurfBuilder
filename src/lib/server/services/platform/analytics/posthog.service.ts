@@ -1,3 +1,4 @@
+// @abac-public-file product analytics plumbing; no org data
 import { PostHog } from 'posthog-node';
 import { logger } from '$lib/server/utils/logger.util';
 import type { AnalyticsProvider } from '../../../types/analytics.types';

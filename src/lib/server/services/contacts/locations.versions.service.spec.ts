@@ -5,9 +5,9 @@ import {
 	createLocationVersion,
 	softDeleteLocation,
 	readCurrentVersion,
-	mergeLocationFields,
-	type CurrentVersion
+	mergeLocationFields
 } from '$lib/server/services/contacts/locations.service';
+import type { CurrentVersion } from '$lib/server/types/locations.types';
 import type { LocationFields } from '$lib/schemas/location.schema';
 
 vi.mock('$env/dynamic/private', () => ({

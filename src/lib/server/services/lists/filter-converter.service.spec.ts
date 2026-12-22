@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { convertBucketFilter, type BucketFilterInput } from '$lib/server/services/lists/filter-converter.service';
+import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
+import type { BucketFilterInput } from '$lib/shared/types/filter-converter.types';
 
 const off = { enabled: false, matchType: 'ALL' as const, conditions: [] };
 

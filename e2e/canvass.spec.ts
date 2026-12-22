@@ -50,10 +50,7 @@ async function onTurf(
 	turfId: string
 ) {
 	const volunteer = await world.as(org, 'volunteer');
-	await world.db.query(
-		`INSERT INTO universe.turf_user (turf_id, user_id, org_id) VALUES ($1, $2, $3)`,
-		[turfId, volunteer.user.id, org.id]
-	);
+	await world.joinTurf(org, volunteer.user, turfId);
 	return volunteer;
 }
 
@@ -68,7 +65,10 @@ test.describe('joining a turf', () => {
 
 		await expect(page).toHaveURL(new RegExp(`/map/${turf.id}$`));
 		const { rowCount } = await db.query(
-			`SELECT 1 FROM universe.turf_user WHERE turf_id = $1 AND user_id = $2`,
+			`SELECT 1 FROM public.abac_grant
+			  WHERE resource_type = 'turf' AND resource_id = $1
+			    AND grantee_type = 'user' AND grantee_id = $2
+			    AND actions @> ARRAY['turf:read', 'turf:canvass']`,
 			[turf.id, user.id]
 		);
 		expect(rowCount).toBe(1);

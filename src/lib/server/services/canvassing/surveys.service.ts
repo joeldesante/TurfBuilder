@@ -1,47 +1,28 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireBucketOrg, requireSurveyOrg } from '$lib/server/services/access/list-access.service';
-
-export interface Survey {
-	id: string;
-	bucket_id: string;
-	name: string;
-	description: string | null;
-	updated_at: string;
-}
-
-export interface SurveyInput {
-	name: string;
-	description?: string | null;
-}
-
-export interface QuestionInput {
-	/** Present to update an existing question; absent to create one. */
-	id?: string;
-	question_text: string;
-	question_type: 'text' | 'radio' | 'check';
-	choices: string[];
-}
-
-export interface SurveyQuestion {
-	id: string;
-	survey_id: string;
-	question_text: string;
-	/** `text`, `radio` (choose one), or `check` (choose many). */
-	question_type: string;
-	order_index: number;
-	choices: string[];
-}
+import {
+	requireBucketOrg,
+	requireSurveyOrg
+} from '$lib/server/services/access/list-access.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	QuestionInput,
+	Survey,
+	SurveyInput,
+	SurveyQuestion
+} from '$lib/server/types/surveys.types';
 
 const SURVEY_COLUMNS = 'id, bucket_id, name, description, updated_at';
 const QUESTION_COLUMNS = 'id, survey_id, question_text, question_type, order_index, choices';
 
+const surveys = abacResource('survey');
+
 /** The surveys in a bucket, by name. 404 when it is in none of the caller's orgs. */
 export async function listBucketSurveys(userId: string, bucketId: string): Promise<Survey[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await surveys.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Survey>(
 			`SELECT ${SURVEY_COLUMNS}
 			 FROM universe.survey
@@ -59,9 +40,9 @@ export async function listSurveyQuestions(
 	surveyId: string
 ): Promise<SurveyQuestion[]> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
+	await surveys.require(userId, orgId, surveyId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<SurveyQuestion>(
 			`SELECT ${QUESTION_COLUMNS}
 			 FROM universe.survey_question
@@ -73,32 +54,36 @@ export async function listSurveyQuestions(
 	});
 }
 
-/** Creates an empty survey in a bucket. 404 when the bucket is in none of the caller's orgs. */
+/**
+ * Creates an empty survey in a bucket. The creator gets no grant of their own
+ * on it: what they may do with it comes from their roles. 404 when the bucket is in none of the caller's orgs.
+ */
 export async function createSurvey(
 	userId: string,
 	bucketId: string,
 	input: SurveyInput
 ): Promise<Survey> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await surveys.require(userId, orgId, null, 'create');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Survey>(
 			`INSERT INTO universe.survey (name, description, bucket_id, org_id)
 			 VALUES ($1, $2, $3, $4)
 			 RETURNING ${SURVEY_COLUMNS}`,
 			[input.name, input.description ?? null, bucketId, orgId]
 		);
-		return result.rows[0];
+		const survey = result.rows[0];
+		return survey;
 	});
 }
 
 /** One survey. 404 when it is in none of the caller's orgs. */
 export async function getSurvey(userId: string, surveyId: string): Promise<Survey> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
+	await surveys.require(userId, orgId, surveyId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Survey>(
 			`SELECT ${SURVEY_COLUMNS} FROM universe.survey WHERE id = $1 AND org_id = $2`,
 			[surveyId, orgId]
@@ -128,9 +113,9 @@ export async function updateSurvey(
 	replaceDescription = false
 ): Promise<Survey> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
+	await surveys.require(userId, orgId, surveyId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		// COALESCE keeps the stored name; the description is only touched when asked.
 		const touchDescription = replaceDescription || input.description !== undefined;
 		const result = await client.query<Survey>(
@@ -153,9 +138,9 @@ export async function updateSurvey(
  */
 export async function deleteSurvey(userId: string, surveyId: string): Promise<void> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
+	await surveys.require(userId, orgId, surveyId, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
-
 		const turfs = await client.query(
 			`SELECT 1 FROM universe.turf WHERE survey_id = $1 AND org_id = $2 LIMIT 1`,
 			[surveyId, orgId]
@@ -182,9 +167,9 @@ export async function replaceSurveyQuestions(
 	questions: QuestionInput[]
 ): Promise<SurveyQuestion[]> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
+	await surveys.require(userId, orgId, surveyId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const keep = questions.flatMap((q) => (q.id ? [q.id] : []));
 		await client.query(
 			`DELETE FROM universe.survey_question

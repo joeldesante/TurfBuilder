@@ -1,3 +1,4 @@
+// @abac-public-file infra: integrations are on or off for the whole instance, not one org; infra access is not designed yet (TB-275)
 import { clearSettingsCache, getMultipleSettings, saveSettings } from '$lib/server/services/platform/system-settings.service';
 import { error } from '@sveltejs/kit';
 import { withTransaction } from '$lib/server/services/platform/database.service';

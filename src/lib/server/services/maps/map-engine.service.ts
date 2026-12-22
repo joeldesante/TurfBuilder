@@ -1,8 +1,10 @@
+// @abac-public-file renders maps for services that already checked access
 import { createRequire } from 'node:module';
 import type { Browser } from 'puppeteer';
 import { env } from '$env/dynamic/private';
 import { getMapStyle } from '$lib/map-style';
 import { launchBrowser } from '$lib/server/services/rendering/browser.service';
+import type { MapDetails, MapDimensions, MapRenderer } from '$lib/server/types/map-engine.types';
 
 const require = createRequire(import.meta.url);
 
@@ -15,26 +17,6 @@ const WEBGL_ARGS =
 	process.platform === 'linux'
 		? ['--use-angle=gl-egl', '--ignore-gpu-blocklist']
 		: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-
-export interface MapDimensions {
-	width: number;
-	height: number;
-}
-
-export interface MapDetails {
-	/** Outline drawn over the map, typically a turf. */
-	boundary?: GeoJSON.Polygon | GeoJSON.MultiPolygon;
-	/** Drawn as dots, or as numbered markers when a point has a label. */
-	points?: { longitude: number; latitude: number; label?: string }[];
-	dark?: boolean;
-}
-
-export interface MapRenderer {
-	/** Renders a static map framed to fit the boundary and points, as a JPEG. */
-	render(dimensions: MapDimensions, details: MapDetails): Promise<Uint8Array>;
-	/** Shuts down the browser; any render still running rejects. */
-	close(): Promise<void>;
-}
 
 /**
  * Starts one headless Chrome that renders any number of maps, each on its own
@@ -60,8 +42,7 @@ async function renderOn(
 		...((details.boundary?.coordinates.flat(Infinity) as number[] | undefined) ?? []),
 		...points.flatMap((p) => [p.longitude, p.latitude])
 	];
-	if (flat.length === 0)
-		throw new Error('A map needs a boundary or at least one point to frame');
+	if (flat.length === 0) throw new Error('A map needs a boundary or at least one point to frame');
 
 	const lngs = flat.filter((_, i) => i % 2 === 0);
 	const lats = flat.filter((_, i) => i % 2 === 1);

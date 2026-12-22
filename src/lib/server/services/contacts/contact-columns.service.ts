@@ -1,3 +1,6 @@
+// @abac-public-file builds SQL fragments; reads nothing
+// TODO: Review if this qualifies as a service later...
+
 /**
  * SQL that reads a contact and its address in the flat location shape the
  * pages use (see `$lib/shared/utils/location-address.util` for the mapping, which

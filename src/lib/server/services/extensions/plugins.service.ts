@@ -1,11 +1,7 @@
+// @abac-public-file lists an org's installed plugins for its navigation; no records
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { PLUGIN_REGISTRY } from '$plugins/registry';
-import type { PluginManifest } from '$plugins/types';
-
-export interface InstalledPlugin {
-	manifest: PluginManifest;
-	config: Record<string, unknown>;
-}
+import type { InstalledPlugin } from '$lib/server/types/plugins.types';
 
 /** The org's enabled plugins that are still in the registry, with their stored config. */
 export async function getActivePlugins(orgId: string): Promise<InstalledPlugin[]> {

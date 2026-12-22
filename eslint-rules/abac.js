@@ -31,6 +31,7 @@ function isAbacResourceCall(node) {
 	return node?.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'abacResource';
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 const handleDeclaration = {
 	meta: {
 		type: 'problem',
@@ -65,6 +66,7 @@ const handleDeclaration = {
 	}
 };
 
+/** @type {import('eslint').Rule.RuleModule} */
 const requireGuard = {
 	meta: {
 		type: 'problem',
@@ -96,24 +98,46 @@ const requireGuard = {
 			return found;
 		}
 
+		/** Top-level functions that are not exported: `function f` and `const f = () => ...`. */
+		function privateFunctions(program) {
+			const found = [];
+			for (const statement of program.body) {
+				if (statement.type === 'FunctionDeclaration' && statement.id) {
+					found.push({ fn: statement, name: statement.id.name });
+				} else if (statement.type === 'VariableDeclaration') {
+					for (const declarator of statement.declarations) {
+						const init = declarator.init;
+						if (init?.type === 'ArrowFunctionExpression' || init?.type === 'FunctionExpression') {
+							found.push({ fn: init, name: declarator.id.name });
+						}
+					}
+				}
+			}
+			return found;
+		}
+
 		/** Functions that take a transaction client first are internal building blocks. */
 		function takesClientFirst(fn) {
 			const annotation = fn.params[0]?.typeAnnotation?.typeAnnotation;
 			return annotation?.type === 'TSTypeReference' && annotation.typeName.name === 'PoolClient';
 		}
 
-		/** Whether the function body calls `<handle>.require(...)` anywhere. */
-		function callsRequire(fn) {
+		/**
+		 * Whether the function body calls `<handle>.require(...)` or `.can(...)`, or a function of
+		 * this file that is already known to check (`guarded`), anywhere.
+		 */
+		function checksAccess(fn, guarded) {
 			let found = false;
 			const visit = (node) => {
 				if (found || !node || typeof node.type !== 'string') return;
-				if (
-					node.type === 'CallExpression' &&
-					node.callee.type === 'MemberExpression' &&
-					node.callee.object.type === 'Identifier' &&
-					handles.has(node.callee.object.name) &&
-					node.callee.property.name === 'require'
-				) {
+				const callee = node.type === 'CallExpression' ? node.callee : null;
+				const callsHandle =
+					callee?.type === 'MemberExpression' &&
+					callee.object.type === 'Identifier' &&
+					handles.has(callee.object.name) &&
+					(callee.property.name === 'require' || callee.property.name === 'can');
+				const callsGuarded = callee?.type === 'Identifier' && guarded.has(callee.name);
+				if (callsHandle || callsGuarded) {
 					found = true;
 					return;
 				}
@@ -146,8 +170,24 @@ const requireGuard = {
 
 				if (fileReason) return;
 
-				for (const { fn, name, docNode } of exportedFunctions(program)) {
-					if (takesClientFirst(fn) || callsRequire(fn)) continue;
+				// A function that calls a guarded one is guarded too, so repeat until
+				// nothing new is found (replaceSurvey -> updateSurvey -> require). Private
+				// helpers count, so a check can live in one shared helper.
+				const functions = exportedFunctions(program);
+				const guarded = new Set();
+				let grew = true;
+				while (grew) {
+					grew = false;
+					for (const { fn, name } of [...functions, ...privateFunctions(program)]) {
+						if (!guarded.has(name) && checksAccess(fn, guarded)) {
+							guarded.add(name);
+							grew = true;
+						}
+					}
+				}
+
+				for (const { fn, name, docNode } of functions) {
+					if (guarded.has(name) || takesClientFirst(fn)) continue;
 
 					const reason = publicReason(source.getCommentsBefore(docNode));
 					if (reason === '') {
@@ -155,9 +195,21 @@ const requireGuard = {
 					} else if (reason === null) {
 						context.report({
 							node: docNode,
-							message: `${name} must call an abacResource handle's require(), or say why it is open with @abac-public <reason>.`
+							message: `${name} must call an abacResource handle's require() or can(), or say why it is open with @abac-public <reason>.`
 						});
 					}
+				}
+			},
+
+			// A file marked open has nothing to check, so a handle in it means the
+			// tag is wrong or the check is dead code. Runs after Program set fileReason.
+			CallExpression(node) {
+				if (fileReason !== null && isAbacResourceCall(node)) {
+					context.report({
+						node,
+						message:
+							'This file is marked @abac-public-file but declares an abacResource handle. Remove the tag and guard its functions, or remove the handle.'
+					});
 				}
 			}
 		};

@@ -1,3 +1,4 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { env } from '$env/dynamic/private';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { isMailConfigured } from '$lib/server/services/platform/mail.service';

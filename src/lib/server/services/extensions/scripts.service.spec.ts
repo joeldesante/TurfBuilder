@@ -25,6 +25,7 @@ const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SCRIPT = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const found = { rowCount: 1, rows: [{ id: SCRIPT }] };
 
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import { listBucketScripts, createScript, getScript, updateScript } from '$lib/server/services/extensions/scripts.service';
 
 /** Answers membership and the bucket and script lookups, and everything else with `rest`. */
@@ -113,5 +114,24 @@ describe('updateScript', () => {
 		stub((sql) => (sql.includes('UPDATE universe.script') ? { rowCount: 0, rows: [] } : found));
 
 		await expect(updateScript('u1', SCRIPT, { name: 'A' })).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['listBucketScripts', () => listBucketScripts('u1', BUCKET), null, 'read'],
+		['createScript', () => createScript('u1', BUCKET, { name: 'A' }), null, 'create'],
+		['getScript', () => getScript('u1', SCRIPT), SCRIPT, 'read'],
+		['updateScript', () => updateScript('u1', SCRIPT, { name: 'A' }), SCRIPT, 'update']
+	])('%s checks script %s %s', async (_name, run, resourceId, verb) => {
+		await run();
+
+		expect(abacHandle('script').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+	});
+
+	it('createScript gives its creator no grant of their own, so access ends with their roles', async () => {
+		await createScript('u1', BUCKET, { name: 'A' });
+
+		expect(abacHandle('script').grant).not.toHaveBeenCalled();
 	});
 });

@@ -16,20 +16,20 @@ beforeEach(() => {
 });
 
 describe('findWritableTurf', () => {
-	it('asks for a turf the caller joined that has not expired, and returns it or null', async () => {
+	it('asks for a turf that has not expired, and returns it or null', async () => {
 		client.query.mockResolvedValueOnce({ rows: [{ id: 't1', bounds: null }] });
-		expect(await findWritableTurf(client as never, 't1', 'u1', 'o1')).toEqual({
+		expect(await findWritableTurf(client as never, 't1', 'o1')).toEqual({
 			id: 't1',
 			bounds: null
 		});
 
 		const [sql, values] = client.query.mock.calls[0];
-		expect(sql).toContain('JOIN universe.turf_user');
+		expect(sql).not.toContain('turf_user');
 		expect(sql).toContain('t.expires_at > now()');
-		expect(values).toEqual(['t1', 'u1', 'o1']);
+		expect(values).toEqual(['t1', 'o1']);
 
 		client.query.mockResolvedValueOnce({ rows: [] });
-		expect(await findWritableTurf(client as never, 't1', 'u1', 'o1')).toBeNull();
+		expect(await findWritableTurf(client as never, 't1', 'o1')).toBeNull();
 	});
 });
 

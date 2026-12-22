@@ -1,8 +1,10 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { getRequestEvent } from '$app/server';
 import type { PoolClient } from 'pg';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type { AuditEntry, AuditFilters, AuditTarget } from '$lib/shared/types/audit.types';
+import type { AuditRow } from '$lib/server/types/audit.types';
 
 /** The caller's IP and user agent, when called while handling a request. */
 function requestMeta(): { ip: string | null; userAgent: string | null } {
@@ -58,20 +60,6 @@ function whereClause(filters: AuditFilters) {
 	if (filters.to) add(`l.created_at < ?::date + interval '1 day'`, filters.to);
 
 	return { sql: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
-}
-
-interface AuditRow {
-	id: string;
-	actor_id: string | null;
-	actor_name: string | null;
-	actor_email: string | null;
-	action: string;
-	target_type: AuditEntry['targetType'];
-	target_id: string | null;
-	metadata: Record<string, unknown>;
-	ip: string | null;
-	user_agent: string | null;
-	created_at: Date;
 }
 
 function toEntry(row: AuditRow): AuditEntry {

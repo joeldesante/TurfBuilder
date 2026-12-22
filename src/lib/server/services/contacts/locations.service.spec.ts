@@ -78,7 +78,15 @@ function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');
 }
 
-import { listOrgLocations } from '$lib/server/services/contacts/locations.service';
+import {
+	listOrgLocations,
+	createOrgLocation,
+	updateLocation,
+	deleteLocation,
+	getLocationsOverview,
+	getLocationByVersion
+} from '$lib/server/services/contacts/locations.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -128,5 +136,24 @@ describe('current versions only', () => {
 
 		expect(flat(sqlRun('COUNT(*)')![0])).toContain('valid_to IS NULL');
 		expect(flat(sqlRun('LIMIT $2 OFFSET $3')![0])).toContain('valid_to IS NULL');
+	});
+});
+
+describe('access', () => {
+	const ENTITY = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
+	const fields = { name: 'Shop', latitude: 1, longitude: 2 } as never;
+
+	it.each([
+		['listOrgLocations', () => listOrgLocations('u1', ORG, 1), null, 'read'],
+		['getLocationsOverview', () => getLocationsOverview('u1', ORG, 1), null, 'read'],
+		['getLocationByVersion', () => getLocationByVersion('u1', ORG, ENTITY), null, 'read'],
+		['createOrgLocation', () => createOrgLocation('u1', ORG, fields), null, 'create'],
+		['updateLocation', () => updateLocation('u1', ENTITY, {}), ENTITY, 'update'],
+		['deleteLocation', () => deleteLocation('u1', ENTITY), ENTITY, 'delete']
+	])('%s checks location %s %s', async (_name, run, resourceId, verb) => {
+		stub(1);
+		await run().catch(() => {});
+
+		expect(abacHandle('location').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
 	});
 });

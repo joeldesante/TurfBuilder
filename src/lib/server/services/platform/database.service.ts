@@ -1,3 +1,4 @@
+// @abac-public-file the database connection itself
 import { Pool, type PoolClient } from 'pg';
 import { env } from '$env/dynamic/private';
 import { logger } from '$lib/server/utils/logger.util';

@@ -511,18 +511,6 @@ Ends the current impersonation and restores the admin's own session.
 
 ---
 
-### ![GET](https://img.shields.io/badge/GET-22c55e?style=flat-square) `/api/v1/infra-roles`
-
-Every infrastructure role, with the permissions it grants and how many hold it.
-
-**Auth:** infra users.manage  
-
-**Response**
-
-`InfraRole[]`. 401 when signed out, 403 without users.manage
-
----
-
 ### ![PATCH](https://img.shields.io/badge/PATCH-a855f7?style=flat-square) `/api/v1/integrations/{integration_id}`
 
 Turns an integration on or off for every organization on the instance.
@@ -815,63 +803,15 @@ Deletes a map layer.
 
 ---
 
-### ![PATCH](https://img.shields.io/badge/PATCH-a855f7?style=flat-square) `/api/v1/members/{member_id}`
-
-Gives the member one organization role in place of the ones they hold.
-
-**Auth:** member.update  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `role_id` | `string|null` |  | The role, or null for only the default role |
-
-**Response**
-
-204. 400 for an invalid id or body, a role from another organization, or when it would leave no administrator, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
-
----
-
 ### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/members/{member_id}`
 
 Removes someone from their organization. Staff cannot remove themselves.
 
-**Auth:** member.delete, or infra orgs.manage for any organization  
+**Auth:** signed in  
 
 **Response**
 
-204. 400 for an invalid id or when removing yourself, 401 when signed out, 403 without permission, 404 for a member the caller cannot see, 409 for the only owner
-
----
-
-### ![PUT](https://img.shields.io/badge/PUT-f59e0b?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_key}`
-
-Grants or denies one permission to the member, whatever their roles say.
-
-**Auth:** member.update  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `value` | `boolean` |  | true grants, false denies |
-
-**Response**
-
-204. 400 for an invalid id or body, or a permission key that is not in the registry, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
-
----
-
-### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/members/{member_id}/permissions/{permission_key}`
-
-Drops the member's override, so their roles decide this permission again.
-
-**Auth:** member.update  
-
-**Response**
-
-204, also when there was no override. 400 for an invalid id or an unknown permission key, 401 when signed out, 403 without `member.update`, 404 when the member is not in the caller's organizations
+204. 400 for an invalid id or when removing yourself, 401 when signed out, 404 for a member the caller cannot see, 409 for the only owner
 
 ---
 
@@ -1523,38 +1463,6 @@ Restores a deleted organization.
 
 ---
 
-### ![GET](https://img.shields.io/badge/GET-22c55e?style=flat-square) `/api/v1/organizations/{organization_id}/roles`
-
-The organization's permission roles, highest priority (lowest weight) first.
-
-**Auth:** role.read  
-
-**Response**
-
-`Array<{ id, name, is_default, weight, permissions: string[] }>`. 400 for an invalid id, 401 when signed out, 403 without `role.read`, 404 when the caller is not a member
-
----
-
-### ![POST](https://img.shields.io/badge/POST-3b82f6?style=flat-square) `/api/v1/organizations/{organization_id}/roles`
-
-Creates a role that grants nothing yet; set its permissions with
-`PUT /api/v1/roles/{role_id}/permissions`.
-
-**Auth:** role.create  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `name` | `string` |  | Display name, 1 to 255 characters |
-| `weight` | `number` |  | Optional. Priority from 1 to 10000, lower first; defaults to 500 |
-
-**Response**
-
-201 with the role. 400 for an invalid id or body, 401 when signed out, 403 without `role.create`, 404 when the caller is not a member
-
----
-
 ### ![GET](https://img.shields.io/badge/GET-22c55e?style=flat-square) `/api/v1/organizations/{organization_id}/search`
 
 The staff search box: up to five surveys, turfs, members, locations, and
@@ -1664,86 +1572,6 @@ link. The key is the one the upload answered (`orgs/{org id}/locations/...`).
 **Response**
 
 302 to the presigned link. 401 when signed out, 404 when the key is not a location photo in one of the caller's orgs, 503 when object storage is not set up
-
----
-
-### ![POST](https://img.shields.io/badge/POST-3b82f6?style=flat-square) `/api/v1/queries`
-
-Runs Quick Search queries: plain selects of named columns from the tables
-the query builder allows, for infra admins.
-
-**Auth:** infra admin  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `queries` | `any` |  | &#123;Array&lt;&#123; select: string[], from: string, ... &#125;>&#125; - Required |
-
-**Response**
-
-`{ results: Array<{ fields: string[], rows: object[] }> }`. 400 for a query the builder refuses or that fails, 401 when signed out, 403 for anyone else
-
----
-
-### ![GET](https://img.shields.io/badge/GET-22c55e?style=flat-square) `/api/v1/roles/{role_id}`
-
-One permission role with the keys it grants.
-
-**Auth:** role.read  
-
-**Response**
-
-`{ id, name, is_default, weight, permissions: string[] }`. 400 for an invalid id, 401 when signed out, 403 without `role.read`, 404 when it is not in the caller's organizations
-
----
-
-### ![PATCH](https://img.shields.io/badge/PATCH-a855f7?style=flat-square) `/api/v1/roles/{role_id}`
-
-Renames a role.
-
-**Auth:** role.update  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `name` | `string` |  | Display name, 1 to 255 characters |
-
-**Response**
-
-The role. 400 for an invalid id or body, 401 when signed out, 403 without `role.update`, 404 when it is not in the caller's organizations, 409 for the default role
-
----
-
-### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/roles/{role_id}`
-
-Deletes a role. Its members keep any other roles they hold.
-
-**Auth:** role.delete  
-
-**Response**
-
-204. 400 for an invalid id, 401 when signed out, 403 without `role.delete`, 404 when it is not in the caller's organizations, 409 for the default role
-
----
-
-### ![PUT](https://img.shields.io/badge/PUT-f59e0b?style=flat-square) `/api/v1/roles/{role_id}/permissions`
-
-Makes the role grant exactly the keys sent. The administrator role (weight 0)
-keeps `system.access` even when it is left out.
-
-**Auth:** role.update  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `permissions` | `string[]` |  | Every `resource.action` key the role grants |
-
-**Response**
-
-The role. 400 for an invalid id, body, or unknown key, 401 when signed out, 403 without `role.update`, 404 when it is not in the caller's organizations
 
 ---
 
@@ -2049,7 +1877,7 @@ Every user on the instance, one page at a time.
 | Name | Type | Description |
 |------|------|-------------|
 | `q` | `string` | Optional. Matches name, email, or username |
-| `status` | `'all'|'unverified'|'suspended'|'two_factor'|'infra_admin'|'no_orgs'|'never_active'` | Optional |
+| `status` | `'all'|'unverified'|'suspended'|'two_factor'|'no_orgs'|'never_active'` | Optional |
 | `sort` | `'newest'|'oldest'|'recently_active'|'name'` | Optional. Default newest |
 | `page` | `number` | Optional. 1-based page of 100 |
 
@@ -2176,48 +2004,6 @@ DELETE /api/v1/impersonations/current.
 **Response**
 
 `{ userId, expiresAt }`. 400 for an invalid id or yourself, 403 without users.impersonate or for an infra admin, 404 for an unknown user, 409 for a deleted account
-
----
-
-### ![GET](https://img.shields.io/badge/GET-22c55e?style=flat-square) `/api/v1/users/{user_id}/infra-roles`
-
-The user's infrastructure roles.
-
-**Auth:** infra users.manage  
-
-**Response**
-
-`{ id, name }[]`. 400 for an invalid id, 403 without users.manage, 404 for an unknown user
-
----
-
-### ![POST](https://img.shields.io/badge/POST-3b82f6?style=flat-square) `/api/v1/users/{user_id}/infra-roles`
-
-Gives the user an infrastructure role.
-
-**Auth:** infra users.manage  
-
-**Request Body**
-
-| Field | Type | Required | Description |
-|-------|------|:--------:|-------------|
-| `roleId` | `uuid` |  | An infrastructure role |
-
-**Response**
-
-204. 400 for an invalid body, 403 without users.manage, 404 for an unknown user or role
-
----
-
-### ![DELETE](https://img.shields.io/badge/DELETE-ef4444?style=flat-square) `/api/v1/users/{user_id}/infra-roles/{role_id}`
-
-Takes an infrastructure role away from the user.
-
-**Auth:** infra users.manage  
-
-**Response**
-
-204. 400 for an invalid id, 403 without users.manage, 404 when the user does not have it, 409 when it would leave no admin who can manage users
 
 ---
 

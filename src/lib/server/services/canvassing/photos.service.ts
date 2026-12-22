@@ -8,6 +8,7 @@ import {
 	presignPhotoUpload,
 	StorageNotConfiguredError
 } from '$lib/server/services/platform/storage.service';
+import type { PhotoUpload } from '$lib/server/types/photos.types';
 
 /** 5 MB, comfortably above a compressed phone photo and well below a raw one. */
 export const MAX_PHOTO_BYTES = 5_000_000;
@@ -16,9 +17,6 @@ export const PhotoUploadSchema = z.object({
 	contentType: z.enum(ALLOWED_PHOTO_TYPES),
 	contentLength: z.number().int().positive().max(MAX_PHOTO_BYTES)
 });
-
-export type PhotoUpload = z.infer<typeof PhotoUploadSchema>;
-
 /** A location photo's key: `orgs/{org id}/locations/{file}`. */
 const PHOTO_KEY =
 	/^orgs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/locations\/[A-Za-z0-9._-]+$/i;
@@ -42,6 +40,8 @@ async function withStorage<T>(orgId: string, run: () => Promise<T>): Promise<T> 
  * their additions and hold no staff permission, the key is made here and
  * cannot be guessed, and attaching it to a location passes that endpoint's own
  * checks. 404 when the caller is not a member, 503 when storage is not set up.
+ *
+ * @abac-public a photo is not a resource yet: any member may upload, and attaching it is checked
  */
 export async function createPhotoUpload(
 	userId: string,
@@ -60,6 +60,8 @@ export async function createPhotoUpload(
  * must be a member of it: that is what stops a member of one org reading
  * another's photos by pasting a key. 404 for anything that is not a location
  * photo key or is in an org the caller is not a member of.
+ *
+ * @abac-public a photo is not a resource yet: membership in the key's org is the check
  */
 export async function getPhotoUrl(userId: string, key: string): Promise<string> {
 	const orgId = PHOTO_KEY.exec(key)?.[1];

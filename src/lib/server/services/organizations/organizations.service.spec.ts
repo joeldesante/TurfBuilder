@@ -44,6 +44,7 @@ import {
 	updateOrganization
 } from '$lib/server/services/organizations/organizations.service';
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const input = { name: 'Acme', slug: 'acme' };
 
@@ -186,12 +187,16 @@ describe('replaceOrganization and updateOrganization', () => {
 		expect(update()![1]).toEqual([ORG, 'New', null]);
 	});
 
-	it('returns 403 to a member who is not an owner and updates nothing', async () => {
+	it('checks organization update on the org and updates nothing when denied', async () => {
 		stub({ role: 'member' });
+		abacHandle('organization').require.mockRejectedValueOnce(
+			Object.assign(new Error('Forbidden'), { status: 403 })
+		);
 
 		await expect(updateOrganization('u1', ORG, { name: 'x' })).rejects.toMatchObject({
 			status: 403
 		});
+		expect(abacHandle('organization').require).toHaveBeenCalledWith('u1', ORG, ORG, 'update');
 		expect(update()).toBeUndefined();
 	});
 

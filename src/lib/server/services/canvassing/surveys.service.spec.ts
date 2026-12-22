@@ -25,8 +25,10 @@ const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SURVEY = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const found = { rowCount: 1, rows: [{ id: SURVEY }] };
 
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import {
 	listBucketSurveys,
+	listSurveyQuestions,
 	createSurvey,
 	getSurvey,
 	replaceSurvey,
@@ -70,6 +72,43 @@ describe('every operation', () => {
 		);
 
 		await expect(run()).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['listBucketSurveys', () => listBucketSurveys('u1', BUCKET), null, 'read'],
+		['listSurveyQuestions', () => listSurveyQuestions('u1', SURVEY), SURVEY, 'read'],
+		['createSurvey', () => createSurvey('u1', BUCKET, { name: 'A' }), null, 'create'],
+		['getSurvey', () => getSurvey('u1', SURVEY), SURVEY, 'read'],
+		['replaceSurvey', () => replaceSurvey('u1', SURVEY, { name: 'A' }), SURVEY, 'update'],
+		['updateSurvey', () => updateSurvey('u1', SURVEY, { name: 'A' }), SURVEY, 'update'],
+		['replaceSurveyQuestions', () => replaceSurveyQuestions('u1', SURVEY, []), SURVEY, 'update']
+	])('%s checks survey %s %s', async (_name, run, resourceId, verb) => {
+		stub((sql) => (sql.includes('SELECT 1 FROM universe.turf') ? { rowCount: 0, rows: [] } : found));
+		await run();
+
+		expect(abacHandle('survey').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+	});
+
+	it('deleteSurvey checks survey delete', async () => {
+		stub((sql) => (sql.includes('SELECT 1 FROM universe.turf') ? { rowCount: 0, rows: [] } : found));
+		await deleteSurvey('u1', SURVEY);
+
+		expect(abacHandle('survey').require).toHaveBeenCalledWith('u1', ORG, SURVEY, 'delete');
+	});
+
+	it('changes nothing when the check fails', async () => {
+		abacHandle('survey').require.mockRejectedValueOnce(new Error('denied'));
+
+		await expect(deleteSurvey('u1', SURVEY)).rejects.toThrow('denied');
+		expect(sqlRun('DELETE FROM universe.survey')).toBeUndefined();
+	});
+
+	it('createSurvey gives its creator no grant of their own, so access ends with their roles', async () => {
+		await createSurvey('u1', BUCKET, { name: 'A' });
+
+		expect(abacHandle('survey').grant).not.toHaveBeenCalled();
 	});
 });
 

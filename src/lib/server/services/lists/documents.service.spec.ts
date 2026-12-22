@@ -24,6 +24,7 @@ vi.mock('$lib/server/services/platform/storage.service', () => ({
 	presignDocumentDownload: m.presign
 }));
 
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import { createDocument, deleteDocument, getDocument, listDocuments } from '$lib/server/services/lists/documents.service';
 
 const forbidden = () => Object.assign(new Error('Forbidden'), { status: 403 });
@@ -31,6 +32,19 @@ const forbidden = () => Object.assign(new Error('Forbidden'), { status: 403 });
 beforeEach(() => {
 	vi.clearAllMocks();
 	m.client.query.mockResolvedValue({ rowCount: 1, rows: [] });
+});
+
+describe('access', () => {
+	it.each([
+		['listDocuments', () => listDocuments('u1', 'list-1'), 'read'],
+		['createDocument', () => createDocument('u1', 'list-1'), 'read'],
+		['getDocument', () => getDocument('u1', 'doc-1'), 'read'],
+		['deleteDocument', () => deleteDocument('u1', 'doc-1'), 'update']
+	])('%s checks list %s on the list', async (_name, run, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', 'org-1', 'list-1', verb);
+	});
 });
 
 describe('every operation', () => {

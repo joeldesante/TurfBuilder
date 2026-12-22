@@ -1,3 +1,4 @@
+// @abac-public-file fans plugin hooks out for services that already checked access
 import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
 import type { PluginContext, PluginHooks } from '$plugins/types';
 

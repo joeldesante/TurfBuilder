@@ -1,22 +1,23 @@
+// @abac-public-file searches public open-data catalogues; no org data
 import { error } from '@sveltejs/kit';
 import { logger } from '$lib/server/utils/logger.util';
 import { CKAN_PORTALS, type CatalogueEntry } from '$lib/shared/registries/layer-catalogue.registry';
-import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue.types';
+import type {
+	CkanSearchResult,
+	DataGovSearchResult
+} from '$lib/shared/types/layer-catalogue.types';
 import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 import { plainText } from '$lib/shared/utils/plain-text.util';
+import type {
+	CkanPackage,
+	DataGovDataset,
+	Distribution
+} from '$lib/server/types/layer-catalogue.types';
 
 /** data.gov's search. It sends no CORS headers, so the browser cannot call it and this does. */
 const DATA_GOV_SEARCH = 'https://catalog.data.gov/search';
 /** Datasets asked for per page. Most have no loadable layer, so many are dropped. */
 const PAGE_SIZE = 40;
-
-interface Distribution {
-	format?: string | null;
-	mediaType?: string | null;
-	accessURL?: string | null;
-	downloadURL?: string | null;
-}
-
 /** data.gov's kinds of publisher that are a government. The others (universities, non-profits) are not. */
 export const GOVERNMENT_ORG_TYPES = [
 	'Federal Government',
@@ -25,17 +26,6 @@ export const GOVERNMENT_ORG_TYPES = [
 	'City Government',
 	'Tribal'
 ] as const;
-
-interface DataGovDataset {
-	identifier?: string;
-	slug?: string;
-	title?: string;
-	description?: string;
-	publisher?: string;
-	organization?: { organization_type?: string };
-	dcat?: { distribution?: Distribution[] };
-}
-
 const ARCGIS_LAYER = /\/rest\/services\/.+\/(FeatureServer|MapServer)\/\d+\/?$/i;
 
 function isHttps(value: string | null | undefined): value is string {
@@ -83,7 +73,9 @@ function toEntry(dataset: DataGovDataset): CatalogueEntry | null {
 		geometry: null as GeometryKind | null,
 		count: null,
 		labelField: null,
-		sourceUrl: dataset.slug ? `https://catalog.data.gov/dataset/${encodeURIComponent(dataset.slug)}` : null,
+		sourceUrl: dataset.slug
+			? `https://catalog.data.gov/dataset/${encodeURIComponent(dataset.slug)}`
+			: null,
 		source
 	};
 }
@@ -125,14 +117,6 @@ export async function searchDataGov(
 	return { entries, hasMore: next !== null, next };
 }
 
-interface CkanPackage {
-	id?: string;
-	name?: string;
-	title?: string;
-	notes?: string;
-	resources?: { format?: string | null; url?: string | null }[];
-}
-
 /** Datasets asked for per page of a CKAN portal. */
 const CKAN_PAGE_SIZE = 20;
 
@@ -165,7 +149,10 @@ export async function searchCkanPortal(
 		if (!response.ok) throw new Error(`${portal.id} answered ${response.status}`);
 		body = await response.json();
 	} catch (err) {
-		logger.warn({ err, portal: portal.id }, 'CKAN portal search failed; the map editor shows no results from it');
+		logger.warn(
+			{ err, portal: portal.id },
+			'CKAN portal search failed; the map editor shows no results from it'
+		);
 		throw error(502, `${portal.name} could not be reached. Try again shortly.`);
 	}
 
@@ -173,7 +160,10 @@ export async function searchCkanPortal(
 	const entries: CatalogueEntry[] = [];
 	for (const pkg of packages) {
 		const source = loadableSource(
-			(pkg.resources ?? []).map((resource) => ({ format: resource.format, accessURL: resource.url }))
+			(pkg.resources ?? []).map((resource) => ({
+				format: resource.format,
+				accessURL: resource.url
+			}))
 		);
 		if (!source || !pkg.id || !pkg.title) continue;
 		entries.push({

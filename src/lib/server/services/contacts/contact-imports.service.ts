@@ -1,7 +1,10 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireContactImportOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { logger } from '$lib/server/utils/logger.util';
 import {
 	isStorageConfigured,
@@ -9,10 +12,20 @@ import {
 	presignContactImportUpload,
 	StorageNotConfiguredError
 } from '$lib/server/services/platform/storage.service';
-import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	ContactImportFile,
+	ContactImportRowIndex
+} from '$lib/shared/types/contact-imports.types';
 import { ROW_INDEX_INTERVAL } from '$lib/shared/utils/csv-index.util';
+import type {
+	CompleteContactImport,
+	ContactImportUpload,
+	ImportRow
+} from '$lib/server/types/contact-imports.types';
 
-/** Staff access, the same permission the contact schema pages ask for. */
+/** Uploaded contact files. */
+const imports = abacResource('contact_import');
 
 /** 50 MB. A CSV of a few hundred thousand contacts is well under this. */
 export const MAX_IMPORT_BYTES = 50_000_000;
@@ -27,9 +40,6 @@ export const ContactImportUploadSchema = z.object({
 	fileName: z.string().trim().min(1, 'The file needs a name').max(255, 'The file name is too long'),
 	contentLength: z.number().int().positive().max(MAX_IMPORT_BYTES)
 });
-
-export type ContactImportUpload = z.infer<typeof ContactImportUploadSchema>;
-
 /** The most rows a file can have, which caps the index at one entry per `ROW_INDEX_INTERVAL` of them. */
 const MAX_ROWS = 100_000_000;
 
@@ -56,19 +66,6 @@ export const CompleteContactImportSchema = z
 			});
 		}
 	});
-
-export type CompleteContactImport = z.infer<typeof CompleteContactImportSchema>;
-
-interface ImportRow {
-	id: string;
-	file_name: string;
-	size_bytes: number;
-	row_count: number | null;
-	created_at: Date;
-	expires_at: Date;
-	preserved: boolean;
-}
-
 /** The columns of a listed file. Sizes and counts are cast so they come back as numbers, not strings. */
 const COLUMNS = `id, file_name, size_bytes::float8 AS size_bytes, row_count::float8 AS row_count,
 	created_at, expires_at, preserved`;
@@ -113,6 +110,7 @@ export async function createContactImportUpload(
 	input: ContactImportUpload
 ): Promise<{ id: string; url: string; key: string }> {
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, null, 'create');
 
 	const id = crypto.randomUUID();
 	const signed = await withStorage(orgId, () =>
@@ -143,6 +141,7 @@ export async function completeContactImport(
 ): Promise<ContactImportFile> {
 	const orgId = await requireContactImportOrg(userId, importId);
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, importId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const stored = await client.query<{ size_bytes: number }>(
@@ -179,6 +178,7 @@ export async function completeContactImport(
 export async function archiveContactImport(userId: string, importId: string): Promise<void> {
 	const orgId = await requireContactImportOrg(userId, importId);
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, importId, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query(
@@ -199,6 +199,7 @@ export async function listContactImports(
 	orgId: string
 ): Promise<ContactImportFile[]> {
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<ImportRow>(
@@ -226,6 +227,7 @@ export async function getContactImportDownload(
 ): Promise<{ url: string; rowIndex: ContactImportRowIndex | null }> {
 	const orgId = await requireContactImportOrg(userId, importId);
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, importId, 'read');
 
 	const stored = await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{
@@ -256,5 +258,6 @@ export async function getContactImportDownload(
  */
 export async function isContactImportAvailable(userId: string, orgId: string): Promise<boolean> {
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, null, 'read');
 	return isStorageConfigured();
 }

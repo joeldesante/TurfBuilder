@@ -1,10 +1,10 @@
-import { Environment, type ParseResult } from "@marcbachmann/cel-js";
-import { z } from "zod";
-import type { PoolClient } from "pg";
+import { Environment, type ParseResult } from '@marcbachmann/cel-js';
+import { z } from 'zod';
+import type { PoolClient } from 'pg';
 
 export interface AbacPolicy<C = ParseResult> {
 	name: string;
-	effect: "allow" | "deny";
+	effect: 'allow' | 'deny';
 	actions: Array<string>;
 	condition: C;
 }
@@ -14,7 +14,7 @@ export const abacPolicyFileSchema = z.object({
 		.array(
 			z.object({
 				name: z.string().min(1),
-				effect: z.enum(["allow", "deny"]),
+				effect: z.enum(['allow', 'deny']),
 				actions: z
 					.array(
 						z
@@ -22,12 +22,12 @@ export const abacPolicyFileSchema = z.object({
 							.min(1)
 							.lowercase()
 							.refine((action) => action === action.trim(), {
-								message: "Action must not have leading or trailing whitespace"
+								message: 'Action must not have leading or trailing whitespace'
 							})
 					)
 					.min(1)
 					.refine((actions) => new Set(actions).size === actions.length, {
-						message: "Actions must be unique"
+						message: 'Actions must be unique'
 					}),
 				condition: z.string().min(1)
 			})
@@ -38,7 +38,7 @@ export const abacPolicyFileSchema = z.object({
 export class AbacResourceGrantee {
 	constructor(
 		public uuid: string,
-		public type: "user" | "role",
+		public type: 'user' | 'role',
 		public authorizedActions: Array<string>
 	) {}
 }
@@ -46,37 +46,40 @@ export class AbacResourceGrantee {
 export class AbacSubject {
 	constructor(
 		public uuid: string,
-		public roles: Array<string>	// Array of UUID's
+		public roles: Array<string> // Array of UUID's
 	) {}
 }
 
 export class AbacResource {
 	constructor(
 		public uuid: string,
-		public grantees: Array<AbacResourceGrantee>
+		public grantees: Array<AbacResourceGrantee>,
+		/** Facts about the resource policies may test, such as `expired` on a turf. Empty for a type-level check. */
+		public attributes: Map<string, unknown> = new Map()
 	) {}
 }
 
 export const policiesEnvironment = new Environment()
-	.registerType("Grantee", {
+	.registerType('Grantee', {
 		fields: {
-			uuid: "string",
-			type: "string",
-			authorizedActions: "list<string>"
+			uuid: 'string',
+			type: 'string',
+			authorizedActions: 'list<string>'
 		},
 		ctor: AbacResourceGrantee
 	})
-	.registerType("Subject", {
+	.registerType('Subject', {
 		fields: {
-			uuid: "string",
-			roles: "list<string>"
+			uuid: 'string',
+			roles: 'list<string>'
 		},
 		ctor: AbacSubject
 	})
-	.registerType("Resource", {
+	.registerType('Resource', {
 		fields: {
-			uuid: "string",
-			grantees: "list<Grantee>"
+			uuid: 'string',
+			grantees: 'list<Grantee>',
+			attributes: 'map<string, dyn>'
 		},
 		ctor: AbacResource
 	})
@@ -114,6 +117,8 @@ export interface AbacHandle<Verb extends string> {
 	 * resource answers 404, anything else denied 403.
 	 */
 	require(userId: string, orgId: string, resourceId: string | null, verb: Verb): Promise<void>;
+	/** Whether `require` would pass, for showing only what the user may see. */
+	can(userId: string, orgId: string, resourceId: string | null, verb: Verb): Promise<boolean>;
 	/**
 	 * Grants `verbs` on one resource (or, with a null `resourceId`, on every
 	 * resource of the type) inside the caller's transaction, adding to any
@@ -127,3 +132,5 @@ export interface AbacHandle<Verb extends string> {
 		verbs: Verb[]
 	): Promise<void>;
 }
+
+export type Grant = { grantee_type: 'user' | 'role'; grantee_id: string; actions: string[] };

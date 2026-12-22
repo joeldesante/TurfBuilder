@@ -23,7 +23,8 @@ const { page, browser, launchBrowser, getMapStyle } = vi.hoisted(() => {
 vi.mock('$lib/server/services/rendering/browser.service', () => ({ launchBrowser }));
 vi.mock('$lib/map-style', () => ({ getMapStyle }));
 
-import { openMapRenderer, type MapDetails } from '$lib/server/services/maps/map-engine.service';
+import { openMapRenderer } from '$lib/server/services/maps/map-engine.service';
+import type { MapDetails } from '$lib/server/types/map-engine.types';
 
 const SIZE = { width: 1400, height: 720 };
 

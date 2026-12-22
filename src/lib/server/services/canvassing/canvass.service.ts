@@ -1,9 +1,13 @@
 import { error } from '@sveltejs/kit';
-import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { requireDoorOrg, requireTurfOrg } from '$lib/server/services/access/list-access.service';
-import type { LocationEditProposal, LocationFields, LocationPatch } from '$lib/schemas/location.schema';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	LocationEditProposal,
+	LocationFields,
+	LocationPatch
+} from '$lib/schemas/location.schema';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
 import { locationColumns } from '$lib/server/services/contacts/contact-columns.service';
 import {
@@ -22,6 +26,13 @@ import {
 	isInsideTurf,
 	MAX_OPEN_SUGGESTIONS
 } from '$lib/server/services/contacts/suggestions.service';
+import type {
+	DoorPage,
+	DoorStatus,
+	TurfMap,
+	TurfMapDoor,
+	VisitInput
+} from '$lib/server/types/canvass.types';
 
 /**
  * Canvassing: what a volunteer does on a turf they joined. Volunteers have no
@@ -38,20 +49,11 @@ import {
 /** Cap on open corrections per canvasser per turf. */
 export const MAX_OPEN_EDITS = 25;
 
-/** 403 unless the user has joined the turf. */
-async function requireTurfMember(
-	client: PoolClient,
-	turfId: string,
-	userId: string,
-	orgId: string,
-	message = 'You have not been added to this turf'
-): Promise<void> {
-	const membership = await client.query(
-		`SELECT 1 FROM universe.turf_user WHERE turf_id = $1 AND user_id = $2 AND org_id = $3`,
-		[turfId, userId, orgId]
-	);
-	if (membership.rowCount === 0) throw error(403, message);
-}
+/**
+ * A canvasser reads a turf and canvasses it (records visits, suggests and
+ * corrects doors) through the grant entering its code gave them.
+ */
+const turfs = abacResource<'canvass'>('turf');
 
 /** The turf door columns, reading the versions the door recorded. Expects `tl`, `c`, `a`. */
 const DOOR_FROM = `
@@ -59,50 +61,23 @@ const DOOR_FROM = `
 	JOIN universe.org_contact c ON c.id = tl.contact_id AND c.org_id = tl.org_id
 	JOIN universe.org_address a ON a.id = tl.address_id AND a.org_id = tl.org_id`;
 
-/** 403 unless the caller joined the turf; 404 when it is in none of their orgs. Page loads use it as their guard. */
+/** 404 unless the caller may read the turf. Page loads use it as their guard. */
 export async function requireTurfMembership(userId: string, turfId: string): Promise<string> {
 	const orgId = await requireTurfOrg(userId, turfId);
-	await withOrgTransaction(orgId, (client) => requireTurfMember(client, turfId, userId, orgId));
+	await turfs.require(userId, orgId, turfId, 'read');
 	return orgId;
 }
 
-export interface TurfMapDoor {
-	id: string;
-	location_name: string;
-	latitude: number;
-	longitude: number;
-	street: string | null;
-	street_2: string | null;
-	locality: string | null;
-	postcode: string | null;
-	region: string | null;
-	country: string | null;
-	entity_id: string;
-	is_tentative: boolean;
-	is_mine: boolean;
-	has_pending_edit: boolean;
-	visited: boolean;
-	contact_made: boolean | null;
-}
-
-export interface TurfMap {
-	turfId: string;
-	locations: TurfMapDoor[];
-	center: { lat: number; lng: number };
-	bounds: GeoJSON.Polygon | GeoJSON.MultiPolygon | null;
-	canSuggest: boolean;
-}
-
 /** Most doors drawn on a volunteer's map. */
+// FIXME: Magic number?? Da fuck?
 const MAX_MAP_DOORS = 500;
 
 /** The volunteer's map of a turf: its doors, where to centre, and whether they may add doors. */
 export async function getTurfMap(userId: string, turfId: string): Promise<TurfMap> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, turfId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireTurfMember(client, turfId, userId, orgId);
-
 		const turfResult = await client.query<{
 			latitude: number | null;
 			longitude: number | null;
@@ -178,19 +153,12 @@ export async function getTurfMap(userId: string, turfId: string): Promise<TurfMa
 	});
 }
 
-export interface DoorStatus {
-	id: string;
-	visited: boolean;
-	contact_made: boolean | null;
-}
-
-/** Whether each door on the turf was visited, and the latest outcome. 403 unless the caller joined it. */
+/** Whether each door on the turf was visited, and the latest outcome. 404 unless the caller may read the turf. */
 export async function listDoorStatuses(userId: string, turfId: string): Promise<DoorStatus[]> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, turfId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireTurfMember(client, turfId, userId, orgId, 'Forbidden');
-
 		const result = await client.query<DoorStatus>(
 			`SELECT tl.id,
 			        COUNT(tla.id) > 0 AS visited,
@@ -205,37 +173,12 @@ export async function listDoorStatuses(userId: string, turfId: string): Promise<
 	});
 }
 
-export interface DoorPage {
-	turfId: string;
-	/** Blank, not null, where the door has no value: the survey screen shows them as text. */
-	location: {
-		location_name: string;
-		street: string;
-		locality: string;
-		postcode: string;
-		region: string;
-	};
-	scriptContents: string | null;
-	existingContactMade: boolean | null;
-	existingAttemptNote: string;
-	surveyId: string | null;
-	questions: {
-		id: string;
-		question_text: string;
-		question_type: string;
-		order_index: number;
-		choices: string[];
-	}[];
-	responses: { survey_question_id: string; response_value: string }[];
-}
-
 /** One door's survey screen for the caller: the door, the turf's survey and script, and what they recorded so far. */
 export async function getDoor(userId: string, doorId: string): Promise<DoorPage> {
 	const { orgId, turfId } = await requireDoorOrg(userId, doorId);
+	await turfs.require(userId, orgId, turfId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-		await requireTurfMember(client, turfId, userId, orgId);
-
 		const doorResult = await client.query<{
 			survey_id: string | null;
 			script_contents: string | null;
@@ -322,11 +265,9 @@ export const VisitSchema = z.object({
 	)
 });
 
-export type VisitInput = z.infer<typeof VisitSchema>;
-
 /**
  * Records the caller's visit to a door, replacing their earlier one there, and
- * the survey answers when someone answered. 403 unless they joined the turf.
+ * the survey answers when someone answered. 403 unless they may canvass the turf.
  */
 export async function recordVisit(
 	userId: string,
@@ -334,17 +275,10 @@ export async function recordVisit(
 	visit: VisitInput
 ): Promise<void> {
 	const { orgId, turfId } = await requireDoorOrg(userId, doorId);
+	await turfs.require(userId, orgId, turfId, 'canvass');
 	const contactMade = visit.contactStatus === 'contacted';
 
 	const attemptId = await withOrgTransaction(orgId, async (client) => {
-		await requireTurfMember(
-			client,
-			turfId,
-			userId,
-			orgId,
-			'User must be a turf user to make a location attempt.'
-		);
-
 		const attempt = await client.query<{ id: string }>(
 			`INSERT INTO universe.turf_location_attempt (turf_location_id, user_id, org_id, contact_made, attempt_note)
 			 VALUES ($1, $2, $3, $4, $5)
@@ -399,9 +333,10 @@ export async function suggestLocation(
 	fields: LocationFields
 ): Promise<{ turf_location_id: string; entity_id: string }> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await findWritableTurf(client, turfId, userId, orgId))) {
+		if (!(await findWritableTurf(client, turfId, orgId))) {
 			throw error(403, 'This turf is closed or you are no longer assigned to it.');
 		}
 		if (!(await isInsideTurf(client, turfId, orgId, fields.latitude, fields.longitude))) {
@@ -452,6 +387,7 @@ export async function updateSuggestedLocation(
 	patch: LocationPatch
 ): Promise<{ entity_id: string; id: string }> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
 		if (!(await findEditableSuggestion(client, entityId, turfId, userId, orgId))) {
@@ -504,6 +440,7 @@ export async function withdrawSuggestedLocation(
 	entityId: string
 ): Promise<void> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	await withOrgTransaction(orgId, async (client) => {
 		if (!(await findEditableSuggestion(client, entityId, turfId, userId, orgId))) {
@@ -542,9 +479,10 @@ export async function proposeLocationEdit(
 	}
 
 	const { orgId, turfId } = await requireDoorOrg(userId, doorId);
+	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await findWritableTurf(client, turfId, userId, orgId))) {
+		if (!(await findWritableTurf(client, turfId, orgId))) {
 			throw error(403, 'This turf is closed or you are no longer assigned to it.');
 		}
 

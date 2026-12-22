@@ -1,3 +1,4 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import type { PoolClient } from 'pg';
@@ -17,6 +18,7 @@ import type {
 import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/platform-users.schema';
 import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
 import type { AuditEntry } from '$lib/shared/types/audit.types';
+import type { UserRowRecord } from '$lib/server/types/platform-users.types';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -31,20 +33,6 @@ const ROW_COLUMNS = `
 	${SUSPENDED} AS suspended, u.created_at,
 	${LAST_ACTIVE} AS last_active_day,
 	(SELECT COUNT(*) FROM auth.member m WHERE m.user_id = u.id) AS org_count`;
-
-interface UserRowRecord {
-	id: string;
-	name: string;
-	email: string;
-	username: string;
-	image: string | null;
-	email_verified: boolean;
-	two_factor_enabled: boolean;
-	suspended: boolean;
-	created_at: Date;
-	last_active_day: string | Date | null;
-	org_count: string;
-}
 
 function day(value: string | Date | null): string | null {
 	if (!value) return null;
@@ -79,7 +67,9 @@ function filterSql(filters: UserFilters) {
 	if (filters.q) {
 		params.push(likePattern(filters.q));
 		const p = `$${params.length}`;
-		clauses.push(`(lower(u.email) LIKE ${p} OR lower(u.name) LIKE ${p} OR lower(u.username) LIKE ${p})`);
+		clauses.push(
+			`(lower(u.email) LIKE ${p} OR lower(u.name) LIKE ${p} OR lower(u.username) LIKE ${p})`
+		);
 	}
 
 	switch (filters.status) {
@@ -126,7 +116,10 @@ export async function queryUsersPage(
 ): Promise<Page<PlatformUserRow>> {
 	const { where, params } = filterSql(filters);
 
-	const count = await POOL.query<{ count: string }>(`SELECT COUNT(*) AS count FROM auth.user u ${where}`, params);
+	const count = await POOL.query<{ count: string }>(
+		`SELECT COUNT(*) AS count FROM auth.user u ${where}`,
+		params
+	);
 	const totalCount = Number(count.rows[0]?.count ?? 0);
 	const page = clampPage(requested, totalCount, pageSize);
 
@@ -149,7 +142,11 @@ export async function queryUsersPage(
 }
 
 /** The users list. 403 without `access`. */
-export async function listUsers(userId: string, filters: UserFilters, page: number): Promise<Page<PlatformUserRow>> {
+export async function listUsers(
+	userId: string,
+	filters: UserFilters,
+	page: number
+): Promise<Page<PlatformUserRow>> {
 	return queryUsersPage(filters, page);
 }
 
@@ -199,8 +196,10 @@ export async function getUser(userId: string, targetId: string): Promise<Platfor
  * The orgs the user belongs to. Role names live behind org RLS, so they are
  * read inside each org; a user belongs to a handful of orgs at most.
  */
-export async function listUserMemberships(userId: string, targetId: string): Promise<UserMembership[]> {
-
+export async function listUserMemberships(
+	userId: string,
+	targetId: string
+): Promise<UserMembership[]> {
 	const result = await POOL.query<{
 		member_id: string;
 		organization_id: string;
@@ -269,20 +268,34 @@ export async function listUserSessions(userId: string, targetId: string): Promis
 		createdAt: r.created_at.toISOString(),
 		updatedAt: r.updated_at.toISOString(),
 		expiresAt: r.expires_at.toISOString(),
-		impersonatedBy: r.impersonated_by ? { id: r.impersonated_by, name: r.impersonator_name ?? 'Unknown' } : null
+		impersonatedBy: r.impersonated_by
+			? { id: r.impersonated_by, name: r.impersonator_name ?? 'Unknown' }
+			: null
 	}));
 }
 
-export async function listUserActivity(userId: string, targetId: string, page: number): Promise<Page<ActivityEntry>> {
+export async function listUserActivity(
+	userId: string,
+	targetId: string,
+	page: number
+): Promise<Page<ActivityEntry>> {
 	return queryActivityPage({ userId: targetId }, page);
 }
 
-export async function listUserEmails(userId: string, targetId: string, page: number): Promise<Page<EmailLogEntry>> {
+export async function listUserEmails(
+	userId: string,
+	targetId: string,
+	page: number
+): Promise<Page<EmailLogEntry>> {
 	const user = await findUser(targetId);
 	return queryEmailLogPage({ recipient: user.email }, page, 25);
 }
 
-export async function listUserAudit(userId: string, targetId: string, page: number): Promise<Page<AuditEntry>> {
+export async function listUserAudit(
+	userId: string,
+	targetId: string,
+	page: number
+): Promise<Page<AuditEntry>> {
 	return listAuditEventsFor(userId, { type: 'user', id: targetId }, page);
 }
 
@@ -294,29 +307,48 @@ async function findChangeable(targetId: string): Promise<PlatformUserDetail> {
 }
 
 /** Signs the user out of every session, or every session but `keepSessionId`. Returns how many ended. */
-export async function revokeUserSessions(userId: string, targetId: string, keepSessionId?: string): Promise<number> {
+export async function revokeUserSessions(
+	userId: string,
+	targetId: string,
+	keepSessionId?: string
+): Promise<number> {
 	await findUser(targetId);
 	return withTransaction(async (client) => {
 		const result = await client.query(
 			`DELETE FROM auth.session WHERE user_id = $1 AND ($2::uuid IS NULL OR id <> $2::uuid)`,
 			[targetId, keepSessionId ?? null]
 		);
-		await audit(userId, 'user.sessions.revoke', { type: 'user', id: targetId }, { count: result.rowCount ?? 0 }, client);
+		await audit(
+			userId,
+			'user.sessions.revoke',
+			{ type: 'user', id: targetId },
+			{ count: result.rowCount ?? 0 },
+			client
+		);
 		return result.rowCount ?? 0;
 	});
 }
 
 /** Ends one session. 404 for an unknown session. */
 export async function revokeSession(userId: string, sessionId: string): Promise<void> {
-
-	const owner = await POOL.query<{ user_id: string }>(`SELECT user_id FROM auth.session WHERE id = $1`, [sessionId]);
+	const owner = await POOL.query<{ user_id: string }>(
+		`SELECT user_id FROM auth.session WHERE id = $1`,
+		[sessionId]
+	);
 	if (!owner.rowCount) throw error(404, 'Session not found.');
 	await withTransaction(async (client) => {
-		const result = await client.query<{ user_id: string }>(`DELETE FROM auth.session WHERE id = $1 RETURNING user_id`, [
-			sessionId
-		]);
+		const result = await client.query<{ user_id: string }>(
+			`DELETE FROM auth.session WHERE id = $1 RETURNING user_id`,
+			[sessionId]
+		);
 		if (!result.rowCount) throw error(404, 'Session not found.');
-		await audit(userId, 'user.session.revoke', { type: 'user', id: result.rows[0].user_id }, { sessionId }, client);
+		await audit(
+			userId,
+			'user.session.revoke',
+			{ type: 'user', id: result.rows[0].user_id },
+			{ sessionId },
+			client
+		);
 	});
 }
 
@@ -325,7 +357,11 @@ export async function revokeSession(userId: string, sessionId: string): Promise<
  * unverified unless `emailVerified` says otherwise. 409 when the email or
  * username is taken.
  */
-export async function updateUser(userId: string, targetId: string, input: UpdateUserInput): Promise<PlatformUserDetail> {
+export async function updateUser(
+	userId: string,
+	targetId: string,
+	input: UpdateUserInput
+): Promise<PlatformUserDetail> {
 	const before = await findChangeable(targetId);
 	const sets: string[] = [];
 	const params: unknown[] = [];
@@ -336,10 +372,12 @@ export async function updateUser(userId: string, targetId: string, input: Update
 		changes[label] = { from, to: value };
 	};
 
-	if (input.name !== undefined && input.name !== before.name) set('name', input.name, 'name', before.name);
+	if (input.name !== undefined && input.name !== before.name)
+		set('name', input.name, 'name', before.name);
 	if (input.email !== undefined && input.email !== before.email) {
 		set('email', input.email, 'email', before.email);
-		if (input.emailVerified === undefined) set('email_verified', false, 'emailVerified', before.emailVerified);
+		if (input.emailVerified === undefined)
+			set('email_verified', false, 'emailVerified', before.emailVerified);
 	}
 	if (input.username !== undefined && input.username.toLowerCase() !== before.username) {
 		set('username', input.username.toLowerCase(), 'username', before.username);
@@ -355,13 +393,21 @@ export async function updateUser(userId: string, targetId: string, input: Update
 	try {
 		params.push(targetId);
 		await withTransaction(async (client) => {
-			await client.query(`UPDATE auth.user SET ${sets.join(', ')}, updated_at = now() WHERE id = $${params.length}`, params);
+			await client.query(
+				`UPDATE auth.user SET ${sets.join(', ')}, updated_at = now() WHERE id = $${params.length}`,
+				params
+			);
 			await audit(userId, 'user.update', { type: 'user', id: targetId }, { changes }, client);
 		});
 	} catch (e) {
 		if ((e as { code?: string }).code === UNIQUE_VIOLATION) {
 			const constraint = (e as { constraint?: string }).constraint ?? '';
-			throw error(409, constraint.includes('email') ? 'Another account uses that email.' : 'Another account uses that username.');
+			throw error(
+				409,
+				constraint.includes('email')
+					? 'Another account uses that email.'
+					: 'Another account uses that username.'
+			);
 		}
 		throw e;
 	}
@@ -381,8 +427,15 @@ export async function sendPasswordReset(userId: string, targetId: string): Promi
 	await requireMail();
 
 	const auth = await getAuth();
-	await auth.api.requestPasswordReset({ body: { email: user.email, redirectTo: '/auth/reset-password' } });
-	await audit(userId, 'user.password_reset.send', { type: 'user', id: targetId }, { email: user.email });
+	await auth.api.requestPasswordReset({
+		body: { email: user.email, redirectTo: '/auth/reset-password' }
+	});
+	await audit(
+		userId,
+		'user.password_reset.send',
+		{ type: 'user', id: targetId },
+		{ email: user.email }
+	);
 }
 
 /** Emails the user a new verification link. 409 when already verified. */
@@ -393,7 +446,12 @@ export async function sendVerificationEmail(userId: string, targetId: string): P
 
 	const auth = await getAuth();
 	await auth.api.sendVerificationEmail({ body: { email: user.email, callbackURL: '/' } });
-	await audit(userId, 'user.verification.send', { type: 'user', id: targetId }, { email: user.email });
+	await audit(
+		userId,
+		'user.verification.send',
+		{ type: 'user', id: targetId },
+		{ email: user.email }
+	);
 }
 
 /** Turns two-factor sign-in off, for someone locked out of their authenticator. */
@@ -404,7 +462,10 @@ export async function resetTwoFactor(userId: string, targetId: string): Promise<
 	const client = await POOL.connect();
 	try {
 		await client.query('BEGIN');
-		await client.query(`UPDATE auth.user SET two_factor_enabled = false, updated_at = now() WHERE id = $1`, [targetId]);
+		await client.query(
+			`UPDATE auth.user SET two_factor_enabled = false, updated_at = now() WHERE id = $1`,
+			[targetId]
+		);
 		await client.query(`DELETE FROM auth.two_factor WHERE user_id = $1`, [targetId]);
 		await audit(userId, 'user.two_factor.reset', { type: 'user', id: targetId }, {}, client);
 		await client.query('COMMIT');
@@ -419,7 +480,11 @@ export async function resetTwoFactor(userId: string, targetId: string): Promise<
 /**
  * Suspends the user: they cannot sign in until it ends, and every session
  * they have is ended now.  */
-export async function suspendUser(userId: string, targetId: string, input: SuspendUserInput): Promise<PlatformUserDetail> {
+export async function suspendUser(
+	userId: string,
+	targetId: string,
+	input: SuspendUserInput
+): Promise<PlatformUserDetail> {
 	if (userId === targetId) throw error(400, 'You cannot suspend yourself.');
 	await findChangeable(targetId);
 
@@ -465,8 +530,12 @@ export async function unsuspendUser(userId: string, targetId: string): Promise<P
 }
 
 /** Orgs where the user is the only owner, which deleting them would leave without one. */
-async function soleOwnedOrgs(client: PoolClient, targetId: string): Promise<{ id: string; name: string }[]> {
-	const isOwner = (alias: string) => `'owner' = ANY(string_to_array(replace(${alias}.role, ' ', ''), ','))`;
+async function soleOwnedOrgs(
+	client: PoolClient,
+	targetId: string
+): Promise<{ id: string; name: string }[]> {
+	const isOwner = (alias: string) =>
+		`'owner' = ANY(string_to_array(replace(${alias}.role, ' ', ''), ','))`;
 	// Lock the owner rows of the user's orgs first, so an owner removed at the
 	// same moment elsewhere waits for this check instead of slipping past it.
 	await client.query(
@@ -498,7 +567,11 @@ async function soleOwnedOrgs(client: PoolClient, targetId: string): Promise<{ id
  * in is removed, and they leave every org. `confirmEmail` must match the
  * account's email. 409 when they are an org's only owner or the last admin.
  */
-export async function deleteUser(userId: string, targetId: string, confirmEmail: string): Promise<void> {
+export async function deleteUser(
+	userId: string,
+	targetId: string,
+	confirmEmail: string
+): Promise<void> {
 	if (userId === targetId) throw error(400, 'You cannot delete your own account here.');
 	const user = await findChangeable(targetId);
 	if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
@@ -531,7 +604,13 @@ export async function deleteUser(userId: string, targetId: string, confirmEmail:
 		await client.query(`DELETE FROM auth.account WHERE user_id = $1`, [targetId]);
 		await client.query(`DELETE FROM auth.two_factor WHERE user_id = $1`, [targetId]);
 		await client.query(`DELETE FROM auth.member WHERE user_id = $1`, [targetId]);
-		await audit(userId, 'user.delete', { type: 'user', id: targetId }, { name: user.name, email: user.email }, client);
+		await audit(
+			userId,
+			'user.delete',
+			{ type: 'user', id: targetId },
+			{ name: user.name, email: user.email },
+			client
+		);
 		await client.query('COMMIT');
 	} catch (e) {
 		await client.query('ROLLBACK');
@@ -539,5 +618,4 @@ export async function deleteUser(userId: string, targetId: string, confirmEmail:
 	} finally {
 		client.release();
 	}
-
 }

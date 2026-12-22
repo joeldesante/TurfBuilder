@@ -39,6 +39,7 @@ import {
 	replacePluginConfig,
 	runPluginApi
 } from '$lib/server/services/organizations/plugin-installations.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const event = {} as never;
@@ -131,5 +132,18 @@ describe('runPluginApi', () => {
 			userId: 'u1',
 			config: { url: 'https://x' }
 		});
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['installPlugin', () => installPlugin('u1', ORG, 'feed'), 'create'],
+		['uninstallPlugin', () => uninstallPlugin('u1', ORG, 'feed'), 'delete'],
+		['replacePluginConfig', () => replacePluginConfig('u1', ORG, 'feed', { url: 'https://y' }), 'update'],
+		['runPluginApi', () => runPluginApi('u1', ORG, 'feed', 'GET', 'status', event), 'run']
+	])('%s checks plugin %s on the type', async (_name, run, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle('plugin').require).toHaveBeenCalledWith('u1', ORG, null, verb);
 	});
 });

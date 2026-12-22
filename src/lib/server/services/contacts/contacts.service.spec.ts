@@ -5,9 +5,9 @@ import {
 	createContactVersion,
 	insertContact,
 	readCurrentContact,
-	softDeleteContact,
-	type ContactFields
+	softDeleteContact
 } from '$lib/server/services/contacts/contacts.service';
+import type { ContactFields } from '$lib/server/types/contacts.types';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const ENTITY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';

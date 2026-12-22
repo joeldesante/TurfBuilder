@@ -1,13 +1,55 @@
+// TODO: Clean up this file, in this order:
+//
+// 1. Finish #221 (drop the old `filter` column and the on-read conversion).
+//    That removes convertOld, saveConverted, convertAllBucketFilters, both
+//    error classes, and the four different ways callers handle an
+//    unconvertible bucket (resolveOrFail 422, findBucketForPage `problem`,
+//    toBucket null, listBucketNavigation disabled). Do not just delete it:
+//    nothing has bulk-converted buckets since TB-252 removed /infra/migrate,
+//    so a bucket nobody opened since mid-October 2026 may still have only
+//    `filter`. Plan, as in the #237 contacts cutover: a script that runs
+//    convertAllBucketFilters and lists what it cannot convert (rebuild or
+//    delete those by hand), then a migration that refuses while any bucket
+//    has `filters IS NULL AND filter IS NOT NULL`, drops `filter`, and makes
+//    `filters` NOT NULL. Check each environment with:
+//      SELECT count(*) FROM universe.bucket WHERE filters IS NULL AND filter IS NOT NULL;
+//    If that is 0 everywhere, the script is not needed.
+// 2. One loader and one shape. The same bucket SELECT is written six times
+//    (selectBucket, findBucket, getBucket, withBucketGroup,
+//    listBucketNavigation, listBuckets) into four shapes (FoundBucket,
+//    BucketForPage, Bucket, the nav item). Use one loader returning
+//    { id, name, slug, created_at, filters, problem } and derive the rest.
+// 3. Split the file: the map section into bucket-map.service.ts, and
+//    queryBucketEntitiesPage / countBucketEntities into
+//    bucket-records.service.ts. Both only need withBucketGroup and
+//    buildFilterQuery.
+// 4. Remove wrappers and unused exports: replaceBucket (just calls
+//    updateBucket), findBucketBySlug / findBucketById (inline them), and stop
+//    exporting what nothing outside this file uses (findBucketForPage,
+//    queryBucketEntitiesPage, countBucketEntities, listBucketNavigation,
+//    UnconvertibleBucketError, bucketSections, convertAllBucketFilters).
+//
+// Also: listBuckets runs toBucket on every bucket before readableBuckets
+// drops the ones the caller cannot read; filter first. And
+// countBucketLocations' doc says 403, but a denied read answers 404.
+
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireBucketOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireBucketOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { bucketFiltersSchema } from '$lib/shared/schemas/filters.schema';
 import type { BucketFilters, FilterEntity, FilterGroup } from '$lib/shared/types/filters.types';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
-import { buildFilterQuery, convertStoredBucketFilter, LegacyFilterError } from '$lib/server/services/lists/filters.service';
-import type { FilterQuery } from '$lib/server/services/lists/filters.service';
+import {
+	buildFilterQuery,
+	convertStoredBucketFilter,
+	LegacyFilterError
+} from '$lib/server/services/lists/filters.service';
+import type { FilterQuery } from '$lib/shared/types/filters.types';
 import { envelopes } from '$lib/server/services/contacts/locations.service';
 import type { BucketMapViewportQuery } from '$lib/shared/schemas/bucket-map.schema';
 import type {
@@ -16,31 +58,18 @@ import type {
 	BucketMapViewport
 } from '$lib/shared/types/bucket-map.types';
 import { logger, zodIssues } from '$lib/server/utils/logger.util';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	Bucket,
+	BucketFiltersRow,
+	BucketForPage,
+	BucketInput,
+	BucketRow,
+	ConversionReport,
+	FoundBucket
+} from '$lib/server/types/buckets.types';
 
-export interface BucketInput {
-	name: string;
-	slug: string;
-	filters: BucketFilters;
-}
-
-export interface Bucket {
-	id: string;
-	org_id: string;
-	name: string;
-	slug: string;
-	/** What the bucket selects, or null for a bucket made before the filter editor whose old filter cannot be converted. */
-	filters: BucketFilters | null;
-	created_at: string;
-}
-
-/** A bucket row as stored, with both the old and the new filter column. */
-interface BucketRow extends Omit<Bucket, 'filters'> {
-	filter: unknown;
-	filters: unknown;
-}
-
-// There are no bucket.* permission keys yet, so buckets use the same staff
-// check as list documents.
+const buckets = abacResource('bucket');
 
 const COLUMNS = 'id, org_id, name, slug, filter, filters, created_at';
 
@@ -61,13 +90,6 @@ function isSlugTaken(e: unknown): boolean {
 // directly. That is what lets the old column be dropped once every bucket has
 // been converted (see issue #221).
 // ---------------------------------------------------------------------------
-
-/** The columns `resolveBucketFilters` needs from a bucket row. */
-export interface BucketFiltersRow {
-	id: string;
-	filter: unknown;
-	filters: unknown;
-}
 
 /** A bucket whose old filter has no faithful equivalent, so it cannot be used until it is rebuilt. */
 export class UnconvertibleBucketError extends Error {
@@ -177,7 +199,9 @@ async function resolveOrFail(
 	}
 }
 
-/** Which kinds of record a bucket includes, for navigation that does not need the filters themselves. */
+/** Which kinds of record a bucket includes, for navigation that does not need the filters themselves. *
+ * @abac-public pure: reads nothing
+ */
 export function bucketSections(filters: BucketFilters): {
 	people: { enabled: boolean };
 	locations: { enabled: boolean };
@@ -188,18 +212,11 @@ export function bucketSections(filters: BucketFilters): {
 	};
 }
 
-export interface ConversionReport {
-	/** Buckets converted by this run. */
-	converted: number;
-	/** Buckets that already had filters. */
-	alreadyDone: number;
-	/** Buckets that could not be converted, and why. They keep working only through their old filter. */
-	failed: { orgId: string; bucketId: string; slug: string; reason: string }[];
-}
-
 /**
  * Converts every bucket that has not been yet, across all organizations, and
  * reports the ones that could not be. Safe to run repeatedly.
+ *
+ * @abac-public maintenance across every org with no caller, run from scripts
  */
 export async function convertAllBucketFilters(): Promise<ConversionReport> {
 	const report: ConversionReport = { converted: 0, alreadyDone: 0, failed: [] };
@@ -325,13 +342,6 @@ export async function countBucketEntities(
 // Finding buckets, for pages and layouts
 // ---------------------------------------------------------------------------
 
-type FoundBucket = { id: string; name: string; slug: string; filters: BucketFilters };
-
-/** A bucket as the pages inside it see it: `filters` is null, with the reason, when its old filter cannot be converted. */
-export type BucketForPage =
-	| (FoundBucket & { problem: null })
-	| (Omit<FoundBucket, 'filters'> & { filters: null; problem: string });
-
 /** Finds one bucket by a column of the organization's buckets, without resolving its filters. */
 async function selectBucket(
 	client: PoolClient,
@@ -403,8 +413,8 @@ export async function findBucketForPage(
 }
 
 /**
- * What every page inside a bucket needs: the bucket by slug. 403 without staff
- * access, 404 when the organization has no bucket by that slug. How many
+ * What every page inside a bucket needs: the bucket by slug. 404 when the
+ * organization has no bucket by that slug or the caller may not read it. How many
  * locations it matches is countBucketLocations(), kept apart so a page does not
  * wait for the count.
  */
@@ -413,13 +423,13 @@ export async function getBucketPage(
 	orgId: string,
 	slug: string
 ): Promise<{ bucket: BucketForPage }> {
-	return withOrgTransaction(orgId, async (client) => {
+	const bucket = await withOrgTransaction(orgId, (client) =>
+		findBucketForPage(client, orgId, slug)
+	);
+	if (!bucket) throw error(404, 'Bucket not found');
+	await buckets.require(userId, orgId, bucket.id, 'read');
 
-		const bucket = await findBucketForPage(client, orgId, slug);
-		if (!bucket) throw error(404, 'Bucket not found');
-
-		return { bucket };
-	});
+	return { bucket };
 }
 
 /**
@@ -428,8 +438,12 @@ export async function getBucketPage(
  * access.
  */
 export function countBucketLocations(userId: string, bucketId: string): Promise<number | null> {
-	return withBucketGroup<number | null>(userId, bucketId, 'locations', null, (client, orgId, group) =>
-		countBucketEntities(client, orgId, 'locations', group)
+	return withBucketGroup<number | null>(
+		userId,
+		bucketId,
+		'locations',
+		null,
+		(client, orgId, group) => countBucketEntities(client, orgId, 'locations', group)
 	);
 }
 
@@ -457,11 +471,20 @@ export async function listBucketNavigation(client: PoolClient, orgId: string) {
 	return buckets;
 }
 
-/** `listBucketNavigation` for the staff layout. */
+/** The buckets among `rows` the user may read. */
+async function readableBuckets<T extends { id: string }>(
+	userId: string,
+	orgId: string,
+	rows: T[]
+): Promise<T[]> {
+	const allowed = await Promise.all(rows.map((row) => buckets.can(userId, orgId, row.id, 'read')));
+	return rows.filter((_, index) => allowed[index]);
+}
+
+/** `listBucketNavigation` for the staff layout, limited to the buckets the caller may read. */
 export async function getBucketNavigation(userId: string, orgId: string) {
-	return withOrgTransaction(orgId, async (client) => {
-		return listBucketNavigation(client, orgId);
-	});
+	const all = await withOrgTransaction(orgId, (client) => listBucketNavigation(client, orgId));
+	return readableBuckets(userId, orgId, all);
 }
 
 // ---------------------------------------------------------------------------
@@ -487,29 +510,34 @@ async function toBucket(client: PoolClient, orgId: string, row: BucketRow): Prom
 	}
 }
 
-/** The organization's buckets, newest first. 404 unless the caller is a member. */
+/** The organization's buckets the caller may read, newest first. 404 unless the caller is a member. */
 export async function listBuckets(userId: string, orgId: string): Promise<Bucket[]> {
 	await requireActiveMembership(userId, orgId);
 
-	return withOrgTransaction(orgId, async (client) => {
+	const all = await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<BucketRow>(
 			`SELECT ${COLUMNS} FROM universe.bucket
 			 WHERE org_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC`,
 			[orgId]
 		);
-		const buckets: Bucket[] = [];
-		for (const row of result.rows) buckets.push(await toBucket(client, orgId, row));
-		return buckets;
+		const rows: Bucket[] = [];
+		for (const row of result.rows) rows.push(await toBucket(client, orgId, row));
+		return rows;
 	});
+	return readableBuckets(userId, orgId, all);
 }
 
-/** Creates a bucket in the organization. 409 when the slug is taken there. */
+/**
+ * Creates a bucket in the organization. The creator gets no grant of their own
+ * on it: what they may do with it comes from their roles. 409 when the slug is taken there.
+ */
 export async function createBucket(
 	userId: string,
 	orgId: string,
 	input: BucketInput
 ): Promise<Bucket> {
 	await requireActiveMembership(userId, orgId);
+	await buckets.require(userId, orgId, null, 'create');
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
@@ -519,7 +547,8 @@ export async function createBucket(
 				 RETURNING ${COLUMNS}`,
 				[input.name, input.slug, orgId, JSON.stringify(input.filters)]
 			);
-			return toBucket(client, orgId, result.rows[0]);
+			const bucket = result.rows[0];
+			return toBucket(client, orgId, bucket);
 		});
 	} catch (e) {
 		if (isSlugTaken(e)) throw error(409, 'A bucket with that slug already exists');
@@ -530,9 +559,9 @@ export async function createBucket(
 /** One bucket. 404 when it is in none of the caller's orgs. */
 export async function getBucket(userId: string, bucketId: string): Promise<Bucket> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await buckets.require(userId, orgId, bucketId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<BucketRow>(
 			`SELECT ${COLUMNS} FROM universe.bucket
 			 WHERE id = $1 AND org_id = $2 AND deleted_at IS NULL`,
@@ -562,10 +591,10 @@ export async function updateBucket(
 	input: Partial<BucketInput>
 ): Promise<Bucket> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await buckets.require(userId, orgId, bucketId, 'update');
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
-
 			// COALESCE keeps the stored value for any field the caller left out.
 			const result = await client.query<BucketRow>(
 				`UPDATE universe.bucket
@@ -599,9 +628,9 @@ export async function updateBucket(
  */
 export async function deleteBucket(userId: string, bucketId: string): Promise<void> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await buckets.require(userId, orgId, bucketId, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query(
 			`UPDATE universe.bucket SET deleted_at = now()
 			 WHERE id = $1 AND org_id = $2 AND deleted_at IS NULL`,
@@ -614,7 +643,7 @@ export async function deleteBucket(userId: string, bucketId: string): Promise<vo
 /**
  * Runs `fn` with the filter group a bucket uses for one kind of record, or
  * answers `empty` when the bucket does not include that kind. 404 when the
- * bucket is in none of the caller's orgs.
+ * bucket is in none of the caller's orgs or the caller may not read it.
  */
 async function withBucketGroup<T>(
 	userId: string,
@@ -624,9 +653,9 @@ async function withBucketGroup<T>(
 	fn: (client: PoolClient, orgId: string, group: FilterGroup) => Promise<T>
 ): Promise<T> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await buckets.require(userId, orgId, bucketId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<BucketRow>(
 			`SELECT ${COLUMNS} FROM universe.bucket
 			 WHERE id = $1 AND org_id = $2 AND deleted_at IS NULL`,
@@ -679,6 +708,8 @@ const CLUSTER_CELL_PX = 60;
 /**
  * The grid cell size in degrees of longitude for a zoom: CLUSTER_CELL_PX on
  * screen. MapLibre draws the world 512 pixels wide at zoom 0.
+ *
+ * @abac-public pure: reads nothing
  */
 export function clusterCellDegrees(zoom: number): number {
 	return (360 / (512 * 2 ** zoom)) * CLUSTER_CELL_PX;

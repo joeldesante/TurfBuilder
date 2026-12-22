@@ -10,6 +10,11 @@
 #       grantee.uuid               string        User or role id.
 #       grantee.type               string        "user" or "role".
 #       grantee.authorizedActions  list<string>  Actions this grantee may perform; "*" means all.
+#     resource.attributes map<string, dyn>  Facts about this one resource, by type
+#                                           (ATTRIBUTE_LOADERS in abac.service.ts).
+#                                           Empty for a type-level check, so test
+#                                           with has() first.
+#       turf, list: expired  bool      expires_at has passed.
 #
 #   action    string      The action being attempted (lowercase), e.g. "survey:delete".
 #
@@ -28,3 +33,31 @@ name = "Subject may act upon resources they are granted through an assigned role
 effect = "allow"
 actions = ["*"]
 condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && (action in g.authorizedActions || "*" in g.authorizedActions))'
+
+# Joining a turf by its code grants turf:read and turf:canvass for good. Once
+# the turf expires those grants stop working. Organizers who still need the
+# turf (its history, its results) hold turf:access_expired, directly or through
+# a role, or a grant of every action.
+[[policy]]
+name = "Subject may not act upon an expired turf without turf:access_expired"
+effect = "deny"
+actions = ["turf:read", "turf:update", "turf:delete", "turf:canvass"]
+condition = '''
+has(resource.attributes.expired) && resource.attributes.expired == true
+&& !resource.grantees.exists(g,
+	(g.uuid == subject.uuid || g.uuid in subject.roles)
+	&& ("turf:access_expired" in g.authorizedActions || "*" in g.authorizedActions))
+'''
+
+# The same for lists: once a list expires, only those holding
+# list:access_expired (or a grant of every action) still reach it.
+[[policy]]
+name = "Subject may not act upon an expired list without list:access_expired"
+effect = "deny"
+actions = ["list:read", "list:update", "list:delete"]
+condition = '''
+has(resource.attributes.expired) && resource.attributes.expired == true
+&& !resource.grantees.exists(g,
+	(g.uuid == subject.uuid || g.uuid in subject.roles)
+	&& ("list:access_expired" in g.authorizedActions || "*" in g.authorizedActions))
+'''

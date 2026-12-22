@@ -1,12 +1,26 @@
+// @abac-public-file renders a document in the background after createDocument checked access
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { uploadObject, StorageNotConfiguredError } from '$lib/server/services/platform/storage.service';
+import {
+	uploadObject,
+	StorageNotConfiguredError
+} from '$lib/server/services/platform/storage.service';
 import { generatePDF } from '$lib/server/services/rendering/pdf-engine.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import { openMapRenderer, type MapRenderer } from '$lib/server/services/maps/map-engine.service';
+import { openMapRenderer } from '$lib/server/services/maps/map-engine.service';
+import type { MapRenderer } from '$lib/server/types/map-engine.types';
 import TEMPLATE from './templates/list-document.html?raw';
 import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
 import { logger } from '$lib/server/utils/logger.util';
+import type {
+	Boundary,
+	DocumentLocation,
+	ListDocumentData,
+	ListDocumentJob,
+	LocationRow,
+	MapInput,
+	RunStats
+} from '$lib/server/types/list-document.types';
 
 /** The columns of LocationRow, from contact `c` at address version `a`. */
 const SNAPSHOT_COLUMNS = `
@@ -43,57 +57,6 @@ export class ListDocumentError extends Error {
 
 export const GENERIC_FAILURE =
 	'The PDF could not be generated. Try again, or ask an administrator if it keeps happening.';
-
-export interface ListDocumentJob {
-	orgId: string;
-	documentId: string;
-	listId: string;
-	storageKey: string;
-	/** IANA zone to print times in; the server's own zone when omitted. Replaced by the org setting in #183. */
-	timeZone?: string;
-}
-
-interface LocationRow {
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	latitude: number | null;
-	longitude: number | null;
-}
-
-type Boundary = GeoJSON.Polygon | GeoJSON.MultiPolygon;
-
-interface DocumentLocation {
-	/** Position in its table, 1-based. Matches the marker label on the map. */
-	number: number;
-	name: string;
-	address: string;
-}
-
-/** The data list-document.html renders. */
-type ListDocumentData = {
-	list: { name: string };
-	generatedAt: string;
-	expires: { date: string; time: string; timezone: string };
-	map?: string;
-	locations: DocumentLocation[];
-	turfs: { code: string; map?: string; locations: DocumentLocation[] }[];
-};
-
-/** What a run measured, logged with its outcome to show where time and memory went. */
-interface RunStats {
-	locations?: number;
-	turfs?: number;
-	maps?: number;
-	loadMs?: number;
-	mapsMs?: number;
-	pdfMs?: number;
-	uploadMs?: number;
-	pdfBytes?: number;
-}
-
 const elapsed = (since: number) => Math.round(performance.now() - since);
 const rssMb = () => Math.round(process.memoryUsage.rss() / 1024 / 1024);
 
@@ -143,7 +106,10 @@ export async function generateListDocument(job: ListDocumentJob): Promise<void> 
 			'List document failed'
 		);
 		await fail(job, userMessage(e)).catch((err) =>
-			logger.error({ err, ...context }, 'List document failure could not be saved on its row; it will stay pending')
+			logger.error(
+				{ err, ...context },
+				'List document failure could not be saved on its row; it will stay pending'
+			)
 		);
 		await recordEvent('document.failed', {
 			orgId: job.orgId,
@@ -311,11 +277,6 @@ function toDocumentLocation(row: LocationRow, index: number): DocumentLocation {
 		address: [row.address_line_1, row.city, region].filter(Boolean).join(', ')
 	};
 }
-
-type MapInput = {
-	boundary?: Boundary;
-	points: { latitude: number; longitude: number; label: string }[];
-};
 
 /**
  * A map of the rows as markers numbered by table position, as a data URI the

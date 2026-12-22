@@ -3,6 +3,9 @@ import { withOrgTransaction } from '$lib/server/services/platform/database.servi
 import { requireBucketOrg, requireScriptOrg } from '$lib/server/services/access/list-access.service';
 import type { CreateScriptInput, UpdateScriptInput } from '$lib/shared/schemas/scripts.schema';
 import type { Script, ScriptSummary } from '$lib/shared/types/scripts.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+const scripts = abacResource('script');
 
 // The table names the bucket column `bucket`; callers see `bucket_id`.
 const SUMMARY_COLUMNS = 'id, bucket AS bucket_id, name, updated_at';
@@ -14,6 +17,7 @@ export async function listBucketScripts(
 	bucketId: string
 ): Promise<ScriptSummary[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await scripts.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 
@@ -28,13 +32,19 @@ export async function listBucketScripts(
 	});
 }
 
-/** Creates a script in a bucket, empty unless contents are given. 404 when the bucket is in none of the caller's orgs. */
+/**
+ * Creates a script in a bucket, empty unless contents are given. The creator
+ * gets no grant of their own on it: what they may do with it comes from their
+ * roles. 404 when the bucket is in none of the
+ * caller's orgs.
+ */
 export async function createScript(
 	userId: string,
 	bucketId: string,
 	input: CreateScriptInput
 ): Promise<Script> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await scripts.require(userId, orgId, null, 'create');
 
 	return withOrgTransaction(orgId, async (client) => {
 
@@ -44,13 +54,15 @@ export async function createScript(
 			 RETURNING ${SCRIPT_COLUMNS}`,
 			[input.name, input.contents ?? '', bucketId, orgId]
 		);
-		return result.rows[0];
+		const script = result.rows[0];
+		return script;
 	});
 }
 
 /** One script with its text. 404 when it is in none of the caller's orgs. */
 export async function getScript(userId: string, scriptId: string): Promise<Script> {
 	const orgId = await requireScriptOrg(userId, scriptId);
+	await scripts.require(userId, orgId, scriptId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 
@@ -70,6 +82,7 @@ export async function updateScript(
 	input: UpdateScriptInput
 ): Promise<Script> {
 	const orgId = await requireScriptOrg(userId, scriptId);
+	await scripts.require(userId, orgId, scriptId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
 

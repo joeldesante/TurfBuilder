@@ -1,6 +1,7 @@
+// @abac-public-file product analytics plumbing; no org data
 import { logger, scrubMessage } from '$lib/server/utils/logger.util';
-import type { ObservabilitySettings } from '$lib/shared/types/system-settings.types';
 import type { AnalyticsProvider } from '../../../types/analytics.types';
+import type { AnalyticsSettings } from '$lib/server/types/analytics.types';
 
 /**
  * Product analytics, behind one interface so an install can use PostHog or
@@ -21,8 +22,6 @@ const NOOP: AnalyticsProvider = {
 let current: AnalyticsProvider = NOOP;
 let currentKey = 'none';
 
-type AnalyticsSettings = ObservabilitySettings['analytics'];
-
 function keyOf(settings: AnalyticsSettings): string {
 	if (settings.provider === 'posthog' && settings.posthogHost && settings.posthogToken) {
 		return `posthog|${settings.posthogHost}|${settings.posthogToken}`;
@@ -39,7 +38,9 @@ export async function configureAnalytics(settings: AnalyticsSettings): Promise<v
 	currentKey = key;
 	const previous = current;
 	current = NOOP;
-	previous.shutdown().catch((err) => logger.warn({ err }, 'Previous analytics provider did not shut down cleanly'));
+	previous
+		.shutdown()
+		.catch((err) => logger.warn({ err }, 'Previous analytics provider did not shut down cleanly'));
 
 	if (key === 'none') {
 		logger.info({ provider: 'none' }, 'Product analytics off');
@@ -78,7 +79,11 @@ export const analytics = {
 	},
 
 	/** Reports an error with its message and stack scrubbed. Never throws. */
-	captureException(error: unknown, distinctId?: string, properties?: Record<string, unknown>): void {
+	captureException(
+		error: unknown,
+		distinctId?: string,
+		properties?: Record<string, unknown>
+	): void {
 		try {
 			current.captureException(scrubbedError(error), distinctId, properties);
 		} catch (err) {

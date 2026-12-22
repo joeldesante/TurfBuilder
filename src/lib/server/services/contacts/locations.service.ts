@@ -3,16 +3,46 @@ import type { PoolClient } from 'pg';
 import Papa from 'papaparse';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireLocationOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
-import type { AddressFields } from '$lib/schemas/address.schema';
+import {
+	requireLocationOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import type { LocationFields, LocationPatch } from '$lib/schemas/location.schema';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
 import { editedAddress, locationToAddress } from '$lib/shared/utils/location-address.util';
 import { logger } from '$lib/server/utils/logger.util';
-import { createAddressVersion, insertAddress, softDeleteAddress } from '$lib/server/services/contacts/addresses.service';
-import { createContactVersion, insertContact, softDeleteContact } from '$lib/server/services/contacts/contacts.service';
-import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns.service';
+import {
+	createAddressVersion,
+	insertAddress,
+	softDeleteAddress
+} from '$lib/server/services/contacts/addresses.service';
+import {
+	createContactVersion,
+	insertContact,
+	softDeleteContact
+} from '$lib/server/services/contacts/contacts.service';
+import {
+	currentAddressJoin,
+	locationColumns
+} from '$lib/server/services/contacts/contact-columns.service';
+import type {
+	CurrentVersion,
+	EditTarget,
+	ImportResult,
+	LocationDetail,
+	LocationVersion,
+	LocationsOverview,
+	LockedLocation,
+	OrgLocationRow,
+	PendingProposal,
+	ProposalFields,
+	Viewport
+} from '$lib/server/types/locations.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+/** A location by its entity id, the id that stays the same across its versions. */
+const locations = abacResource('location');
 
 /**
  * Locations: what the pages call a contact at its address. Every location so
@@ -78,14 +108,6 @@ async function defaultCountry(client: PoolClient, orgId: string): Promise<string
 	return result.rows[0]?.country_code ?? FALLBACK_COUNTRY;
 }
 
-export interface LocationVersion {
-	entityId: string;
-	/** The contact version. */
-	versionId: string;
-	/** The address version the contact version is at. */
-	addressId: string;
-}
-
 /**
  * Creates a location: a new address and a contact at it.
  *
@@ -137,16 +159,6 @@ export async function insertLocation(
 	);
 
 	return { entityId: contact.entityId, versionId: contact.versionId, addressId: address.versionId };
-}
-
-interface LockedLocation {
-	contactId: string;
-	type: string;
-	metadata: Record<string, unknown>;
-	addressEntityId: string;
-	addressId: string;
-	address: AddressFields;
-	fields: LocationFields;
 }
 
 /**
@@ -368,11 +380,6 @@ export async function deleteUnreviewedLocation(
 	return true;
 }
 
-export interface CurrentVersion extends LocationFields {
-	id: string;
-	entity_id: string;
-}
-
 /**
  * Reads the live version of a location as flat fields, ready to be merged
  * with a partial patch. Locks it, like the version write that follows.
@@ -393,6 +400,8 @@ export async function readCurrentVersion(
  * Merges a partial patch over a current version, producing the complete field
  * set a new version requires. Keys absent from the patch keep their current
  * value; keys explicitly set to null are cleared.
+ *
+ * @abac-public pure: reads nothing
  */
 export function mergeLocationFields(
 	current: LocationFields,
@@ -424,12 +433,6 @@ export function mergeLocationFields(
 // sends, and becomes a new version of the location only on approval.
 // ---------------------------------------------------------------------------
 
-export interface EditTarget {
-	/** The turf door the canvasser was looking at. */
-	turfLocationId: string;
-	orgEntityId: string;
-}
-
 /**
  * Resolves the door a canvasser is correcting, confirming it is on their turf.
  *
@@ -452,21 +455,6 @@ export async function findEditTarget(
 	const row = result.rows[0];
 	if (!row) return null;
 	return { turfLocationId: row.turf_location_id, orgEntityId: row.org_entity_id };
-}
-
-export interface ProposalFields {
-	name?: string | null;
-	address_line_1?: string | null;
-	address_line_2?: string | null;
-	address_line_3?: string | null;
-	city?: string | null;
-	state_or_region?: string | null;
-	postal_code?: string | null;
-	country_code?: string | null;
-	latitude?: number;
-	longitude?: number;
-	photo_keys?: string[];
-	note?: string | null;
 }
 
 /** Records a proposed correction for an organizer to review. */
@@ -515,23 +503,6 @@ export async function insertEditProposal(
 	return result.rows[0].id;
 }
 
-export interface PendingProposal {
-	id: string;
-	org_entity_id: string;
-	turf_location_id: string | null;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	address_line_3: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	latitude: number | null;
-	longitude: number | null;
-	photo_keys: string[];
-}
-
 /** Loads a proposal that is still awaiting review, locking it. */
 export async function findPendingProposal(
 	client: PoolClient,
@@ -560,6 +531,8 @@ export async function findPendingProposal(
  * proposal means "not proposed", not "clear this field". That does mean a
  * correction cannot blank a field, which is the right trade for a form filled
  * in on a phone on a doorstep.
+ *
+ * @abac-public pure: reads nothing
  */
 export function applyProposal(current: LocationFields, proposal: PendingProposal): LocationFields {
 	const pick = <T>(proposed: T | null, currentValue: T): T =>
@@ -616,22 +589,6 @@ export async function applyApprovedProposal(
 // Reads
 // ---------------------------------------------------------------------------
 
-export interface OrgLocationRow {
-	id: string;
-	entity_id: string;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	latitude: number | null;
-	longitude: number | null;
-	photo_keys: string[];
-	suggestion_status: 'tentative' | 'approved' | null;
-}
-
 /**
  * One alphabetical page of the org's current locations. For callers that
  * already hold an org transaction and have checked `location.read`.
@@ -667,6 +624,7 @@ export async function listOrgLocations(
 	requested: number
 ): Promise<Page<OrgLocationRow>> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, (client) => queryOrgLocationsPage(client, orgId, requested));
 }
@@ -678,13 +636,13 @@ export const ViewportSchema = z.object({
 	north: z.coerce.number().min(-90).max(90)
 });
 
-export type Viewport = z.infer<typeof ViewportSchema>;
-
 /**
  * Splits a viewport into the boxes PostGIS can envelope. A map panned across
  * the antimeridian reports a western edge greater than its eastern one; passed
  * to ST_MakeEnvelope as-is that describes an inside-out box and matches
  * nothing, so it becomes two boxes meeting at 180 degrees.
+ *
+ * @abac-public pure: reads nothing
  */
 export function envelopes(v: Viewport): [number, number, number, number][] {
 	if (v.west <= v.east) return [[v.west, v.south, v.east, v.north]];
@@ -705,6 +663,7 @@ export async function listLocationsInViewport(
 	viewport: Viewport
 ): Promise<{ locations: OrgLocationRow[]; truncated: boolean }> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'read');
 	const boxes = envelopes(viewport);
 
 	// $1 is the org, so each box's four corners start at $2.
@@ -749,6 +708,7 @@ export async function createOrgLocation(
 	fields: LocationFields
 ): Promise<{ entity_id: string; id: string }> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'create');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { entityId, versionId } = await insertLocation(client, orgId, fields, userId, 'manual');
@@ -768,6 +728,7 @@ export async function updateLocation(
 ): Promise<{ entity_id: string; id: string }> {
 	const orgId = await requireLocationOrg(userId, entityId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, entityId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const current = await readCurrentVersion(client, orgId, entityId);
@@ -794,6 +755,7 @@ export async function updateLocation(
 export async function deleteLocation(userId: string, entityId: string): Promise<void> {
 	const orgId = await requireLocationOrg(userId, entityId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, entityId, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
 		const closed = await softDeleteLocation(client, orgId, entityId);
@@ -823,12 +785,6 @@ const ImportRowSchema = z.object({
 		.max(180, 'longitude must be between -180 and 180')
 });
 
-export interface ImportResult {
-	imported: number;
-	skipped: number;
-	errors: { row: number; reason: string }[];
-}
-
 /**
  * Imports locations from CSV text with a header row: name, address_line_1,
  * address_line_2, city, state_or_region, postal_code, country_code, latitude,
@@ -842,6 +798,7 @@ export async function importLocationsCsv(
 	text: string
 ): Promise<ImportResult> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'create');
 
 	const candidates = Papa.parse<Record<string, unknown>>(text, {
 		header: true,
@@ -891,15 +848,10 @@ export async function importLocationsCsv(
 	return { imported: valid.length, skipped: candidates.length - valid.length, errors };
 }
 
-export interface LocationsOverview extends Page<OrgLocationRow> {
-	/** The box around every current location, or null when there are none. */
-	bounds: { west: number; south: number; east: number; north: number } | null;
-}
-
 /**
  * The data browser's opening view: one page of the org's locations and the
  * box the map should fit to. 404 unless the caller is a member, 403 without
- * `location.read`.
+ * `location:read` on every location.
  */
 export async function getLocationsOverview(
 	userId: string,
@@ -907,6 +859,7 @@ export async function getLocationsOverview(
 	requested: number
 ): Promise<LocationsOverview> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const page = await queryOrgLocationsPage(client, orgId, requested);
@@ -937,18 +890,6 @@ export async function getLocationsOverview(
 	});
 }
 
-export interface LocationDetail {
-	id: string;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	address_line_3: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-}
-
 /**
  * A location in a bucket, by the id of its current contact version (the id a
  * bucket's rows carry). 404 when that is not a current version in the org,
@@ -960,6 +901,8 @@ export async function getLocationByVersion(
 	versionId: string
 ): Promise<LocationDetail> {
 	await requireActiveMembership(userId, orgId);
+	// A version id is not the entity id grants name, so this checks the type as a whole.
+	await locations.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<LocationDetail>(

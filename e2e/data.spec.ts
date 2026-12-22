@@ -244,10 +244,7 @@ test.describe('reviewing suggestions', () => {
 		const survey = await world.createSurvey(staff, bucket.id);
 		const turf = await world.createTurf(staff, org, { listId: list.id, surveyId: survey.id });
 		const volunteer = await world.as(org, 'volunteer');
-		await world.db.query(
-			`INSERT INTO universe.turf_user (turf_id, user_id, org_id) VALUES ($1, $2, $3)`,
-			[turf.id, volunteer.user.id, org.id]
-		);
+		await world.joinTurf(org, volunteer.user, turf.id);
 		const base = `/api/v1/turfs/${turf.id}/locations`;
 		const added = await volunteer.request.post(base, {
 			data: {

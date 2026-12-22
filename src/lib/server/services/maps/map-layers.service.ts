@@ -3,6 +3,9 @@ import { withOrgTransaction } from '$lib/server/services/platform/database.servi
 import { requireMapLayerOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import type { CreateMapLayerInput, UpdateMapLayerInput } from '$lib/shared/schemas/map-layers.schema';
 import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+const mapLayers = abacResource('map_layer');
 
 /**
  * Map layers are GeoJSON shape sets an organization draws over its maps, each
@@ -20,6 +23,7 @@ const COLUMNS = `${SUMMARY_COLUMNS}, geojson`;
 /** The org's map layers without their shapes, top first. 404 unless the caller is a member, 403 without staff access. */
 export async function listMapLayers(userId: string, orgId: string): Promise<MapLayerSummary[]> {
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayerSummary>(
@@ -39,6 +43,7 @@ export async function listMapLayers(userId: string, orgId: string): Promise<MapL
  */
 export async function listMapLayersWithShapes(userId: string, orgId: string): Promise<MapLayer[]> {
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayer>(
@@ -62,6 +67,7 @@ export async function createMapLayer(
 	input: CreateMapLayerInput
 ): Promise<MapLayerSummary> {
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, null, 'create');
 
 	return withOrgTransaction(orgId, async (client) => {
 		await client.query(
@@ -75,7 +81,8 @@ export async function createMapLayer(
 			 RETURNING ${SUMMARY_COLUMNS}`,
 			[orgId, input.name, input.color, input.label_field, JSON.stringify(input.geojson)]
 		);
-		return result.rows[0];
+		const layer = result.rows[0];
+		return layer;
 	});
 }
 
@@ -83,6 +90,7 @@ export async function createMapLayer(
 export async function getMapLayer(userId: string, layerId: string): Promise<MapLayer> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, layerId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayer>(
@@ -102,6 +110,7 @@ export async function updateMapLayer(
 ): Promise<MapLayerSummary> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, layerId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
 		// Each column keeps its value unless the input names it; label_field can be set to null.
@@ -131,6 +140,7 @@ export async function updateMapLayer(
 export async function deleteMapLayer(userId: string, layerId: string): Promise<void> {
 	const orgId = await requireMapLayerOrg(userId, layerId);
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, layerId, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
 		await client.query(`DELETE FROM public.map_layer WHERE id = $1 AND organization_id = $2`, [
@@ -147,6 +157,7 @@ export async function deleteMapLayer(userId: string, layerId: string): Promise<v
  */
 export async function reorderMapLayers(userId: string, orgId: string, ids: string[]): Promise<void> {
 	await requireActiveMembership(userId, orgId);
+	await mapLayers.require(userId, orgId, null, 'update');
 
 	await withOrgTransaction(orgId, async (client) => {
 		// Locked so a layer added or deleted meanwhile cannot slip past the comparison.

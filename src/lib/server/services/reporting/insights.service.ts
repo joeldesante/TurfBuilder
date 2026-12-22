@@ -1,8 +1,22 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireSurveyOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireSurveyOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	ResponseRow,
+	SurveyResultLocation,
+	SurveyResultsQuery
+} from '$lib/server/types/insights.types';
+
+const people = abacResource('person');
+const locations = abacResource('location');
+/** Survey answers. Reading a survey does not show its answers: a canvasser reads their turf's survey. */
+const responses = abacResource('response');
 
 /** Counts and survey results for the staff insight pages. */
 
@@ -12,6 +26,8 @@ export async function getUniverseStats(
 	orgId: string
 ): Promise<{ people: number; locations: number }> {
 	await requireActiveMembership(userId, orgId);
+	await people.require(userId, orgId, null, 'read');
+	await locations.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{ people: string; locations: string }>(
@@ -37,47 +53,11 @@ export const SurveyResultsQuerySchema = z.object({
 	endDate: dateString.nullable().optional()
 });
 
-export type SurveyResultsQuery = z.infer<typeof SurveyResultsQuerySchema>;
-
-export interface SurveyResultLocation {
-	id: string;
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	latitude: number;
-	longitude: number;
-	questions: {
-		id: string;
-		text: string;
-		type: string;
-		choices: string[];
-		orderIndex: number;
-		responses: { value: string; respondedAt: string; respondedBy: string | null }[];
-	}[];
-}
-
-interface ResponseRow {
-	location_key: string;
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	latitude: number | null;
-	longitude: number | null;
-	question_id: string;
-	question_text: string;
-	question_type: string;
-	choices: string[];
-	order_index: number;
-	response_value: string | null;
-	responded_at: string;
-	responded_by: string | null;
-}
-
 /**
  * The answers to a survey on turfs cut from a bucket's lists, grouped by door
  * and question, for the results map. Each door shows the location as its turf
  * recorded it. 404 when the survey or bucket is in none of the caller's orgs,
- * 403 without `response.read`.
+ * 403 without `response:read` on every response.
  */
 export async function getSurveyResults(
 	userId: string,
@@ -86,6 +66,7 @@ export async function getSurveyResults(
 ): Promise<SurveyResultLocation[]> {
 	const orgId = await requireSurveyOrg(userId, surveyId);
 	await requireActiveMembership(userId, orgId);
+	await responses.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const bucket = await client.query(

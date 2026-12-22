@@ -1,17 +1,26 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireContactImportJobOrg, requireContactImportOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireContactImportJobOrg,
+	requireContactImportOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { logger } from '$lib/server/utils/logger.util';
 import {
 	FunctionsNotConfiguredError,
 	invokeFunction
 } from '$lib/server/services/extensions/functions.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
 import type { ContactSchemaField } from '$lib/shared/types/contact-schemas.types';
-import type { ContactImportJob, ContactImportJobStatus } from '$lib/shared/types/contact-imports.types';
+import type { ContactImportJob } from '$lib/shared/types/contact-imports.types';
 import { mapTargets, mappingFormSchema } from '$lib/shared/utils/csv-mapping.util';
+import type { JobRow, StartContactImportJob } from '$lib/server/types/contact-import-jobs.types';
 
-/** Staff access, the same permission the upload page asks for. */
+/** Uploaded contact files, which a job reads. */
+const imports = abacResource('contact_import');
+/** The contacts a job creates. */
+const contacts = abacResource('contact');
 
 /** Jobs listed on the active imports page, active ones first, then newest. */
 const LIST_LIMIT = 100;
@@ -23,24 +32,6 @@ export const StartContactImportJobSchema = z.object({
 	schemaId: z.uuid('Choose a schema'),
 	mapping: z.record(z.string().min(1), z.number().int().min(0).max(MAX_COLUMNS))
 });
-
-export type StartContactImportJob = z.infer<typeof StartContactImportJobSchema>;
-
-interface JobRow {
-	id: string;
-	file_id: string;
-	file_name: string;
-	status: ContactImportJobStatus;
-	rows_total: number | null;
-	rows_processed: number;
-	rows_skipped: number;
-	error: string | null;
-	created_at: Date;
-	started_at: Date | null;
-	updated_at: Date;
-	finished_at: Date | null;
-}
-
 /** Counts are cast so they come back as numbers, not strings. */
 const COLUMNS = `j.id, j.file_id, f.file_name, j.status,
 	j.rows_total::float8 AS rows_total, j.rows_processed::float8 AS rows_processed,
@@ -83,6 +74,8 @@ export async function startContactImportJob(
 ): Promise<ContactImportJob> {
 	const orgId = await requireContactImportOrg(userId, importId);
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, importId, 'read');
+	await contacts.require(userId, orgId, null, 'create');
 
 	const job = await withOrgTransaction(orgId, async (client) => {
 		const file = await client.query<{ row_count: number | null }>(
@@ -179,6 +172,7 @@ export async function listContactImportJobs(
 	orgId: string
 ): Promise<ContactImportJob[]> {
 	await requireActiveMembership(userId, orgId);
+	await imports.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<JobRow>(
@@ -202,6 +196,8 @@ export async function getContactImportJob(
 ): Promise<ContactImportJob> {
 	const orgId = await requireContactImportJobOrg(userId, jobId);
 	await requireActiveMembership(userId, orgId);
+	// A job id is not a file id, so this checks the type as a whole.
+	await imports.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<JobRow>(

@@ -1,23 +1,17 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireMemberOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireMemberOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type { MemberRow } from '$lib/server/types/members.types';
 
-export interface MemberRow {
-	/** The user's id. */
-	id: string;
-	name: string;
-	email: string;
-	member_id: string;
-	/** better-auth's member role: owner, admin, or member. */
-	member_role: string;
-	joined_at: Date;
-	/** The last day the member used this org (YYYY-MM-DD), or null. */
-	last_active_day: string | null;
-}
+const members = abacResource('member');
 
 /** One page of the org's members by name. For callers that already hold an org transaction. */
 export async function queryMembersPage(
@@ -69,6 +63,7 @@ export async function listMembers(
 	q?: string
 ): Promise<Page<MemberRow>> {
 	await requireActiveMembership(userId, orgId);
+	await members.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, (client) => queryMembersPage(client, orgId, requested, q));
 }
@@ -79,12 +74,12 @@ export async function listMembers(
  */
 export async function removeMember(userId: string, memberId: string): Promise<void> {
 	const { orgId, memberUserId, memberRole } = await requireMemberOrg(userId, memberId);
+	await members.require(userId, orgId, memberId, 'delete');
 	if (memberUserId === userId) {
 		throw error(400, 'You cannot remove yourself from the organization.');
 	}
 
 	await withOrgTransaction(orgId, async (client) => {
-
 		if (
 			memberRole
 				.split(',')

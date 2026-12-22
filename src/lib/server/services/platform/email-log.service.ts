@@ -1,3 +1,4 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { POOL } from '$lib/server/services/platform/database.service';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity.types';

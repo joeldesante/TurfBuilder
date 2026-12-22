@@ -4,44 +4,31 @@ import { getAuth } from '$lib/auth';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
 import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations.types';
-
-export interface OrganizationInput {
-	name: string;
-	slug: string;
-}
-
-export interface Organization extends OrganizationInput {
-	id: string;
-	created_at: string;
-}
+import type { Organization, OrganizationInput } from '$lib/server/types/organizations.types';
 
 const UNIQUE_VIOLATION = '23505';
 
 const COLUMNS = 'o.id, o.name, o.slug, o.created_at';
 
-/** Editing an organization is limited to its owners; there is no organization.update permission key. */
-async function requireOwner(userId: string, orgId: string): Promise<void> {
-	const { role } = await requireActiveMembership(userId, orgId);
-	if (
-		!role
-			.split(',')
-			.map((r) => r.trim())
-			.includes('owner')
-	)
-		throw error(403, 'Forbidden');
-}
+/** The organization itself; its id is the resource id. */
+const organizations = abacResource('organization');
 
 /**
  * Whether no organization uses `slug`. Deleted and suspended organizations keep their slug, so
  * those count as taken. Slugs are public in every org URL, so this reveals nothing new.
+ *
+ * @abac-public reveals only whether a slug is taken, which every org URL shows anyway
  */
 export async function isSlugAvailable(slug: string): Promise<boolean> {
 	const taken = await POOL.query(`SELECT 1 FROM auth.organization WHERE slug = $1`, [slug]);
 	return !taken.rowCount;
 }
 
-/** Whether people may create organizations themselves (the `organizations.allow_creation` system setting). */
+/** Whether people may create organizations themselves (the `organizations.allow_creation` system setting). *
+ * @abac-public an instance setting, the same for everyone
+ */
 export async function isOrgCreationAllowed(): Promise<boolean> {
 	return (await getSetting('organizations.allow_creation')) === 'true';
 }
@@ -51,6 +38,8 @@ export async function isOrgCreationAllowed(): Promise<boolean> {
  * better-auth, which also creates the default roles, so it needs the request's
  * headers to identify the session. 403 when creation is disabled in system
  * settings, 409 when the slug is taken.
+ *
+ * @abac-public any signed-in user may create an org unless system settings turn creation off
  */
 export async function createOrganization(
 	userId: string,
@@ -80,6 +69,8 @@ export async function createOrganization(
 
 /**
  * One organization. 404 unless the caller is a member.
+ *
+ * @abac-public every member reads their own org's name and slug; membership is the check
  */
 export async function getOrganization(
 	userId: string,
@@ -95,7 +86,7 @@ export async function getOrganization(
 	return result.rows[0];
 }
 
-/** Replaces an organization's name and slug. Owners only. 409 when the slug is taken. */
+/** Replaces an organization's name and slug. 403 without `organization:update`, 409 when the slug is taken. */
 export async function replaceOrganization(
 	userId: string,
 	orgId: string,
@@ -104,13 +95,14 @@ export async function replaceOrganization(
 	return updateOrganization(userId, orgId, input);
 }
 
-/** Updates the given fields of an organization and leaves the rest as they are. Owners only. 409 when the slug is taken. */
+/** Updates the given fields of an organization and leaves the rest as they are. 403 without `organization:update`, 409 when the slug is taken. */
 export async function updateOrganization(
 	userId: string,
 	orgId: string,
 	input: Partial<OrganizationInput>
 ): Promise<Organization> {
-	await requireOwner(userId, orgId);
+	await requireActiveMembership(userId, orgId);
+	await organizations.require(userId, orgId, orgId, 'update');
 
 	try {
 		const result = await POOL.query<Organization>(

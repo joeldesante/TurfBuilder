@@ -1,3 +1,4 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
 import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
@@ -5,16 +6,12 @@ import { audit } from '$lib/server/services/platform/audit.service';
 import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates.registry';
 import { fillTemplate } from '$lib/shared/utils/email-template.util';
 import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
-import type { EmailTemplateDetail, EmailTemplateSummary } from '$lib/shared/types/email-templates.types';
+import type {
+	EmailTemplateDetail,
+	EmailTemplateSummary
+} from '$lib/shared/types/email-templates.types';
 import { logger } from '$lib/server/utils/logger.util';
-
-interface TemplateRow {
-	key: string;
-	subject: string;
-	html_body: string;
-	variables: string[];
-	updated_at: Date;
-}
+import type { TemplateRow } from '$lib/server/types/email-templates.types';
 
 function toDetail(row: TemplateRow): EmailTemplateDetail {
 	const fallback = EMAIL_TEMPLATES_BY_KEY.get(row.key);
@@ -25,9 +22,12 @@ function toDetail(row: TemplateRow): EmailTemplateDetail {
 		subject: row.subject,
 		htmlBody: row.html_body,
 		variables: row.variables,
-		customized: fallback ? fallback.subject !== row.subject || fallback.htmlBody !== row.html_body : true,
+		customized: fallback
+			? fallback.subject !== row.subject || fallback.htmlBody !== row.html_body
+			: true,
 		updatedAt: row.updated_at.toISOString(),
-		sample: fallback?.sample ?? Object.fromEntries(row.variables.map((name) => [name, `{{${name}}}`]))
+		sample:
+			fallback?.sample ?? Object.fromEntries(row.variables.map((name) => [name, `{{${name}}}`]))
 	};
 }
 
@@ -57,7 +57,11 @@ export async function getEmailTemplate(userId: string, key: string): Promise<Ema
 }
 
 /** Saves a template's subject and body. The variables a template offers are fixed by the code that sends it. */
-export async function updateEmailTemplate(userId: string, key: string, body: EmailTemplateBody): Promise<EmailTemplateDetail> {
+export async function updateEmailTemplate(
+	userId: string,
+	key: string,
+	body: EmailTemplateBody
+): Promise<EmailTemplateDetail> {
 	return withTransaction(async (client) => {
 		const result = await client.query<TemplateRow>(
 			`UPDATE email_template SET subject = $2, html_body = $3, updated_at = now()
@@ -72,7 +76,10 @@ export async function updateEmailTemplate(userId: string, key: string, body: Ema
 }
 
 /** Puts a template back to the text the app shipped with. 404 when the app has no default for it. */
-export async function resetEmailTemplate(userId: string, key: string): Promise<EmailTemplateDetail> {
+export async function resetEmailTemplate(
+	userId: string,
+	key: string
+): Promise<EmailTemplateDetail> {
 	const fallback = EMAIL_TEMPLATES_BY_KEY.get(key);
 	if (!fallback) throw error(404, 'This template has no default to go back to.');
 
@@ -100,9 +107,12 @@ export async function sendTemplateTest(
 	body: Partial<EmailTemplateBody> = {}
 ): Promise<{ to: string }> {
 	const template = await findTemplate(key);
-	if (!(await isMailConfigured())) throw error(409, 'Mail is not set up. Set a sending domain in Settings first.');
+	if (!(await isMailConfigured()))
+		throw error(409, 'Mail is not set up. Set a sending domain in Settings first.');
 
-	const admin = await POOL.query<{ email: string }>(`SELECT email FROM auth.user WHERE id = $1`, [userId]);
+	const admin = await POOL.query<{ email: string }>(`SELECT email FROM auth.user WHERE id = $1`, [
+		userId
+	]);
 	const to = admin.rows[0]?.email;
 	if (!to) throw error(404, 'Your account has no email address.');
 
@@ -111,7 +121,10 @@ export async function sendTemplateTest(
 	try {
 		await deliverEmail(to, key, subject, html);
 	} catch (e) {
-		logger.error({ err: e, template: key, adminId: userId }, '[email-templates] Mail server refused the template test email');
+		logger.error(
+			{ err: e, template: key, adminId: userId },
+			'[email-templates] Mail server refused the template test email'
+		);
 		throw error(502, 'The mail server did not accept the email. The email log has the details.');
 	}
 	await audit(userId, 'email_template.test', { type: 'email_template', id: key }, { to });

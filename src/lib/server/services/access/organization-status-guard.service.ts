@@ -1,6 +1,8 @@
+// @abac-public-file answers whether an org is suspended or deleted, before any access check
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { checkChangeEmail } from '$lib/server/utils/change-email-guard.util';
+import type { RequestShape, Status } from '$lib/server/types/organization-status-guard.types';
 
 /**
  * better-auth's organization endpoints that do not act on one organization,
@@ -15,14 +17,6 @@ const UNSCOPED = new Set([
 	'/organization/reject-invitation',
 	'/organization/leave'
 ]);
-
-type Status = 'active' | 'suspended' | 'deleted' | 'missing';
-
-interface RequestShape {
-	path: string;
-	body?: Record<string, unknown> | null;
-	query?: Record<string, unknown> | null;
-}
 
 function text(value: unknown): string | null {
 	return typeof value === 'string' && value.trim() ? value : null;
@@ -49,9 +43,10 @@ export async function organizationStatusFor(
 	if (id) result = await POOL.query(`${select} WHERE o.id::text = $1`, [id]);
 	else if (slug) result = await POOL.query(`${select} WHERE o.slug = $1`, [slug]);
 	else if (invitationId) {
-		result = await POOL.query(`${select} JOIN auth.invitation i ON i.organization_id = o.id WHERE i.id::text = $1`, [
-			invitationId
-		]);
+		result = await POOL.query(
+			`${select} JOIN auth.invitation i ON i.organization_id = o.id WHERE i.id::text = $1`,
+			[invitationId]
+		);
 	} else if (request.path === '/organization/set-active') {
 		// Clearing the active org (organizationId: null) acts on nothing.
 		return null;
@@ -88,10 +83,16 @@ export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
 	if (!ctx.path.startsWith('/organization/') || UNSCOPED.has(ctx.path)) return;
 
 	const session = await getSessionFromCtx(ctx).catch(() => null);
-	const active = (session?.session as { activeOrganizationId?: string | null } | undefined)?.activeOrganizationId ?? null;
+	const active =
+		(session?.session as { activeOrganizationId?: string | null } | undefined)
+			?.activeOrganizationId ?? null;
 
 	const status = await organizationStatusFor(
-		{ path: ctx.path, body: ctx.body as Record<string, unknown> | null, query: ctx.query as Record<string, unknown> | null },
+		{
+			path: ctx.path,
+			body: ctx.body as Record<string, unknown> | null,
+			query: ctx.query as Record<string, unknown> | null
+		},
 		active
 	);
 	if (status === 'suspended') {

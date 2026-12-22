@@ -1,3 +1,4 @@
+// @abac-public-file sends mail for services that already checked access
 import { getMultipleSettings } from '$lib/server/services/platform/system-settings.service';
 import nodemailer from 'nodemailer';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
@@ -5,28 +6,17 @@ import { env } from '$env/dynamic/private';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { fillTemplate } from '$lib/shared/utils/email-template.util';
 import { logger } from '$lib/server/utils/logger.util';
-
-interface MailSettings {
-	transport: string;
-	domain: string;
-	applicationName: string;
-	sesRegion: string;
-	smtpHost: string;
-	smtpPort: number;
-	smtpSecure: boolean;
-}
-
-type Transport = 'direct' | 'ses' | 'smtp';
-
-export interface EmailTemplate {
-	subject: string;
-	html_body: string;
-}
+import type { EmailTemplate, MailSettings, Transport } from '$lib/server/types/mail.types';
 
 async function loadMailSettings(): Promise<MailSettings> {
 	const map = await getMultipleSettings([
-		'mail.transport', 'mail.domain', 'application_name', 'mail.ses.region',
-		'mail.smtp.host', 'mail.smtp.port', 'mail.smtp.secure'
+		'mail.transport',
+		'mail.domain',
+		'application_name',
+		'mail.ses.region',
+		'mail.smtp.host',
+		'mail.smtp.port',
+		'mail.smtp.secure'
 	]);
 	return {
 		transport: map['mail.transport'] ?? 'direct',

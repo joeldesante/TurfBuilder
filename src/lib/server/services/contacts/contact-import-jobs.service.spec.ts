@@ -33,6 +33,7 @@ import {
 	getContactImportJob,
 	startContactImportJob
 } from '$lib/server/services/contacts/contact-import-jobs.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
@@ -215,5 +216,21 @@ describe('getContactImportJob', () => {
 		mocks.query.mockResolvedValue({ rows: [] });
 
 		await expect(getContactImportJob('u1', JOB)).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe('access', () => {
+	it('startContactImportJob checks read on the file and create on contacts', async () => {
+		startQueries();
+		await startContactImportJob('u1', IMPORT, input);
+
+		expect(abacHandle('contact_import').require).toHaveBeenCalledWith('u1', ORG, IMPORT, 'read');
+		expect(abacHandle('contact').require).toHaveBeenCalledWith('u1', ORG, null, 'create');
+	});
+
+	it('getContactImportJob checks contact_import read on the type', async () => {
+		await getContactImportJob('u1', JOB).catch(() => {});
+
+		expect(abacHandle('contact_import').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
 	});
 });

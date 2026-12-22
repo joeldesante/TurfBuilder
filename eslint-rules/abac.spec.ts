@@ -3,7 +3,8 @@ import { RuleTester } from 'eslint';
 import ts from 'typescript-eslint';
 import abac from './abac.js';
 
-RuleTester.afterAll = afterAll;
+// afterAll works at runtime but is missing from the RuleTester types.
+(RuleTester as unknown as { afterAll: typeof afterAll }).afterAll = afterAll;
 RuleTester.describe = describe;
 // RuleTester asserts with node:assert; expect() satisfies requireAssertions.
 RuleTester.it = (name: string, run: () => void) => it(name, () => expect(run).not.toThrow());
@@ -38,6 +39,17 @@ tester.run('require-guard', abac.rules['require-guard'], {
 		import { x } from 'y';
 		export function send() {}`,
 		`export async function loadRows(client: PoolClient, orgId: string) {}`,
+		`${HANDLE}
+		async function withSurvey(userId, orgId, id, fn) {
+			await surveys.require(userId, orgId, id, 'read');
+			return fn();
+		}
+		export function readSurveyMap(userId, orgId, id) { return withSurvey(userId, orgId, id, () => 1); }`,
+		`${HANDLE}
+		export function replaceSurvey(userId, orgId, id) { return updateSurvey(userId, orgId, id); }
+		export async function updateSurvey(userId, orgId, id) {
+			await surveys.require(userId, orgId, id, 'update');
+		}`,
 		`export const SCHEMA = z.object({});`
 	],
 	invalid: [
@@ -55,6 +67,18 @@ tester.run('require-guard', abac.rules['require-guard'], {
 			code: `// @abac-public-file
 			export function send() {}`,
 			errors: [{ message: /needs a reason/ }, { message: /send must call/ }]
+		},
+		{
+			code: `// @abac-public-file mail has no org data
+			const surveys = abacResource('survey');
+			export function send() {}`,
+			errors: [{ message: /marked @abac-public-file but declares/ }]
+		},
+		{
+			// Anywhere in the file, not only at the top.
+			code: `// @abac-public-file mail has no org data
+			export function send() { return abacResource('survey'); }`,
+			errors: [{ message: /marked @abac-public-file but declares/ }]
 		},
 		{
 			// require() on something that is not a handle does not count.

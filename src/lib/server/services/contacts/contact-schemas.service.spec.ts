@@ -31,6 +31,7 @@ import {
 	listAllContacts,
 	listContactMarkers
 } from '$lib/server/services/contacts/contact-schemas.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const SCHEMA = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -576,5 +577,23 @@ describe('searching and filtering contacts', () => {
 				filters: { operator: 'AND', filters: [{ item: 'nonsense', operation: 'equals', value: 1 }] }
 			})
 		).rejects.toMatchObject({ status: 400 });
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['listContactSchemas', () => listContactSchemas('u1', ORG), 'contact_schema', null, 'read'],
+		['createContactSchema', () => createContactSchema('u1', ORG, { schema_name: 'S', fields: [] } as never), 'contact_schema', null, 'create'],
+		['getContactSchema', () => getContactSchema('u1', SCHEMA), 'contact_schema', SCHEMA, 'read'],
+		['updateContactSchema', () => updateContactSchema('u1', SCHEMA, { schema_name: 'S' } as never), 'contact_schema', SCHEMA, 'update'],
+		['deleteContactSchema', () => deleteContactSchema('u1', SCHEMA), 'contact_schema', SCHEMA, 'delete'],
+		['reorderContactSchemas', () => reorderContactSchemas('u1', ORG, [SCHEMA]), 'contact_schema', null, 'update'],
+		['listSchemaContacts', () => listSchemaContacts('u1', SCHEMA, 1), 'contact', null, 'read'],
+		['listAllContacts', () => listAllContacts('u1', ORG, 1), 'contact', null, 'read'],
+		['listContactMarkers', () => listContactMarkers('u1', ORG, null), 'contact', null, 'read']
+	])('%s checks %s %s %s', async (_name, run, type, resourceId, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle(type).require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
 	});
 });

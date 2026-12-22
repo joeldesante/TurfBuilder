@@ -96,7 +96,6 @@ export interface FilterGroup {
 	filters: (Filter | FilterGroup)[];
 }
 
-
 /**
  * A bucket's filters: one document per kind of record, or null when the bucket
  * does not include that kind. An empty group includes every record of the kind.
@@ -105,4 +104,10 @@ export interface BucketFilters {
 	v: 2;
 	people: FilterGroup | null;
 	locations: FilterGroup | null;
+}
+
+export interface FilterQuery {
+	/** Selects the requested columns of every record that matches. Parameterized with `$n`. */
+	sql: string;
+	params: unknown[];
 }

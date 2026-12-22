@@ -1,3 +1,4 @@
+// @abac-public-file headless browser for services that already checked access
 import puppeteer, { type Browser } from 'puppeteer';
 import { logger } from '$lib/server/utils/logger.util';
 

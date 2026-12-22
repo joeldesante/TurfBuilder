@@ -1,13 +1,12 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
+import type { ImpersonateContext } from '$lib/server/types/infra-impersonation-plugin.types';
 
 /** How long an impersonation session lasts before the admin has to start again. */
 export const IMPERSONATION_SECONDS = 60 * 60;
-
-/** The endpoint context the handler uses: better-auth's, with the body checked by the endpoint. */
-type ImpersonateContext = Parameters<typeof setSessionCookie>[0] & { body: { userId: string } };
 
 /**
  * Starts the impersonation. Exported so its refusals and cookie handling can
@@ -35,7 +34,8 @@ export async function impersonateHandler(ctx: ImpersonateContext) {
 		},
 		true
 	);
-	if (!session) throw new APIError('INTERNAL_SERVER_ERROR', { message: 'Could not start the session.' });
+	if (!session)
+		throw new APIError('INTERNAL_SERVER_ERROR', { message: 'Could not start the session.' });
 
 	const authCookies = ctx.context.authCookies;
 	deleteSessionCookie(ctx);

@@ -1,50 +1,24 @@
-import type { ConditionNode, GroupNode, SingleQuery } from '$lib/server/services/lists/query-builder.service';
+// @abac-public-file converts filter definitions; reads nothing
+import type { ConditionNode, GroupNode, SingleQuery } from '$lib/shared/types/query-builder.types';
+import type {
+	BucketFilterInput,
+	FilterCondition,
+	MatchType,
+	StoredBucketFilter
+} from '$lib/shared/types/filter-converter.types';
+import type { BuiltCondition } from '$lib/server/types/filter-converter.types';
 
 // ---------------------------------------------------------------------------
 // The form the old bucket and list pages sent. Nothing sends it any more; the
 // tests use `convertBucketFilter` to build filters stored in the old format,
 // which the migration still has to read (see issue #221).
 // ---------------------------------------------------------------------------
-
-export interface FilterCondition {
-	filterId: string;
-	qualifierId: string;
-	value: string;
-}
-
-export type MatchType = 'ONE_OR_MORE' | 'ALL' | 'NONE';
-
-interface EntityFilterInput {
-	enabled: boolean;
-	matchType: MatchType;
-	conditions: FilterCondition[];
-}
-
-export interface BucketFilterInput {
-	people: EntityFilterInput;
-	locations: EntityFilterInput;
-}
-
 // ---------------------------------------------------------------------------
 // Stored format — what is persisted in universe.bucket.filter (JSONB)
 // ---------------------------------------------------------------------------
-
-export interface StoredEntityFilter {
-	enabled: boolean;
-	query: SingleQuery | null;
-}
-
-export interface StoredBucketFilter {
-	v: 1;
-	people: StoredEntityFilter;
-	locations: StoredEntityFilter;
-}
-
 // ---------------------------------------------------------------------------
 // Column + qualifier mappings
 // ---------------------------------------------------------------------------
-
-type BuiltCondition = Pick<ConditionNode, 'column' | 'op' | 'negate' | 'value'>;
 
 function buildTextCondition(
 	column: string,

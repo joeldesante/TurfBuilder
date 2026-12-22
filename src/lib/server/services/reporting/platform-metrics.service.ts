@@ -1,7 +1,13 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { POOL } from '$lib/server/services/platform/database.service';
 import { isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { isStorageConfigured } from '$lib/server/services/platform/storage.service';
-import { countBefore, earliest, rollingActiveUsers, timeSeries } from '$lib/server/services/reporting/time-series.service';
+import {
+	countBefore,
+	earliest,
+	rollingActiveUsers,
+	timeSeries
+} from '$lib/server/services/reporting/time-series.service';
 import { queryAuditPage } from '$lib/server/services/platform/audit.service';
 import { emailLogTotals } from '$lib/server/services/platform/email-log.service';
 import { getExternalLinks } from '$lib/server/services/platform/system-settings.service';
@@ -18,25 +24,26 @@ import type {
 } from '$lib/shared/types/metrics.types';
 import { PLATFORM_METRICS } from '$lib/shared/types/metrics.types';
 import { mapWithLimit } from '$lib/shared/utils/map-with-limit.util';
+import type { Window } from '$lib/server/types/platform-metrics.types';
 
 const DAY_MS = 86_400_000;
 
 /** Charts computed at once for the metrics page. */
 const METRIC_CONCURRENCY = 3;
 
-interface Window {
-	from: Date;
-	to: Date;
-	granularity: Granularity;
-}
-
 /**
  * The dates a range covers. "All time" starts at the first account. A long
  * range is bucketed more coarsely than asked, so no chart has thousands of bars.
  */
-export async function resolveWindow(range: DashboardRange, granularity: Granularity, now = new Date()): Promise<Window> {
+export async function resolveWindow(
+	range: DashboardRange,
+	granularity: Granularity,
+	now = new Date()
+): Promise<Window> {
 	const start =
-		rangeStart(range, now) ?? (await earliest(POOL, 'users')) ?? new Date(now.getTime() - 29 * DAY_MS);
+		rangeStart(range, now) ??
+		(await earliest(POOL, 'users')) ??
+		new Date(now.getTime() - 29 * DAY_MS);
 	const days = (now.getTime() - start.getTime()) / DAY_MS;
 	let effective = granularity;
 	if (effective === 'day' && days > 400) effective = 'week';
@@ -64,7 +71,13 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 		kind: 'series',
 		title: 'New accounts',
 		format: 'number',
-		series: [{ key: 'signups', label: 'New accounts', points: await timeSeries(POOL, { source: 'users', ...w }) }]
+		series: [
+			{
+				key: 'signups',
+				label: 'New accounts',
+				points: await timeSeries(POOL, { source: 'users', ...w })
+			}
+		]
 	}),
 
 	total_users: async (w) => {
@@ -84,7 +97,13 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 		kind: 'series',
 		title: 'New organizations',
 		format: 'number',
-		series: [{ key: 'orgs', label: 'New organizations', points: await timeSeries(POOL, { source: 'organizations', ...w }) }]
+		series: [
+			{
+				key: 'orgs',
+				label: 'New organizations',
+				points: await timeSeries(POOL, { source: 'organizations', ...w })
+			}
+		]
 	}),
 
 	active_users: async (w) => {
@@ -112,7 +131,13 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 			kind: 'series',
 			title: 'Stickiness',
 			format: 'percent',
-			series: [{ key: 'stickiness', label: 'Daily over monthly active', points: ratioSeries(daily, monthly) }]
+			series: [
+				{
+					key: 'stickiness',
+					label: 'Daily over monthly active',
+					points: ratioSeries(daily, monthly)
+				}
+			]
 		};
 	},
 
@@ -143,7 +168,9 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 		kind: 'series',
 		title: 'Survey submissions',
 		format: 'number',
-		series: [{ key: 'surveys', label: 'Surveys submitted', points: await events(w, 'survey.submitted') }]
+		series: [
+			{ key: 'surveys', label: 'Surveys submitted', points: await events(w, 'survey.submitted') }
+		]
 	}),
 
 	content: async (w) => {
@@ -210,7 +237,11 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 			kind: 'categories',
 			title: 'What people did',
 			format: 'number',
-			data: result.rows.map((r) => ({ key: r.type, label: activityEventLabel(r.type), value: Number(r.n) }))
+			data: result.rows.map((r) => ({
+				key: r.type,
+				label: activityEventLabel(r.type),
+				value: Number(r.n)
+			}))
 		};
 	},
 
@@ -263,7 +294,8 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 			format: 'number',
 			data: result.rows.map((r) => ({
 				key: r.provider_id,
-				label: names[r.provider_id] ?? r.provider_id.charAt(0).toUpperCase() + r.provider_id.slice(1),
+				label:
+					names[r.provider_id] ?? r.provider_id.charAt(0).toUpperCase() + r.provider_id.slice(1),
 				value: Number(r.n)
 			}))
 		};
@@ -312,7 +344,9 @@ async function orgSizes(): Promise<CategoryDatum[]> {
  * that week's new accounts active in each week after. Weeks that have not
  * happened yet are null.
  */
-async function retentionCohorts(w: Window): Promise<{ cells: MatrixCell[]; rows: string[]; cols: string[] }> {
+async function retentionCohorts(
+	w: Window
+): Promise<{ cells: MatrixCell[]; rows: string[]; cols: string[] }> {
 	const WEEKS = 8;
 	const since = new Date(Math.max(w.from.getTime(), w.to.getTime() - WEEKS * 7 * DAY_MS));
 
@@ -337,11 +371,17 @@ async function retentionCohorts(w: Window): Promise<{ cells: MatrixCell[]; rows:
 
 	const rows = [...new Set(result.rows.map((r) => r.week))];
 	const cols = Array.from({ length: WEEKS }, (_, k) => String(k));
-	const lookup = new Map(result.rows.filter((r) => r.k !== null).map((r) => [`${r.week}|${r.k}`, Number(r.active) / Number(r.size)]));
+	const lookup = new Map(
+		result.rows
+			.filter((r) => r.k !== null)
+			.map((r) => [`${r.week}|${r.k}`, Number(r.active) / Number(r.size)])
+	);
 	const thisWeek = Math.floor((w.to.getTime() - Date.parse('1970-01-05T00:00:00Z')) / (7 * DAY_MS));
 
 	const cells: MatrixCell[] = rows.flatMap((row) => {
-		const rowWeek = Math.floor((Date.parse(`${row}T00:00:00Z`) - Date.parse('1970-01-05T00:00:00Z')) / (7 * DAY_MS));
+		const rowWeek = Math.floor(
+			(Date.parse(`${row}T00:00:00Z`) - Date.parse('1970-01-05T00:00:00Z')) / (7 * DAY_MS)
+		);
 		return cols.map((col) => {
 			const k = Number(col);
 			return { row, col, value: rowWeek + k > thisWeek ? null : (lookup.get(`${row}|${k}`) ?? 0) };
@@ -370,23 +410,30 @@ export async function getPlatformMetrics(
 	const w = await resolveWindow(range, granularity);
 	// A few at a time: each chart may run several queries, and all of them at
 	// once would hold most of the pool through one page view.
-	const results = await mapWithLimit(PLATFORM_METRICS, METRIC_CONCURRENCY, (key) => METRICS[key](w));
+	const results = await mapWithLimit(PLATFORM_METRICS, METRIC_CONCURRENCY, (key) =>
+		METRICS[key](w)
+	);
 	return {
 		window: windowOut(range, w),
-		...(Object.fromEntries(PLATFORM_METRICS.map((key, i) => [key, results[i]])) as Record<PlatformMetricKey, MetricResult>)
+		...(Object.fromEntries(PLATFORM_METRICS.map((key, i) => [key, results[i]])) as Record<
+			PlatformMetricKey,
+			MetricResult
+		>)
 	};
 }
 
 /** The overview page: headline figures, growth, what needs attention. 403 without `access`. */
 export async function getPlatformOverview(userId: string): Promise<PlatformOverview> {
-
 	const now = new Date();
-	const thirtyDaysAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29));
+	const thirtyDaysAgo = new Date(
+		Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29)
+	);
 	const growthWindow = { from: thirtyDaysAgo, to: now, granularity: 'day' as const };
 
-	const [counts, signups, daily, [dau, wau, mau], users, orgs, emails, sizes, status, links] = await Promise.all([
-		POOL.query<Record<string, string>>(
-			`SELECT
+	const [counts, signups, daily, [dau, wau, mau], users, orgs, emails, sizes, status, links] =
+		await Promise.all([
+			POOL.query<Record<string, string>>(
+				`SELECT
 			   (SELECT COUNT(*) FROM auth.user WHERE deleted_at IS NULL) AS users,
 			   (SELECT COUNT(*) FROM auth.user WHERE created_at > now() - interval '7 days') AS new_users,
 			   (SELECT COUNT(*) FROM auth.user WHERE created_at > now() - interval '14 days' AND created_at <= now() - interval '7 days') AS new_users_before,
@@ -395,23 +442,29 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 			   (SELECT COUNT(*) FROM activity_event WHERE type = 'canvass.visit' AND occurred_at > now() - interval '7 days') AS visits,
 			   (SELECT COUNT(*) FROM activity_event WHERE type = 'canvass.visit' AND occurred_at > now() - interval '14 days' AND occurred_at <= now() - interval '7 days') AS visits_before,
 			   (SELECT COUNT(*) FROM activity_event WHERE type = 'document.failed' AND occurred_at > now() - interval '24 hours') AS failed_documents`
-		),
-		timeSeries(POOL, { source: 'users', ...growthWindow }),
-		rollingActiveUsers(POOL, { ...growthWindow, windowDays: 1 }),
-		Promise.all(
-			[1, 7, 30].map((windowDays) => rollingActiveUsers(POOL, { from: now, to: now, granularity: 'day', windowDays }))
-		),
-		POOL.query<{ id: string; name: string; email: string; created_at: Date }>(
-			`SELECT id, name, email, created_at FROM auth.user WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 5`
-		),
-		POOL.query<{ id: string; name: string; slug: string; created_at: Date }>(
-			`SELECT id, name, slug, created_at FROM auth.organization WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 5`
-		),
-		emailLogTotals(7),
-		orgSizes(),
-		Promise.all([isMailConfigured(), isStorageConfigured().catch(() => false), emailLogTotals(1)]),
-		getExternalLinks()
-	]);
+			),
+			timeSeries(POOL, { source: 'users', ...growthWindow }),
+			rollingActiveUsers(POOL, { ...growthWindow, windowDays: 1 }),
+			Promise.all(
+				[1, 7, 30].map((windowDays) =>
+					rollingActiveUsers(POOL, { from: now, to: now, granularity: 'day', windowDays })
+				)
+			),
+			POOL.query<{ id: string; name: string; email: string; created_at: Date }>(
+				`SELECT id, name, email, created_at FROM auth.user WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 5`
+			),
+			POOL.query<{ id: string; name: string; slug: string; created_at: Date }>(
+				`SELECT id, name, slug, created_at FROM auth.organization WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 5`
+			),
+			emailLogTotals(7),
+			orgSizes(),
+			Promise.all([
+				isMailConfigured(),
+				isStorageConfigured().catch(() => false),
+				emailLogTotals(1)
+			]),
+			getExternalLinks()
+		]);
 
 	const c = counts.rows[0];
 	const [mailConfigured, storageConfigured, emailsToday] = status;
@@ -433,8 +486,18 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 			{ key: 'active', label: 'Active that day', points: daily }
 		],
 		orgSizes: sizes,
-		recentUsers: users.rows.map((u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.created_at.toISOString() })),
-		recentOrgs: orgs.rows.map((o) => ({ id: o.id, name: o.name, slug: o.slug, createdAt: o.created_at.toISOString() })),
+		recentUsers: users.rows.map((u) => ({
+			id: u.id,
+			name: u.name,
+			email: u.email,
+			createdAt: u.created_at.toISOString()
+		})),
+		recentOrgs: orgs.rows.map((o) => ({
+			id: o.id,
+			name: o.name,
+			slug: o.slug,
+			createdAt: o.created_at.toISOString()
+		})),
 		recentAudit: (await queryAuditPage({}, 1, 5)).items,
 		status: {
 			mailConfigured,
@@ -454,7 +517,13 @@ export async function getUserActivitySeries(userId: string, targetId: string) {
 		{
 			key: 'events',
 			label: 'Things done',
-			points: await timeSeries(POOL, { source: 'activity_events', from, to: now, granularity: 'week', where: { userId: targetId } })
+			points: await timeSeries(POOL, {
+				source: 'activity_events',
+				from,
+				to: now,
+				granularity: 'week',
+				where: { userId: targetId }
+			})
 		}
 	];
 }
@@ -465,7 +534,12 @@ export async function getOrgActivitySeries(userId: string, orgId: string) {
 	const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89));
 	const window = { from, to: now, granularity: 'week' as const };
 	const [visits, active] = await Promise.all([
-		timeSeries(POOL, { source: 'activity_events', ...window, orgId, where: { type: 'canvass.visit' } }),
+		timeSeries(POOL, {
+			source: 'activity_events',
+			...window,
+			orgId,
+			where: { type: 'canvass.visit' }
+		}),
 		rollingActiveUsers(POOL, { ...window, windowDays: 7, orgId })
 	]);
 	return [

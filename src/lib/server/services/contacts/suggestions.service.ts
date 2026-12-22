@@ -1,54 +1,63 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireLocationEditOrg, requireSuggestionOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
-import { currentAddressJoin, locationColumns } from '$lib/server/services/contacts/contact-columns.service';
+import {
+	requireLocationEditOrg,
+	requireSuggestionOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
+import {
+	currentAddressJoin,
+	locationColumns
+} from '$lib/server/services/contacts/contact-columns.service';
 import {
 	applyApprovedProposal,
 	deleteUnreviewedLocation,
 	findPendingProposal
 } from '$lib/server/services/contacts/locations.service';
+import type {
+	EditableSuggestion,
+	PendingEdit,
+	PendingSuggestion,
+	TurfAccess
+} from '$lib/server/types/suggestions.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+/** Reviews are checked on locations as a whole: a suggestion or edit id is not a location's id. */
+const locations = abacResource('location');
 
 /**
  * Volunteer-authored locations: the gates on adding them, and their review by staff.
  *
- * Volunteers reach these paths with no staff role, so every gate here is
- * structural: turf membership, the turf still being open, authorship of the
+ * Callers check the canvasser's turf grant (`turf:canvass`) first. The gates
+ * here are structural: the turf still being open, authorship of the
  * suggestion, and the pin landing inside the turf.
  */
 
 /** Cap on open suggestions per volunteer per turf, to blunt accidental floods. */
 export const MAX_OPEN_SUGGESTIONS = 25;
 
-export interface TurfAccess {
-	id: string;
-	bounds: string | null;
-}
-
 /**
- * Confirms the caller may still add to this turf: they joined it, and it has
- * not expired.
+ * Confirms the turf can still be added to: it has not expired. The caller
+ * checks the canvasser's `turf:canvass` grant first.
  *
  * This is the first place turf.expires_at is enforced anywhere in the
  * codebase — joining, viewing, and knocking all ignore it today.
  *
- * @returns the turf, or null when the caller has no business writing to it
+ * @returns the turf, or null when it is closed
  */
 export async function findWritableTurf(
 	client: PoolClient,
 	turfId: string,
-	userId: string,
 	orgId: string
 ): Promise<TurfAccess | null> {
 	const result = await client.query<TurfAccess>(
 		`SELECT t.id, t.bounds
 		   FROM universe.turf t
-		   JOIN universe.turf_user tu
-		     ON tu.turf_id = t.id AND tu.user_id = $2 AND tu.org_id = $3
 		  WHERE t.id = $1
-		    AND t.org_id = $3
+		    AND t.org_id = $2
 		    AND (t.expires_at IS NULL OR t.expires_at > now())`,
-		[turfId, userId, orgId]
+		[turfId, orgId]
 	);
 	return result.rows[0] ?? null;
 }
@@ -92,18 +101,13 @@ export async function countOpenSuggestions(
 	return result.rows[0]?.n ?? 0;
 }
 
-export interface EditableSuggestion {
-	current_version_id: string;
-	bounds: string | null;
-}
-
 /**
  * Resolves a suggestion the volunteer is still allowed to change.
  *
- * All four conditions have to hold: they authored it, it has not been approved
- * yet, the turf has not expired, and they are still assigned to that turf.
- * Once an organizer approves it, or the canvassing window closes, the
- * volunteer loses the handle and this returns null.
+ * All three conditions have to hold: they authored it, it has not been
+ * approved yet, and the turf has not expired. The caller checks their
+ * `turf:canvass` grant first. Once an organizer approves it, or the canvassing
+ * window closes, the volunteer loses the handle and this returns null.
  *
  * @returns the live version row id and turf bounds, or null when locked
  */
@@ -119,8 +123,6 @@ export async function findEditableSuggestion(
 		   FROM universe.location_suggestion ls
 		   JOIN universe.turf t
 		     ON t.id = ls.turf_id AND t.org_id = ls.org_id
-		   JOIN universe.turf_user tu
-		     ON tu.turf_id = t.id AND tu.user_id = $3 AND tu.org_id = ls.org_id
 		   JOIN universe.org_contact c
 		     ON c.entity_id = ls.entity_id AND c.org_id = ls.org_id AND c.valid_to IS NULL
 		  WHERE ls.entity_id = $1
@@ -139,61 +141,18 @@ export async function findEditableSuggestion(
 // Review by staff
 // ---------------------------------------------------------------------------
 
-export interface PendingSuggestion {
-	id: string;
-	entity_id: string;
-	created_at: string;
-	submitted_by: string | null;
-	turf_code: string | null;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	latitude: number;
-	longitude: number;
-	photo_keys: string[];
-}
-
-export interface PendingEdit {
-	id: string;
-	created_at: string;
-	note: string | null;
-	photo_keys: string[];
-	submitted_by: string | null;
-	turf_code: string | null;
-	current_name: string | null;
-	current_address_line_1: string | null;
-	current_address_line_2: string | null;
-	current_city: string | null;
-	current_state_or_region: string | null;
-	current_postal_code: string | null;
-	current_country_code: string | null;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	moves_pin: boolean;
-	latitude: number | null;
-	longitude: number | null;
-}
-
 /**
  * The volunteers' additions and corrections waiting for review, newest first.
  * Corrections carry the location's current values beside the proposed ones so
  * the review screen can show what would change. 404 unless the caller is a
- * member, 403 without `location.read`.
+ * member, 403 without `location:read`.
  */
 export async function listPendingReviews(
 	userId: string,
 	orgId: string
 ): Promise<{ suggestions: PendingSuggestion[]; edits: PendingEdit[] }> {
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const suggestions = await client.query<PendingSuggestion>(
@@ -251,7 +210,7 @@ export async function listPendingReviews(
  * Accepts a volunteer's addition. Its turf door exists already, and once it
  * is no longer tentative it joins buckets and future lists. Lists already made
  * are snapshots, so they do not gain it. 404 when it is in none of the
- * caller's orgs, 403 without `location.create`, 409 once reviewed.
+ * caller's orgs, 403 without `location:create`, 409 once reviewed.
  */
 export async function approveSuggestion(
 	userId: string,
@@ -259,6 +218,7 @@ export async function approveSuggestion(
 ): Promise<{ entity_id: string }> {
 	const orgId = await requireSuggestionOrg(userId, suggestionId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'create');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<{ entity_id: string }>(
@@ -276,11 +236,12 @@ export async function approveSuggestion(
 /**
  * Rejects a volunteer's addition and removes it with everything recorded
  * against it. An approved location cannot be removed this way. 404 when it is
- * in none of the caller's orgs, 403 without `location.delete`, 409 once reviewed.
+ * in none of the caller's orgs, 403 without `location:delete`, 409 once reviewed.
  */
 export async function rejectSuggestion(userId: string, suggestionId: string): Promise<void> {
 	const orgId = await requireSuggestionOrg(userId, suggestionId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'delete');
 
 	await withOrgTransaction(orgId, async (client) => {
 		const pending = await client.query<{ entity_id: string }>(
@@ -298,7 +259,7 @@ export async function rejectSuggestion(userId: string, suggestionId: string): Pr
 
 /**
  * Applies a canvasser's correction as a new version of the location. 404 when
- * it is in none of the caller's orgs, 403 without `location.update`, 409 once
+ * it is in none of the caller's orgs, 403 without `location:update`, 409 once
  * reviewed or when the location is gone.
  */
 export async function approveLocationEdit(
@@ -307,6 +268,7 @@ export async function approveLocationEdit(
 ): Promise<{ entity_id: string }> {
 	const orgId = await requireLocationEditOrg(userId, editId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const proposal = await findPendingProposal(client, editId, orgId);
@@ -328,11 +290,12 @@ export async function approveLocationEdit(
 /**
  * Declines a canvasser's correction. It is kept, marked rejected, as the
  * record of what was reported. 404 when it is in none of the caller's orgs,
- * 403 without `location.update`, 409 once reviewed.
+ * 403 without `location:update`, 409 once reviewed.
  */
 export async function rejectLocationEdit(userId: string, editId: string): Promise<void> {
 	const orgId = await requireLocationEditOrg(userId, editId);
 	await requireActiveMembership(userId, orgId);
+	await locations.require(userId, orgId, null, 'update');
 
 	await withOrgTransaction(orgId, async (client) => {
 		const result = await client.query(

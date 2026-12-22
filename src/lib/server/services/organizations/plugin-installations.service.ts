@@ -7,6 +7,10 @@ import { logger, zodIssues } from '$lib/server/utils/logger.util';
 import { requireRequestOrganization } from '$lib/server/services/organizations/request-organization.service';
 import { getPlugin } from '$plugins/registry';
 import type { PluginContext, PluginManifest } from '$plugins/types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+/** Checked on the type: an installation is named by its plugin's slug, not a uuid. */
+const plugins = abacResource<'run'>('plugin');
 
 /**
  * Plugins per organization: installing, uninstalling and configuring them
@@ -27,6 +31,7 @@ function requirePlugin(slug: string): PluginManifest {
 export async function installPlugin(userId: string, orgId: string, slug: string): Promise<void> {
 	requirePlugin(slug);
 	await requireActiveMembership(userId, orgId);
+	await plugins.require(userId, orgId, null, 'create');
 
 	await withOrgTransaction(orgId, (client) =>
 		client.query(
@@ -43,6 +48,7 @@ export async function installPlugin(userId: string, orgId: string, slug: string)
 export async function uninstallPlugin(userId: string, orgId: string, slug: string): Promise<void> {
 	requirePlugin(slug);
 	await requireActiveMembership(userId, orgId);
+	await plugins.require(userId, orgId, null, 'delete');
 
 	await withOrgTransaction(orgId, (client) =>
 		client.query(
@@ -65,6 +71,7 @@ export async function replacePluginConfig(
 ): Promise<void> {
 	const plugin = requirePlugin(slug);
 	await requireActiveMembership(userId, orgId);
+	await plugins.require(userId, orgId, null, 'update');
 
 	let checked = config;
 	if (plugin.configSchema) {
@@ -105,6 +112,7 @@ export async function runPluginApi(
 	const plugin = requirePlugin(slug);
 
 	await requireRequestOrganization(userId, orgId);
+	await plugins.require(userId, orgId, null, 'run');
 
 	const installed = (await getActivePlugins(orgId)).find((p) => p.manifest.slug === slug);
 	if (!installed) throw error(404, 'Plugin is not active for this organization.');

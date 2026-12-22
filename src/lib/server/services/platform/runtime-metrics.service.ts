@@ -1,3 +1,4 @@
+// @abac-public-file process metrics; no org data
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import v8 from 'node:v8';
 import os from 'node:os';

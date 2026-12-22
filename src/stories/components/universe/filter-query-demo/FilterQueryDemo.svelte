@@ -3,7 +3,8 @@
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
 	import type { FilterSource } from '$lib/client/filter-source';
 	import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
-	import type { FilterEntity, FilterQuery } from '$lib/server/services/lists/filters.service';
+	import type { FilterEntity } from '$lib/server/services/lists/filters.service';
+	import type { FilterQuery } from '$lib/shared/types/filters.types';
 	import type { FilterGroup } from '$lib/shared/types/filters.types';
 	import SqlPreview from '$components/data-display/sql-preview/SqlPreview.svelte';
 
@@ -54,7 +55,6 @@
 			return { problem: body?.message ?? 'The filter could not be compiled.' };
 		}
 	});
-
 </script>
 
 <div class="grid gap-6 p-4 lg:grid-cols-2">

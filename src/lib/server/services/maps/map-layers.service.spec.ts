@@ -20,6 +20,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import {
 	listMapLayers,
 	listMapLayersWithShapes,
@@ -60,6 +61,28 @@ function sqlRun(fragment: string) {
 beforeEach(() => {
 	vi.clearAllMocks();
 	stub();
+});
+
+describe('access', () => {
+	it.each([
+		['listMapLayers', () => listMapLayers('u1', ORG), null, 'read'],
+		['listMapLayersWithShapes', () => listMapLayersWithShapes('u1', ORG), null, 'read'],
+		['createMapLayer', () => createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson }), null, 'create'],
+		['getMapLayer', () => getMapLayer('u1', LAYER), LAYER, 'read'],
+		['updateMapLayer', () => updateMapLayer('u1', LAYER, { name: 'W' }), LAYER, 'update'],
+		['deleteMapLayer', () => deleteMapLayer('u1', LAYER), LAYER, 'delete'],
+		['reorderMapLayers', () => reorderMapLayers('u1', ORG, [A, B]), null, 'update']
+	])('%s checks map_layer %s %s', async (_name, run, resourceId, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle('map_layer').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+	});
+
+	it('createMapLayer gives its creator no grant of their own, so access ends with their roles', async () => {
+		await createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson });
+
+		expect(abacHandle('map_layer').grant).not.toHaveBeenCalled();
+	});
 });
 
 describe('listMapLayers', () => {

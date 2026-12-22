@@ -5,7 +5,7 @@
 --
 -- Every org has two system roles: 'admin' (a grant on every type and action)
 -- and 'everyone' (every member, no grants). Canvassers get row grants on one
--- turf and its survey when they enter its code.
+-- turf when they enter its code; they reach its survey only through the turf.
 
 CREATE TABLE public.abac_role (
 	id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -186,13 +186,6 @@ BEGIN
 		SELECT tu.org_id, 'turf', tu.turf_id, 'user', tu.user_id, ARRAY['turf:read', 'turf:canvass']
 		FROM universe.turf_user tu
 		WHERE tu.org_id = org.id
-		ON CONFLICT DO NOTHING;
-
-		INSERT INTO public.abac_grant (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
-		SELECT DISTINCT tu.org_id, 'survey', t.survey_id, 'user', tu.user_id, ARRAY['survey:read']
-		FROM universe.turf_user tu
-		JOIN universe.turf t ON t.id = tu.turf_id AND t.org_id = tu.org_id
-		WHERE tu.org_id = org.id AND t.survey_id IS NOT NULL
 		ON CONFLICT DO NOTHING;
 	END LOOP;
 	PERFORM set_config('app.current_org_id', COALESCE(previous, ''), true);

@@ -1,7 +1,9 @@
+// @abac-public-file the access check itself
 import { parse as tomlParse } from 'toml';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { error } from '@sveltejs/kit';
+import type { PoolClient } from 'pg';
 import { getRequestEvent } from '$app/server';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { logger } from '$lib/server/utils/logger.util';
@@ -19,6 +21,19 @@ import {
 
 /** Read once when the module loads, so a broken policies.toml fails at startup. */
 const POLICIES = loadAbacPolicies();
+
+/**
+ * Facts about one resource that policies may test, by resource type. A type
+ * missing here has no attributes. Each loader reads one row and returns
+ * plain values; keep them to what a policy needs.
+ */
+const ATTRIBUTE_LOADERS: Record<
+	string,
+	(client: PoolClient, orgId: string, resourceId: string) => Promise<Map<string, unknown>>
+> = {
+	turf: (client, orgId, turfId) => loadExpiry(client, 'universe.turf', orgId, turfId),
+	list: (client, orgId, listId) => loadExpiry(client, 'universe.list', orgId, listId)
+};
 
 export function loadAbacPolicies(): Array<AbacPolicy> {
 	const policiesPath = join(process.cwd(), 'policies.toml');
@@ -125,6 +140,40 @@ function loadGrants(orgId: string, type: string, resourceId: string | null): Pro
 	);
 }
 
+/**
+ * `expired` for a row with an `expires_at` column, from the database clock
+ * (the same one findWritableTurf uses). No row, no attributes. `table` is
+ * always a literal from ATTRIBUTE_LOADERS, never input.
+ */
+async function loadExpiry(
+	client: PoolClient,
+	table: 'universe.turf' | 'universe.list',
+	orgId: string,
+	resourceId: string
+): Promise<Map<string, unknown>> {
+	const result = await client.query<{ expired: boolean }>(
+		`SELECT (expires_at IS NOT NULL AND expires_at <= now()) AS expired
+		 FROM ${table}
+		 WHERE id = $1 AND org_id = $2`,
+		[resourceId, orgId]
+	);
+	const row = result.rows[0];
+	return row ? new Map([['expired', row.expired]]) : new Map();
+}
+
+/** The resource's attributes, or none for a type-level check or a type without a loader. */
+function loadAttributes(
+	orgId: string,
+	type: string,
+	resourceId: string | null
+): Promise<Map<string, unknown>> {
+	const loader = ATTRIBUTE_LOADERS[type];
+	if (!loader || resourceId === null) return Promise.resolve(new Map());
+	return memoized(`attributes:${orgId}:${type}:${resourceId}`, () =>
+		withOrgTransaction(orgId, (client) => loader(client, orgId, resourceId))
+	);
+}
+
 /** The ids of the roles the user holds in the org. */
 function loadRoleIds(orgId: string, userId: string): Promise<string[]> {
 	return memoized(`roles:${orgId}:${userId}`, () =>
@@ -145,15 +194,17 @@ async function decide(
 	resourceId: string | null,
 	action: string
 ): Promise<boolean> {
-	const [grants, roleIds] = await Promise.all([
+	const [grants, roleIds, attributes] = await Promise.all([
 		loadGrants(orgId, type, resourceId),
-		loadRoleIds(orgId, userId)
+		loadRoleIds(orgId, userId),
+		loadAttributes(orgId, type, resourceId)
 	]);
 
 	const subject = new AbacSubject(userId, roleIds);
 	const resource = new AbacResource(
 		resourceId ?? `${type}:*`,
-		grants.map((g) => new AbacResourceGrantee(g.grantee_id, g.grantee_type, g.actions))
+		grants.map((g) => new AbacResourceGrantee(g.grantee_id, g.grantee_type, g.actions)),
+		attributes
 	);
 	return isActionAllowed(POLICIES, subject, resource, action);
 }
@@ -173,12 +224,17 @@ async function decide(
 export function abacResource<Extra extends string = never>(
 	type: string
 ): AbacHandle<CrudVerb | Extra> {
+	const can = (userId: string, orgId: string, resourceId: string | null, verb: string) =>
+		decide(userId, orgId, type, resourceId, `${type}:${verb}`);
+
 	return {
 		type,
 
+		can,
+
 		async require(userId, orgId, resourceId, verb) {
+			if (await can(userId, orgId, resourceId, verb)) return;
 			const action = `${type}:${verb}`;
-			if (await decide(userId, orgId, type, resourceId, action)) return;
 
 			logger.info({ organizationId: orgId, action }, 'Access denied by policy');
 			// Someone who may not read a resource is not told it exists.

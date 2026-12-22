@@ -1,3 +1,4 @@
+// @abac-public-file finds which org holds a row and checks membership; the access check is the caller's abacResource handle
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';

@@ -1,21 +1,7 @@
+// @abac-public-file resolves the request's org from its slug, before any access check
 import { error } from '@sveltejs/kit';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
-
-/**
- * The organization a request acts in, as the caller sees it. `hooks.server.ts`
- * uses it to set `locals.organization` for /o/{slug} URLs. Kept apart from
- * organizations.service so the hook, which runs on every request, loads only
- * what it needs.
- */
-/** The caller's view of an organization: what `locals.organization` holds. */
-export type RequestOrganization = NonNullable<App.Locals['organization']>;
-
-interface OrgRow {
-	id: string;
-	name: string;
-	slug: string;
-	suspended_at: Date | null;
-}
+import type { OrgRow, RequestOrganization } from '$lib/server/types/request-organization.types';
 
 /** The organization as the caller sees it, or null when they are not a member. */
 async function withMembership(userId: string, org: OrgRow): Promise<RequestOrganization | null> {

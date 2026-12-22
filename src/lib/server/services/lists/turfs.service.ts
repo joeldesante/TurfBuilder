@@ -2,9 +2,23 @@ import { error } from '@sveltejs/kit';
 import { customAlphabet } from 'nanoid';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireActiveMembership, requireListAccess, requireListOrg, requireTurfOrg } from '$lib/server/services/access/list-access.service';
+import {
+	requireActiveMembership,
+	requireListAccess,
+	requireListOrg,
+	requireTurfOrg
+} from '$lib/server/services/access/list-access.service';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
 import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
+import type {
+	CreateTurfsInput,
+	CreatedTurf,
+	ListLocation,
+	ListTurf,
+	TurfPreview,
+	TurfReport
+} from '$lib/server/types/turfs.types';
 
 /**
  * Turfs: the walkable pieces cut from a list, which canvassers join with a
@@ -12,9 +26,21 @@ import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns
  */
 
 /**
+ * Staff screens check `turf` on the type as a whole, so a canvasser's grant on
+ * the one turf they joined does not open them.
+ */
+const turfs = abacResource<'canvass'>('turf');
+const lists = abacResource('list');
+
+/**
  * Adds the caller to the org's turf with this join code and returns the
- * turf's id. Any member may join, staff or not. Joining a turf the caller is
- * already on changes nothing. 404 for a code no turf in the org has.
+ * turf's id. Any member may join, staff or not. Joining grants them read and
+ * canvass on the turf, and nothing on its survey: canvassing reaches the
+ * survey through the turf, so access to it ends when the turf grant stops
+ * working. Joining again changes nothing.
+ * 404 for a code no turf in the org has.
+ *
+ * @abac-public the code is the access check: knowing it is what lets a member join
  */
 export async function joinTurfByCode(
 	userId: string,
@@ -31,12 +57,8 @@ export async function joinTurfByCode(
 		const turf = found.rows[0];
 		if (!turf) return null;
 
-		await client.query(
-			`INSERT INTO universe.turf_user (turf_id, user_id, org_id)
-			 VALUES ($1, $2, $3)
-			 ON CONFLICT DO NOTHING`,
-			[turf.id, userId, orgId]
-		);
+		const canvasser = { type: 'user', id: userId } as const;
+		await turfs.grant(client, orgId, turf.id, canvasser, ['read', 'canvass']);
 		return turf;
 	});
 	if (!turf) throw error(404, 'Invalid code');
@@ -61,26 +83,13 @@ export const CreateTurfsSchema = z.object({
 	/** Ignored: the list is the one in the path. Accepted so older clients keep working. */
 	list_id: z.string().uuid().optional()
 });
-
-export type CreateTurfsInput = z.infer<typeof CreateTurfsSchema>;
-
-export interface CreatedTurf {
-	id: string;
-	code: string;
-	list_id: string;
-	survey_id: string | null;
-	script_id: string | null;
-	expires_at: string;
-	created_at: string;
-}
-
 const joinCode = customAlphabet('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ', 6);
 
 /**
  * Cuts one turf per polygon from a list: each gets the list's locations inside
  * it as its doors, and a six-character join code. Expires in 7 days unless
  * told otherwise. 404 when the list is in none of the caller's orgs, 403
- * without `turf.create`.
+ * without `turf:create`.
  */
 export async function createListTurfs(
 	userId: string,
@@ -88,11 +97,11 @@ export async function createListTurfs(
 	input: CreateTurfsInput
 ): Promise<CreatedTurf[]> {
 	const orgId = await requireListOrg(userId, listId);
+	await turfs.require(userId, orgId, null, 'create');
 
 	const expiresAt = input.expires_at ?? new Date(Date.now() + 7 * 86_400_000);
 
-	const turfs = await withOrgTransaction(orgId, async (client) => {
-
+	const cut = await withOrgTransaction(orgId, async (client) => {
 		const created: CreatedTurf[] = [];
 		for (const polygon of input.polygons) {
 			const geojson = JSON.stringify(polygon.geometry);
@@ -130,25 +139,16 @@ export async function createListTurfs(
 		return created;
 	});
 
-	for (const turf of turfs) {
+	for (const turf of cut) {
 		await recordEvent('turf.created', { userId, orgId, sourceKey: `turf.created:${turf.id}` });
 	}
-	return turfs;
-}
-
-export interface ListTurf {
-	id: string;
-	code: string;
-	created_at: string;
-	expires_at: string;
-	author: string;
-	survey_name: string | null;
-	bounds: string | null;
+	return cut;
 }
 
 /** A list's turfs with their outlines as GeoJSON text, newest first. 404 when the list is in none of the caller's orgs, 403 without staff access. */
 export async function listListTurfs(userId: string, listId: string): Promise<ListTurf[]> {
 	const orgId = await requireListOrg(userId, listId);
+	await turfs.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -169,19 +169,6 @@ export async function listListTurfs(userId: string, listId: string): Promise<Lis
 	});
 }
 
-export interface ListLocation {
-	record_id: string;
-	record_source: string;
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	latitude: number;
-	longitude: number;
-	contact_made: boolean | null;
-}
-
 /**
  * Every location on a list with its pin, for the list map, and the latest
  * outcome at it on the list's turfs. 404 when the list is in none of the
@@ -189,6 +176,7 @@ export interface ListLocation {
  */
 export async function listListLocations(userId: string, listId: string): Promise<ListLocation[]> {
 	const orgId = await requireListOrg(userId, listId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -228,26 +216,12 @@ export async function listListLocations(userId: string, listId: string): Promise
 	});
 }
 
-export interface TurfPreview {
-	turf: { id: string; code: string; bounds: string | null };
-	locations: {
-		id: string;
-		name: string | null;
-		address_line_1: string | null;
-		city: string | null;
-		state_or_region: string | null;
-		latitude: number;
-		longitude: number;
-		contact_made: boolean | null;
-	}[];
-}
-
 /** A turf's outline and doors with the latest outcome at each, for the map preview. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function getTurfPreview(userId: string, turfId: string): Promise<TurfPreview> {
 	const orgId = await requireTurfOrg(userId, turfId);
+	await turfs.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const turf = await client.query<TurfPreview['turf']>(
 			`SELECT id, code, ST_AsGeoJSON(bounds)::text AS bounds
 			   FROM universe.turf WHERE id = $1 AND org_id = $2`,
@@ -278,42 +252,6 @@ export async function getTurfPreview(userId: string, turfId: string): Promise<Tu
 	});
 }
 
-export interface TurfReport {
-	turf: {
-		id: string;
-		code: string;
-		expires_at: string;
-		created_at: string;
-		author: string;
-		survey_name: string | null;
-		bounds: string | null;
-		list_name: string;
-		bucket_name: string;
-	};
-	locations: {
-		turf_location_id: string;
-		name: string | null;
-		address_line_1: string | null;
-		city: string | null;
-		state_or_region: string | null;
-		latitude: number | null;
-		longitude: number | null;
-		attempt_id: string | null;
-		contact_made: boolean | null;
-		attempt_note: string | null;
-		attempted_at: string | null;
-	}[];
-	responses: {
-		attempt_id: string;
-		turf_location_id: string;
-		question_id: string;
-		question_text: string;
-		question_type: string;
-		order_index: number;
-		response_value: string;
-	}[];
-}
-
 /**
  * A turf with its doors, the latest visit at each, and the answers given
  * then, for the turf page. The turf must be on the list, in the bucket with
@@ -327,9 +265,9 @@ export async function getTurfReport(
 	bucketSlug: string
 ): Promise<TurfReport> {
 	await requireActiveMembership(userId, orgId);
+	await turfs.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const turf = await client.query<TurfReport['turf']>(
 			`SELECT t.id, t.code, t.expires_at, t.created_at,
 			        u.username AS author,

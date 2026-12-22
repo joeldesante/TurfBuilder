@@ -38,6 +38,7 @@ import {
 	getInvite,
 	acceptInvite
 } from '$lib/server/services/organizations/invite-links.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 /** Answers the caller's membership (`member` false: not one) and everything else with `rest`. */
 function stub(rest: (sql: string) => unknown = () => ({ rowCount: 1, rows: [] }), member = true) {
@@ -202,5 +203,30 @@ describe('joining through a link', () => {
 
 		expect(sqlRun('INSERT INTO auth.member')).toBeUndefined();
 		expect(recordEvent).not.toHaveBeenCalled();
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['listInviteLinks', () => listInviteLinks('u1', ORG), 'read'],
+		['createInviteLink', () => createInviteLink('u1', ORG, null), 'create'],
+		['setSlugInvite', () => setSlugInvite('u1', ORG, true), 'update'],
+		['revokeInviteLink', () => revokeInviteLink('u1', 'link-1'), 'delete']
+	])('%s checks invite_link %s on the type', async (_name, run, verb) => {
+		stub((sql) =>
+			sql.includes('SELECT org_id FROM org_invite_link')
+				? { rowCount: 1, rows: [{ org_id: ORG }] }
+				: { rowCount: 1, rows: [{ id: 'link-1' }] }
+		);
+		await run();
+
+		expect(abacHandle('invite_link').require).toHaveBeenCalledWith('u1', ORG, null, verb);
+	});
+
+	it('creates no link when the check fails', async () => {
+		abacHandle('invite_link').require.mockRejectedValueOnce(new Error('denied'));
+
+		await expect(createInviteLink('u1', ORG, null)).rejects.toThrow('denied');
+		expect(sqlRun('INSERT INTO org_invite_link')).toBeUndefined();
 	});
 });

@@ -6,7 +6,10 @@ import {
 	identifierSql,
 	line1Sql
 } from '$lib/server/services/contacts/contact-columns.service';
-import { requireContactSchemaOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireContactSchemaOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
 import type {
 	ContactSchemaFieldInput,
@@ -14,8 +17,17 @@ import type {
 	UpdateContactSchemaInput
 } from '$lib/shared/schemas/contact-schemas.schema';
 import { clampPage, PAGE_SIZE, pageOffset, type Page } from '$lib/shared/utils/pagination.util';
-import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas.types';
-import type { FilterGroup } from '$lib/shared/types/filters.types';
+import type {
+	AllContact,
+	ContactSchema,
+	SchemaContact
+} from '$lib/shared/types/contact-schemas.types';
+import type { ContactListOptions, ContactMarker } from '$lib/server/types/contact-schemas.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
+
+const contactSchemas = abacResource('contact_schema');
+/** Every contact in the org, whatever its schema (locations are the business ones). */
+const contacts = abacResource('contact');
 
 /**
  * Contact schemas describe the metadata a contact carries: a list of fields,
@@ -85,6 +97,7 @@ function inUse(count: number): string {
 /** The org's contact schemas in the order staff arranged them. 404 unless the caller is a member, 403 without staff access. */
 export async function listContactSchemas(userId: string, orgId: string): Promise<ContactSchema[]> {
 	await requireActiveMembership(userId, orgId);
+	await contactSchemas.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<ContactSchema>(
@@ -108,6 +121,7 @@ export async function createContactSchema(
 	input: CreateContactSchemaInput
 ): Promise<ContactSchema> {
 	await requireActiveMembership(userId, orgId);
+	await contactSchemas.require(userId, orgId, null, 'create');
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
@@ -150,9 +164,9 @@ export async function createContactSchema(
 /** One contact schema. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function getContactSchema(userId: string, schemaId: string): Promise<ContactSchema> {
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
+	await contactSchemas.require(userId, orgId, schemaId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<ContactSchema>(
 			`${SELECT} WHERE cs.id = $1 AND cs.org_id = $2`,
 			[schemaId, orgId]
@@ -176,10 +190,10 @@ export async function updateContactSchema(
 	input: UpdateContactSchemaInput
 ): Promise<ContactSchema> {
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
+	await contactSchemas.require(userId, orgId, schemaId, 'update');
 
 	try {
 		return await withOrgTransaction(orgId, async (client) => {
-
 			// Locked so two edits of one schema cannot interleave.
 			const locked = await client.query<{ identifier_field_id: string | null }>(
 				`SELECT identifier_field_id FROM universe.contact_schema
@@ -329,10 +343,10 @@ async function replaceFields(
 /** Deletes a contact schema. 409 while any contact names it. */
 export async function deleteContactSchema(userId: string, schemaId: string): Promise<void> {
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
+	await contactSchemas.require(userId, orgId, schemaId, 'delete');
 
 	try {
 		await withOrgTransaction(orgId, async (client) => {
-
 			// Locked so a contact cannot start using it between the count and the delete.
 			const schema = await client.query(
 				`SELECT 1 FROM universe.contact_schema WHERE id = $1 AND org_id = $2 FOR UPDATE`,
@@ -357,14 +371,6 @@ export async function deleteContactSchema(userId: string, schemaId: string): Pro
 		if (isCode(e, FOREIGN_KEY_VIOLATION)) throw error(409, 'This schema is used by a contact.');
 		throw e;
 	}
-}
-
-/** What narrows a list of contacts, besides which schema it is for. */
-export interface ContactListOptions {
-	/** Text a contact's identifier or any of its values must contain, ignoring case. */
-	search?: string | null;
-	/** The filter editor's document. An empty group, or none, keeps every contact. */
-	filters?: FilterGroup | null;
 }
 
 /** Longest search text used; more is cut off rather than refused. */
@@ -435,9 +441,9 @@ export async function listSchemaContacts(
 	options: ContactListOptions = {}
 ): Promise<Page<SchemaContact>> {
 	const orgId = await requireContactSchemaOrg(userId, schemaId);
+	await contacts.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const { where, params, param } = contactWhere(orgId, schemaId, options);
 		const count = await client.query<{ count: number }>(
 			`SELECT count(*)::int AS count ${CONTACT_FROM} WHERE ${where}`,
@@ -471,6 +477,7 @@ export async function reorderContactSchemas(
 	ids: string[]
 ): Promise<void> {
 	await requireActiveMembership(userId, orgId);
+	await contactSchemas.require(userId, orgId, null, 'update');
 
 	await withOrgTransaction(orgId, async (client) => {
 		// Locked so a schema added or deleted meanwhile cannot slip past the comparison.
@@ -509,6 +516,7 @@ export async function listAllContacts(
 	options: ContactListOptions = {}
 ): Promise<Page<AllContact>> {
 	await requireActiveMembership(userId, orgId);
+	await contacts.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { where, params, param } = contactWhere(orgId, null, options);
@@ -539,17 +547,6 @@ export async function listAllContacts(
  */
 export const MAX_CONTACT_MARKERS = 5000;
 
-/** A contact with an address on the map, in the shape the map component takes. */
-export interface ContactMarker {
-	/** The contact's entity id. */
-	id: string;
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	latitude: number;
-	longitude: number;
-}
-
 /**
  * Pins for the org's current contacts that have a position, newest first, for
  * the contacts map. `schemaId` limits them to one schema; null is every
@@ -562,6 +559,7 @@ export async function listContactMarkers(
 	options: ContactListOptions = {}
 ): Promise<ContactMarker[]> {
 	await requireActiveMembership(userId, orgId);
+	await contacts.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const { where, params, param } = contactWhere(orgId, schemaId, options);

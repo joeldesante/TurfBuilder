@@ -79,6 +79,7 @@ function flat(sql: unknown) {
 }
 
 import { listOrgPeople, getPerson, importPeopleCsv } from '$lib/server/services/contacts/people.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -193,5 +194,18 @@ describe('importPeopleCsv', () => {
 		await importPeopleCsv('u1', ORG, 'first_name,dob\nBad,nope');
 
 		expect(sqlRun('INSERT INTO universe.org_entity')).toBeUndefined();
+	});
+});
+
+describe('access', () => {
+	it.each([
+		['listOrgPeople', () => listOrgPeople('u1', ORG, 1), 'read'],
+		['getPerson', () => getPerson('u1', ORG, 'p1'), 'read'],
+		['importPeopleCsv', () => importPeopleCsv('u1', ORG, 'first_name\nAda'), 'create']
+	])('%s checks person %s on the type', async (_name, run, verb) => {
+		stub(1);
+		await run().catch(() => {});
+
+		expect(abacHandle('person').require).toHaveBeenCalledWith('u1', ORG, null, verb);
 	});
 });

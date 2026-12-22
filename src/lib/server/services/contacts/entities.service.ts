@@ -1,46 +1,18 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
-import { currentAddressJoin, line1Sql, line2Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
+import {
+	currentAddressJoin,
+	line1Sql,
+	line2Sql,
+	nameSql
+} from '$lib/server/services/contacts/contact-columns.service';
+import type { EntityView, LocationRecord, PersonRecord } from '$lib/server/types/entities.types';
+import { abacResource } from '$lib/server/services/access/abac.service';
 
-/**
- * The entity page: one person or location, current or at a given version.
- * A location version is shown at the address its contact was at then: the
- * address version in force when the contact version was made.
- */
-
-export interface PersonRecord {
-	id: string;
-	entity_id: string;
-	first_name: string | null;
-	middle_name: string | null;
-	last_name: string | null;
-	suffix: string | null;
-	preferred_name: string | null;
-	dob: string | null;
-	phone: string | null;
-	email: string | null;
-	gender: string | null;
-	valid_to: string | null;
-}
-
-export interface LocationRecord {
-	id: string;
-	entity_id: string;
-	name: string | null;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	address_line_3: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	valid_to: string | null;
-}
-
-export type EntityView =
-	| { entityType: 'person'; entityId: string; record: PersonRecord; isOutdated: boolean }
-	| { entityType: 'location'; entityId: string; record: LocationRecord; isOutdated: boolean };
+/** People and locations by their entity id. */
+const people = abacResource('person');
+const locations = abacResource('location');
 
 const PERSON_COLUMNS = `op.id, op.entity_id, op.first_name, op.middle_name, op.last_name,
 	op.suffix, op.preferred_name, op.dob, op.phone, op.email, op.gender, op.valid_to`;
@@ -77,6 +49,9 @@ export async function getEntity(
 		);
 		if (entity.rows.length === 0) throw error(404, 'Entity not found');
 		const { type_slug } = entity.rows[0];
+
+		if (type_slug === 'person') await people.require(userId, orgId, entityId, 'read');
+		else await locations.require(userId, orgId, entityId, 'read');
 
 		if (type_slug === 'person') {
 			const result = await client.query<PersonRecord>(

@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { AddressFields } from '$lib/schemas/address.schema';
+import type { CurrentAddress } from '$lib/server/types/addresses.types';
 
 /**
  * Address writes.
@@ -143,11 +144,6 @@ export async function softDeleteAddress(
 	return result.rows[0]?.id ?? null;
 }
 
-export interface CurrentAddress extends AddressFields {
-	id: string;
-	entity_id: string;
-}
-
 /**
  * Reads the live version of an address.
  *
@@ -195,7 +191,15 @@ export async function splitAddress(
 	const created: string[] = [];
 	for (const fields of newAddresses) {
 		const { entityId } = await insertAddress(client, orgId, fields, authoredBy, source);
-		await insertRelationship(client, orgId, entityId, oldEntityId, 'split_from', authoredBy, source);
+		await insertRelationship(
+			client,
+			orgId,
+			entityId,
+			oldEntityId,
+			'split_from',
+			authoredBy,
+			source
+		);
 		created.push(entityId);
 	}
 	return created;

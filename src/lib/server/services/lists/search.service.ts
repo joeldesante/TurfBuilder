@@ -1,28 +1,15 @@
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
-
-/**
- * The staff search box: surveys, turfs, members, locations, and people whose
- * names (or codes, emails, addresses) match, five of each, limited to what the
- * caller may read.
- */
-
-export interface SearchHit {
-	id: string;
-	title: string;
-	subtitle: string;
-	href: string;
-}
-
-export interface SearchResults {
-	surveys: SearchHit[];
-	turfs: SearchHit[];
-	members: SearchHit[];
-	locations: SearchHit[];
-	people: SearchHit[];
-}
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type { SearchResults } from '$lib/server/types/search.types';
 
 const EMPTY: SearchResults = { surveys: [], turfs: [], members: [], locations: [], people: [] };
+
+const surveyAccess = abacResource('survey');
+const turfAccess = abacResource<'canvass'>('turf');
+const memberAccess = abacResource('member');
+const locationAccess = abacResource('location');
+const personAccess = abacResource('person');
 
 /** A prefix-matching tsquery: "hello wor" becomes "hello:* & wor:*". */
 function prefixQuery(q: string): string {
@@ -36,7 +23,8 @@ function prefixQuery(q: string): string {
 
 /**
  * Searches the org for `q` (at least two characters, or nothing is returned).
- * 404 unless the caller is a member.
+ * Each kind of result is searched only when the caller may read that type as
+ * a whole. 404 unless the caller is a member.
  */
 export async function searchOrganization(
 	userId: string,
@@ -46,6 +34,14 @@ export async function searchOrganization(
 	await requireActiveMembership(userId, orgId);
 	const text = q.trim();
 	if (text.length < 2) return EMPTY;
+
+	const [maySurveys, mayTurfs, mayMembers, mayLocations, mayPeople] = await Promise.all([
+		surveyAccess.can(userId, orgId, null, 'read'),
+		turfAccess.can(userId, orgId, null, 'read'),
+		memberAccess.can(userId, orgId, null, 'read'),
+		locationAccess.can(userId, orgId, null, 'read'),
+		personAccess.can(userId, orgId, null, 'read')
+	]);
 
 	return withOrgTransaction(orgId, async (client) => {
 		const slug = await client.query<{ slug: string }>(
@@ -57,7 +53,7 @@ export async function searchOrganization(
 		const none = { rows: [] as never[] };
 
 		const surveys =
-			tsquery
+			maySurveys && tsquery
 				? await client.query<{ id: string; title: string; subtitle: string; bucket_slug: string }>(
 						`SELECT s.id, s.name AS title, COALESCE(s.description, '') AS subtitle, b.slug AS bucket_slug
 						   FROM universe.survey s
@@ -70,7 +66,9 @@ export async function searchOrganization(
 					)
 				: none;
 
-		const turfs = await client.query<{ id: string; title: string; list_id: string; bucket_slug: string }>(
+		const turfs = !mayTurfs
+			? none
+			: await client.query<{ id: string; title: string; list_id: string; bucket_slug: string }>(
 					`SELECT t.id, t.code AS title, t.list_id, b.slug AS bucket_slug
 					   FROM universe.turf t
 					   JOIN universe.list l ON l.id = t.list_id AND l.org_id = t.org_id
@@ -80,7 +78,9 @@ export async function searchOrganization(
 					[orgId, text]
 				);
 
-		const members = await client.query<{ id: string; title: string; subtitle: string }>(
+		const members = !mayMembers
+			? none
+			: await client.query<{ id: string; title: string; subtitle: string }>(
 					`SELECT u.id, u.name AS title, u.email AS subtitle
 					   FROM auth.member m
 					   JOIN auth.user u ON u.id = m.user_id
@@ -91,7 +91,7 @@ export async function searchOrganization(
 				);
 
 		const locations =
-			tsquery
+			mayLocations && tsquery
 				? await client.query<{ id: string; title: string; subtitle: string }>(
 						`SELECT entity_id AS id, COALESCE(name, address_line_1, '') AS title,
 						        COALESCE(address_line_1 || ', ' || city, address_line_1, city, '') AS subtitle
@@ -103,8 +103,10 @@ export async function searchOrganization(
 					)
 				: none;
 
-		const people = await client.query<{ id: string; title: string; subtitle: string }>(
-			`SELECT vp.id,
+		const people = !mayPeople
+			? none
+			: await client.query<{ id: string; title: string; subtitle: string }>(
+					`SELECT vp.id,
 			        COALESCE(
 			          NULLIF(TRIM(COALESCE(vp.first_name, '') || ' ' || COALESCE(vp.last_name, '')), ''),
 			          'Unknown') AS title,
@@ -114,8 +116,8 @@ export async function searchOrganization(
 			     OR vp.last_name  ILIKE '%' || $1 || '%'
 			     OR vp.email      ILIKE '%' || $1 || '%'
 			  LIMIT 5`,
-			[text]
-		);
+					[text]
+				);
 
 		const base = `/o/${orgSlug}/s`;
 		return {

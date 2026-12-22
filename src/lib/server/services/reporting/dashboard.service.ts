@@ -2,40 +2,15 @@ import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { findBucketBySlug } from '$lib/server/services/contacts/buckets.service';
 import { buildFilterQuery, FILTER_COLUMNS } from '$lib/server/services/lists/filters.service';
-import type { BucketFilters } from '$lib/shared/types/filters.types';
 import { rangeInterval, type DashboardRange } from '$lib/dashboard-range';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type { DashboardBucket } from '$lib/server/types/dashboard.types';
+import type { DashboardPoint, DashboardProgress } from '$lib/shared/types/dashboard.types';
+
+const locations = abacResource('location');
+const buckets = abacResource('bucket');
 
 export type { DashboardRange };
-
-export interface DashboardProgress {
-	/** Locations in scope: the bucket's filter matches, or every location in the universe. */
-	total: number;
-	/** Locations in scope with at least one visit. */
-	visited: number;
-	/** Locations in scope where someone talked to a canvasser at least once. */
-	conversations: number;
-	/** Visits to locations in scope, and how many of them reached someone. */
-	visits: number;
-	answeredVisits: number;
-	/** Visits that reached someone in the last 30 days. */
-	recentConversations: number;
-}
-
-export interface DashboardPoint {
-	/** The location's entity id; stable across versions. */
-	id: string;
-	name: string | null;
-	address: string | null;
-	longitude: number;
-	latitude: number;
-	status: 'unvisited' | 'no-contact' | 'contacted';
-	visits: number;
-	/** ISO timestamp of the latest visit, or null. */
-	lastVisitAt: string | null;
-}
-
-type DashboardBucket = { id: string; filters: BucketFilters } | null;
-
 /** Most points the map is sent at once. Viewport loading comes later. */
 export const MAX_POINTS = 5000;
 
@@ -209,7 +184,8 @@ export async function getDashboardPoints(
  * The staff dashboard: progress and map points for one bucket by slug, or the
  * whole universe when `bucketSlug` is null. An unknown slug also means the
  * whole universe; a bucket that cannot be read is an error, since showing the
- * universe in its place would be wrong. 403 without staff access.
+ * universe in its place would be wrong. 403 without read on every location,
+ * and 404 for a named bucket the caller may not read.
  */
 export async function getDashboard(
 	userId: string,
@@ -217,9 +193,11 @@ export async function getDashboard(
 	bucketSlug: string | null,
 	range: DashboardRange
 ): Promise<{ progress: DashboardProgress; points: DashboardPoint[] }> {
+	await locations.require(userId, orgId, null, 'read');
 	const bucket = await withOrgTransaction(orgId, async (client) => {
 		return bucketSlug ? findBucketBySlug(client, orgId, bucketSlug) : null;
 	});
+	if (bucket) await buckets.require(userId, orgId, bucket.id, 'read');
 
 	// Two transactions side by side rather than one after the other: each reads the whole scope,
 	// and over a large universe each takes a few hundred milliseconds.

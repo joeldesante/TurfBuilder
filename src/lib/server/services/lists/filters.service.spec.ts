@@ -12,7 +12,7 @@ import type {
 	BucketFilterInput,
 	MatchType,
 	StoredBucketFilter
-} from '$lib/server/services/lists/filter-converter.service';
+} from '$lib/shared/types/filter-converter.types';
 
 const group = (operator: 'AND' | 'OR', ...filters: unknown[]) => ({ operator, filters });
 const f = (item: string, operation: string, value: unknown, extra = {}) => ({
@@ -115,7 +115,9 @@ describe('spatial filters', () => {
 	it('turns the radius into meters around the point', () => {
 		const query = loc(group('AND', f('radius_from_point', 'within', area)));
 
-		expect(query.sql).toContain('(vl.coordinates IS NOT NULL AND ST_DWithin(vl.coordinates::geography');
+		expect(query.sql).toContain(
+			'(vl.coordinates IS NOT NULL AND ST_DWithin(vl.coordinates::geography'
+		);
 		expect(query.params).toEqual([-75.22, 40.02, 2 * 1609.344]);
 	});
 

@@ -1,5 +1,10 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
-import { POOL, withOrgTransaction, withTransaction } from '$lib/server/services/platform/database.service';
+import {
+	POOL,
+	withOrgTransaction,
+	withTransaction
+} from '$lib/server/services/platform/database.service';
 import { audit, listAuditEventsFor } from '$lib/server/services/platform/audit.service';
 import { queryActivityPage, recordEvent } from '$lib/server/services/platform/activity.service';
 import { queryMembersPage } from '$lib/server/services/organizations/members.service';
@@ -15,6 +20,7 @@ import type {
 } from '$lib/shared/types/platform-organizations.types';
 import type { ActivityEntry } from '$lib/shared/types/activity.types';
 import type { AuditEntry } from '$lib/shared/types/audit.types';
+import type { OrgRowRecord } from '$lib/server/types/platform-organizations.types';
 
 /** Whether the member role column (comma-separated) includes owner. */
 const isOwner = (alias: string) =>
@@ -30,20 +36,6 @@ const ROW_COLUMNS = `
 	 ORDER BY m.created_at LIMIT 1) AS owner,
 	(SELECT max(d.day) FROM user_activity_day d WHERE d.org_key = o.id::text) AS last_active_day,
 	(SELECT COUNT(*) FROM activity_event e WHERE e.org_id = o.id AND e.occurred_at > now() - interval '30 days') AS events_30d`;
-
-interface OrgRowRecord {
-	id: string;
-	name: string;
-	slug: string;
-	created_at: Date;
-	suspended_at: Date | null;
-	deleted_at: Date | null;
-	member_count: string;
-	pending_invitations: string;
-	owner: { id: string; name: string } | null;
-	last_active_day: string | Date | null;
-	events_30d: string;
-}
 
 function day(value: string | Date | null): string | null {
 	if (!value) return null;
@@ -501,7 +493,6 @@ export async function transferOwnership(
 
 /** Removes someone from an org. 409 when they are its only owner. */
 export async function removeMember(userId: string, memberId: string): Promise<void> {
-
 	const found = await POOL.query<{
 		organization_id: string;
 		user_id: string;
@@ -554,7 +545,6 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 
 /** Cancels a pending invitation. */
 export async function cancelInvitation(userId: string, invitationId: string): Promise<void> {
-
 	await withTransaction(async (client) => {
 		const result = await client.query<{ organization_id: string; email: string }>(
 			`UPDATE auth.invitation SET status = 'canceled', updated_at = now()
@@ -576,7 +566,6 @@ export async function cancelInvitation(userId: string, invitationId: string): Pr
 
 /** Closes an invite link so it can no longer be used to join. */
 export async function revokeInviteLink(userId: string, linkId: string): Promise<void> {
-
 	await withTransaction(async (client) => {
 		const result = await client.query<{ org_id: string }>(
 			`UPDATE org_invite_link SET expires_at = now()

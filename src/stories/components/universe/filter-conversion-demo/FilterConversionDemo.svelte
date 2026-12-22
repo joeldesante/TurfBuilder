@@ -5,9 +5,15 @@
 	import SqlPreview from '$components/data-display/sql-preview/SqlPreview.svelte';
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
 	import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
-	import type { BucketFilterInput, StoredBucketFilter } from '$lib/server/services/lists/filter-converter.service';
-	import { buildFilterQuery, convertLegacyBucketFilter } from '$lib/server/services/lists/filters.service';
-	import type { FilterQuery } from '$lib/server/services/lists/filters.service';
+	import type {
+		BucketFilterInput,
+		StoredBucketFilter
+	} from '$lib/shared/types/filter-converter.types';
+	import {
+		buildFilterQuery,
+		convertLegacyBucketFilter
+	} from '$lib/server/services/lists/filters.service';
+	import type { FilterQuery } from '$lib/shared/types/filters.types';
 	import type { BucketFilters, FilterEntity } from '$lib/shared/types/filters.types';
 
 	interface Props {
@@ -33,7 +39,11 @@
 			label: 'City is Austin',
 			input: {
 				people: off,
-				locations: { enabled: true, matchType: 'ALL', conditions: [condition('city', 'is', 'Austin')] }
+				locations: {
+					enabled: true,
+					matchType: 'ALL',
+					conditions: [condition('city', 'is', 'Austin')]
+				}
 			}
 		},
 		none: {
@@ -43,7 +53,10 @@
 				locations: {
 					enabled: true,
 					matchType: 'NONE',
-					conditions: [condition('city', 'is', 'Austin'), condition('zip_code', 'starts_with', '787')]
+					conditions: [
+						condition('city', 'is', 'Austin'),
+						condition('zip_code', 'starts_with', '787')
+					]
 				}
 			}
 		},
@@ -64,7 +77,10 @@
 				people: {
 					enabled: true,
 					matchType: 'ONE_OR_MORE',
-					conditions: [condition('first_name', 'contains', 'al'), condition('last_name', 'starts_with', 'Sm')]
+					conditions: [
+						condition('first_name', 'contains', 'al'),
+						condition('last_name', 'starts_with', 'Sm')
+					]
 				},
 				locations: off
 			}
@@ -72,7 +88,11 @@
 		both: {
 			label: 'People and locations',
 			input: {
-				people: { enabled: true, matchType: 'ALL', conditions: [condition('dob', 'before', '1960-01-01')] },
+				people: {
+					enabled: true,
+					matchType: 'ALL',
+					conditions: [condition('dob', 'before', '1960-01-01')]
+				},
 				locations: { enabled: true, matchType: 'ALL', conditions: [] }
 			}
 		},
@@ -80,7 +100,11 @@
 			label: 'Cannot convert: a % in the text',
 			input: {
 				people: off,
-				locations: { enabled: true, matchType: 'ALL', conditions: [condition('city', 'contains', '50%')] }
+				locations: {
+					enabled: true,
+					matchType: 'ALL',
+					conditions: [condition('city', 'contains', '50%')]
+				}
 			}
 		}
 	};
@@ -109,9 +133,13 @@
 		let parsed: BucketFilterInput;
 		try {
 			parsed = JSON.parse(text);
-			if (!parsed?.people || !parsed?.locations) throw new Error('It needs both people and locations.');
+			if (!parsed?.people || !parsed?.locations)
+				throw new Error('It needs both people and locations.');
 		} catch (e) {
-			return { stage: 'input', problem: e instanceof Error ? e.message : 'That is not valid JSON.' };
+			return {
+				stage: 'input',
+				problem: e instanceof Error ? e.message : 'That is not valid JSON.'
+			};
 		}
 
 		// What the old code saved in universe.bucket.filter.
@@ -119,7 +147,10 @@
 		try {
 			stored = convertBucketFilter(parsed);
 		} catch (e) {
-			return { stage: 'input', problem: e instanceof Error ? e.message : 'The old form could not be read.' };
+			return {
+				stage: 'input',
+				problem: e instanceof Error ? e.message : 'The old form could not be read.'
+			};
 		}
 
 		let converted: BucketFilters;
@@ -133,10 +164,18 @@
 			.filter((entity) => converted[entity] !== null)
 			.map((entity) => {
 				try {
-					return { entity, query: buildFilterQuery(entity, converted[entity], { orgId: DEMO_ORG_ID }), problem: null };
+					return {
+						entity,
+						query: buildFilterQuery(entity, converted[entity], { orgId: DEMO_ORG_ID }),
+						problem: null
+					};
 				} catch (e) {
 					const body = (e as { body?: { message?: string } }).body;
-					return { entity, query: null, problem: body?.message ?? 'The filter could not be compiled.' };
+					return {
+						entity,
+						query: null,
+						problem: body?.message ?? 'The filter could not be compiled.'
+					};
 				}
 			});
 
@@ -160,8 +199,9 @@
 			/>
 		</div>
 		<p class="text-sm text-on-surface-subtle">
-			What the old bucket form sent: conditions per kind of record, combined by a match type
-			(<code>ALL</code>, <code>ONE_OR_MORE</code>, or <code>NONE</code>). Edit it to try others.
+			What the old bucket form sent: conditions per kind of record, combined by a match type (<code
+				>ALL</code
+			>, <code>ONE_OR_MORE</code>, or <code>NONE</code>). Edit it to try others.
 		</p>
 		<Textarea
 			aria-label="Old filter"
@@ -181,7 +221,9 @@
 			</p>
 			<pre
 				aria-label="Stored old filter"
-				class="max-h-72 overflow-auto rounded-lg border border-outline-subtle bg-surface-container p-3 font-mono text-xs text-on-surface">{json(outcome.stored)}</pre>
+				class="max-h-72 overflow-auto rounded-lg border border-outline-subtle bg-surface-container p-3 font-mono text-xs text-on-surface">{json(
+					outcome.stored
+				)}</pre>
 		{/if}
 	</section>
 
@@ -197,8 +239,8 @@
 					{outcome.problem}
 				</p>
 				<p class="text-sm text-on-surface-subtle">
-					A bucket like this keeps its old filter, is listed by the migration, and has to be rebuilt by
-					hand.
+					A bucket like this keeps its old filter, is listed by the migration, and has to be rebuilt
+					by hand.
 				</p>
 			</section>
 		{:else}
@@ -207,7 +249,9 @@
 				<p class="text-sm text-on-surface-subtle">What is saved in the new column.</p>
 				<pre
 					aria-label="Converted filters"
-					class="max-h-72 overflow-auto rounded-lg border border-outline-subtle bg-surface-container p-3 font-mono text-xs text-on-surface">{json(outcome.converted)}</pre>
+					class="max-h-72 overflow-auto rounded-lg border border-outline-subtle bg-surface-container p-3 font-mono text-xs text-on-surface">{json(
+						outcome.converted
+					)}</pre>
 			</section>
 
 			{#if outcome.queries.length === 0}
@@ -225,7 +269,9 @@
 					{#if query}
 						<SqlPreview sql={query.sql} params={query.params} label="{LABELS[entity]} SQL" />
 					{:else}
-						<p role="alert" class="rounded-lg border border-error p-3 text-sm text-error">{problem}</p>
+						<p role="alert" class="rounded-lg border border-error p-3 text-sm text-error">
+							{problem}
+						</p>
 					{/if}
 				</section>
 			{/each}

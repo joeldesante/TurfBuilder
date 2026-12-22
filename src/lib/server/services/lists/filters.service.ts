@@ -1,10 +1,14 @@
+// @abac-public-file builds filter SQL; reads nothing
 import { error } from '@sveltejs/kit';
 import { filterGroupSchema } from '$lib/shared/schemas/filters.schema';
 import { getFilter } from '$lib/shared/utils/filter-registry.util';
 import { isFilterGroup } from '$lib/shared/utils/filters.util';
 import { encodeChoice } from '$lib/shared/utils/survey-answer.util';
-import type { ConditionNode, GroupNode, WhereNode } from '$lib/server/services/lists/query-builder.service';
-import type { StoredBucketFilter, StoredEntityFilter } from '$lib/server/services/lists/filter-converter.service';
+import type { ConditionNode, GroupNode, WhereNode } from '$lib/shared/types/query-builder.types';
+import type {
+	StoredBucketFilter,
+	StoredEntityFilter
+} from '$lib/shared/types/filter-converter.types';
 import type {
 	AttemptScope,
 	BucketFilters,
@@ -18,45 +22,21 @@ import type {
 	RadiusValue,
 	SurveyResponseValue
 } from '$lib/shared/types/filters.types';
+import type {
+	BuildFilterOptions,
+	Compiled,
+	Context,
+	Handler
+} from '$lib/server/types/filters.types';
+import type { FilterQuery } from '$lib/shared/types/filters.types';
 
 export type { FilterEntity };
-
-export interface FilterQuery {
-	/** Selects the requested columns of every record that matches. Parameterized with `$n`. */
-	sql: string;
-	params: unknown[];
-}
-
 const METERS_PER_MILE = 1609.344;
 
 const ENTITY_VIEWS: Record<FilterEntity, { from: string; alias: string }> = {
 	people: { from: 'universe.v_people', alias: 'vp' },
 	locations: { from: 'universe.v_contacts', alias: 'vl' }
 };
-
-/** What a handler needs to write SQL for one filter. */
-interface Context {
-	/** The alias of the entity view in the query, such as `vl`. */
-	alias: string;
-	/** Registers a value as a query parameter and returns its placeholder. */
-	param: (value: unknown) => string;
-	/** The parameters registered so far, in placeholder order. */
-	params: unknown[];
-	/**
-	 * The placeholder for the organization's id, for every org-scoped table a
-	 * subquery joins. Registered on first use only: Postgres refuses a query with
-	 * a parameter it never reads.
-	 */
-	org: () => string;
-	/** Drops the parameters from `length` on, for SQL that was discarded. */
-	truncate: (length: number) => void;
-}
-
-interface Handler {
-	/** SQL for the filter, with every value passed through `ctx.param`. */
-	build: (filter: Filter, ctx: Context) => string;
-}
-
 // ---------------------------------------------------------------------------
 // Building blocks
 // ---------------------------------------------------------------------------
@@ -147,7 +127,8 @@ function schemaField(filter: Filter, ctx: Context): string {
 	}
 
 	if (typeof v.value === 'boolean') {
-		if (filter.operation !== 'equals' && filter.operation !== 'not_equals') throw unsupported(filter);
+		if (filter.operation !== 'equals' && filter.operation !== 'not_equals')
+			throw unsupported(filter);
 		const operator = NUMBER_OPERATORS[filter.operation];
 		return `(${scope} AND CASE WHEN ${kind} = 'boolean' THEN ${raw}::boolean ${operator} ${ctx.param(v.value)}::boolean ELSE ${noValue} END)`;
 	}
@@ -182,10 +163,7 @@ function attemptsAt(
 ): string {
 	const org = ctx.org();
 	const joins: string[] = [];
-	const where = [
-		`tla.org_id = ${org}`,
-		`tol.entity_id = ${ctx.alias}.entity_id`
-	];
+	const where = [`tla.org_id = ${org}`, `tol.entity_id = ${ctx.alias}.entity_id`];
 
 	if (scope.bucketId || scope.listId) {
 		joins.push(`JOIN universe.turf tt ON tt.id = tl.turf_id AND tt.org_id = ${org}`);
@@ -329,7 +307,11 @@ const HANDLERS: Record<string, Handler> = {
 	inside_drawn_region: {
 		build: (f, ctx) => {
 			const region = `ST_SetSRID(ST_GeomFromGeoJSON(${ctx.param(JSON.stringify(f.value))}), 4326)`;
-			return withinOrNot(f, `${ctx.alias}.coordinates`, `ST_Intersects(${ctx.alias}.coordinates, ${region})`);
+			return withinOrNot(
+				f,
+				`${ctx.alias}.coordinates`,
+				`ST_Intersects(${ctx.alias}.coordinates, ${region})`
+			);
 		}
 	},
 	contact_made: {
@@ -375,8 +357,7 @@ const HANDLERS: Record<string, Handler> = {
 		build: (f, ctx) => textCondition(`${ctx.alias}.last_name`, f, ctx)
 	},
 	age: {
-		build: (f, ctx) =>
-			comparison(`EXTRACT(YEAR FROM AGE(CURRENT_DATE, ${ctx.alias}.dob))`, f, ctx)
+		build: (f, ctx) => comparison(`EXTRACT(YEAR FROM AGE(CURRENT_DATE, ${ctx.alias}.dob))`, f, ctx)
 	},
 	date_of_birth: {
 		build: (f, ctx) => comparison(`${ctx.alias}.dob`, f, ctx, '::date')
@@ -392,9 +373,6 @@ const HANDLERS: Record<string, Handler> = {
 // ---------------------------------------------------------------------------
 // Compiler
 // ---------------------------------------------------------------------------
-
-/** What a filter or group compiles to: SQL, or a constant when it settles the question by itself. */
-type Compiled = string | boolean;
 
 /**
  * SQL for one filter. Inside a NOT group, a condition that cannot be decided
@@ -484,16 +462,6 @@ export const FILTER_COLUMNS = {
 	],
 	people: ['id', 'source', 'first_name', 'last_name', 'email', 'phone', 'dob']
 } as const satisfies Record<FilterEntity, readonly string[]>;
-
-export interface BuildFilterOptions {
-	/**
-	 * The organization the query runs for. Every org-scoped table a subquery
-	 * joins is filtered by it, alongside row-level security.
-	 */
-	orgId: string;
-	/** Columns of the entity view to select. Defaults to `id` and `source`. */
-	columns?: readonly string[];
-}
 
 /**
  * Validates a filter document from the editor and compiles it to a SQL query
@@ -670,7 +638,9 @@ function convertNode(kind: FilterEntity, node: WhereNode): Filter | FilterGroup 
 	if (!isObject(node)) throw new LegacyFilterError('A condition is not an object');
 	if (node.type === 'condition') return convertCondition(kind, node);
 	if (node.type === 'group') return convertGroup(kind, node);
-	throw new LegacyFilterError(`Cannot convert a "${String((node as { type?: unknown }).type)}" condition`);
+	throw new LegacyFilterError(
+		`Cannot convert a "${String((node as { type?: unknown }).type)}" condition`
+	);
 }
 
 function convertGroup(kind: FilterEntity, group: GroupNode): FilterGroup {
@@ -705,7 +675,9 @@ function convertEntity(kind: FilterEntity, entity: StoredEntityFilter): FilterGr
 
 	const checked = filterGroupSchema.safeParse(group);
 	if (!checked.success) {
-		throw new LegacyFilterError(checked.error.issues[0]?.message ?? 'The converted filter is not valid');
+		throw new LegacyFilterError(
+			checked.error.issues[0]?.message ?? 'The converted filter is not valid'
+		);
 	}
 	return checked.data;
 }
@@ -721,12 +693,18 @@ function convertEntity(kind: FilterEntity, entity: StoredEntityFilter): FilterGr
  * reading it as empty would quietly empty the bucket.
  */
 export function convertStoredBucketFilter(stored: unknown): BucketFilters {
-	if (stored === null || stored === undefined || (isObject(stored) && Object.keys(stored).length === 0)) {
+	if (
+		stored === null ||
+		stored === undefined ||
+		(isObject(stored) && Object.keys(stored).length === 0)
+	) {
 		return { v: 2, people: null, locations: null };
 	}
 	if (!isObject(stored) || !('people' in stored) || !('locations' in stored)) {
 		const keys = isObject(stored) ? Object.keys(stored).join(', ') : typeof stored;
-		throw new LegacyFilterError(`The stored filter is in a form the conversion does not know (${keys})`);
+		throw new LegacyFilterError(
+			`The stored filter is in a form the conversion does not know (${keys})`
+		);
 	}
 	return convertLegacyBucketFilter(stored as unknown as StoredBucketFilter);
 }

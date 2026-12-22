@@ -40,6 +40,7 @@ import {
 	isContactImportAvailable,
 	listContactImports
 } from '$lib/server/services/contacts/contact-imports.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
@@ -307,4 +308,17 @@ describe('isContactImportAvailable', () => {
 		expect(await isContactImportAvailable('u1', ORG)).toBe(false);
 	});
 
+});
+
+describe('access', () => {
+	it.each([
+		['listContactImports', () => listContactImports('u1', ORG), null, 'read'],
+		['isContactImportAvailable', () => isContactImportAvailable('u1', ORG), null, 'read'],
+		['archiveContactImport', () => archiveContactImport('u1', IMPORT), IMPORT, 'delete'],
+		['getContactImportDownload', () => getContactImportDownload('u1', IMPORT), IMPORT, 'read']
+	])('%s checks contact_import %s %s', async (_name, run, resourceId, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle('contact_import').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+	});
 });

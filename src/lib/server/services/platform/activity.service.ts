@@ -1,30 +1,25 @@
+// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import type { PoolClient } from 'pg';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { activityEventLabel, type ActivityEventType } from '$lib/shared/registries/activity-events.registry';
+import {
+	activityEventLabel,
+	type ActivityEventType
+} from '$lib/shared/registries/activity-events.registry';
 import { clampPage, pageOffset, type Page } from '$lib/shared/utils/pagination.util';
 import type { ActivityEntry } from '$lib/shared/types/activity.types';
 import { logger } from '$lib/server/utils/logger.util';
-
-export interface RecordEventInput {
-	userId?: string | null;
-	orgId?: string | null;
-	metadata?: Record<string, unknown>;
-	/**
-	 * Identifies the row the event came from, such as `session:<id>`. The
-	 * backfill builds the same keys, so an event recorded live is never added a
-	 * second time by a later backfill.
-	 */
-	sourceKey?: string;
-	occurredAt?: Date;
-}
+import type { BackfillReport, RecordEventInput } from '$lib/server/types/activity.types';
 
 /**
  * Records one platform activity event. Runs on its own connection after the
  * change it describes has been made, and never throws: a lost event must not
  * fail the request that caused it.
  */
-export async function recordEvent(type: ActivityEventType, input: RecordEventInput = {}): Promise<void> {
+export async function recordEvent(
+	type: ActivityEventType,
+	input: RecordEventInput = {}
+): Promise<void> {
 	try {
 		await POOL.query(
 			`INSERT INTO activity_event (type, user_id, org_id, metadata, source_key, occurred_at)
@@ -40,7 +35,10 @@ export async function recordEvent(type: ActivityEventType, input: RecordEventInp
 			]
 		);
 	} catch (e) {
-		logger.error({ err: e, type, organizationId: input.orgId ?? undefined }, '[activity] Event not recorded; the request that caused it was not affected');
+		logger.error(
+			{ err: e, type, organizationId: input.orgId ?? undefined },
+			'[activity] Event not recorded; the request that caused it was not affected'
+		);
 	}
 }
 
@@ -72,14 +70,11 @@ export function touchActiveDay(userId: string, orgId?: string | null): void {
 		[day, userId, fresh]
 	).catch((e) => {
 		for (const key of fresh) touched.delete(`${userId}|${key}`);
-		logger.error({ err: e, organizationId: orgId ?? undefined }, '[activity] Daily active mark not written; it will be retried on the next request');
+		logger.error(
+			{ err: e, organizationId: orgId ?? undefined },
+			'[activity] Daily active mark not written; it will be retried on the next request'
+		);
 	});
-}
-
-export interface BackfillReport {
-	/** Events inserted by this run, by type. Zero for a rerun. */
-	inserted: Partial<Record<ActivityEventType, number>>;
-	activeDays: number;
 }
 
 /**
@@ -210,7 +205,10 @@ export async function queryActivityPage(
 	}
 	const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
 
-	const count = await POOL.query<{ count: string }>(`SELECT COUNT(*) AS count FROM activity_event e ${where}`, params);
+	const count = await POOL.query<{ count: string }>(
+		`SELECT COUNT(*) AS count FROM activity_event e ${where}`,
+		params
+	);
 	const totalCount = Number(count.rows[0]?.count ?? 0);
 	const page = clampPage(requested, totalCount, pageSize);
 

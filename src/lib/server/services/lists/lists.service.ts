@@ -1,32 +1,39 @@
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireBucketOrg, requireListAccess, requireListOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import {
+	requireBucketOrg,
+	requireListAccess,
+	requireListOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
 import { recordEvent } from '$lib/server/services/platform/activity.service';
-import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters.types';
+import type { FilterGroup } from '$lib/shared/types/filters.types';
 import { findBucketById } from '$lib/server/services/contacts/buckets.service';
 import { buildFilterQuery } from '$lib/server/services/lists/filters.service';
 import { line1Sql, nameSql } from '$lib/server/services/contacts/contact-columns.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type {
+	BucketList,
+	CreateListInput,
+	List,
+	ListDetail,
+	ListEntry,
+	ListTurfSummary,
+	LocationEntry,
+	PersonEntry
+} from '$lib/server/types/lists.types';
 
-export interface List {
-	id: string;
-	name: string;
-	bucket: string;
-	entity_type: 'people' | 'locations';
-	expires_at: string;
-	created_at: string;
-	/** How many records the list holds. */
-	entry_count: number;
-}
+const lists = abacResource('list');
 
 /** The lists in a bucket with their sizes, newest first. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function listBucketLists(userId: string, bucketId: string): Promise<List[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await lists.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<List>(
 			`SELECT l.id, l.name, l.bucket, l.entity_type, l.expires_at, l.created_at,
 			        (SELECT COUNT(*)::int FROM universe.list_entry le WHERE le.list_id = l.id) AS entry_count
@@ -38,29 +45,6 @@ export async function listBucketLists(userId: string, bucketId: string): Promise
 		return result.rows;
 	});
 }
-
-export interface PersonEntry {
-	record_id: string;
-	record_source: string;
-	entity_id: string;
-	first_name: string | null;
-	last_name: string | null;
-	email: string | null;
-	phone: string | null;
-}
-
-export interface LocationEntry {
-	record_id: string;
-	record_source: string;
-	entity_id: string;
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-}
-
-export type ListEntry = PersonEntry | LocationEntry;
 
 /**
  * One page of a list's entries. Entries join back to the versions the list
@@ -138,6 +122,7 @@ export async function listListEntries(
 	requested: number
 ): Promise<Page<ListEntry>> {
 	const orgId = await requireListOrg(userId, listId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -153,14 +138,6 @@ export async function listListEntries(
 			requested
 		);
 	});
-}
-
-export interface CreateListInput {
-	name: string;
-	entity_type: FilterEntity;
-	expires_at: string;
-	/** What the list narrows its bucket down to, as the filter editor writes it. None takes the whole bucket. */
-	filters?: FilterGroup;
 }
 
 /**
@@ -217,29 +194,26 @@ export async function createList(
 	return { id: listId };
 }
 
-/** Creates a list in a bucket. 404 when the bucket is in none of the caller's orgs, 403 without staff access. */
+/**
+ * Creates a list in a bucket. The creator gets no grant of their own on it:
+ * what they may do with it comes from their roles.
+ * 404 when the bucket is in none of the caller's orgs, 403 without staff access.
+ */
 export async function createBucketList(
 	userId: string,
 	bucketId: string,
 	input: CreateListInput
 ): Promise<{ id: string }> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await lists.require(userId, orgId, null, 'create');
 
 	const created = await withOrgTransaction(orgId, async (client) => {
-		return createList(client, orgId, bucketId, input);
+		const list = await createList(client, orgId, bucketId, input);
+		return list;
 	});
 
 	await recordEvent('list.created', { userId, orgId, sourceKey: `list.created:${created.id}` });
 	return created;
-}
-
-export interface BucketList {
-	id: string;
-	name: string;
-	entity_type: 'people' | 'locations';
-	expires_at: string;
-	created_at: string;
-	bucket_id: string;
 }
 
 /**
@@ -254,6 +228,7 @@ export async function getBucketList(
 	listId: string
 ): Promise<BucketList> {
 	await requireActiveMembership(userId, orgId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<BucketList>(
@@ -268,30 +243,6 @@ export async function getBucketList(
 	});
 }
 
-export interface ListTurfSummary {
-	id: string;
-	code: string;
-	expires_at: string;
-	created_at: string;
-	author: string;
-	survey_name: string | null;
-	/** Doors on the turf. */
-	location_count: string;
-	/** Doors visited at least once. */
-	attempted_count: string;
-}
-
-export interface ListDetail {
-	list: Omit<BucketList, 'bucket_id'>;
-	entries: ListEntry[];
-	entryCount: number;
-	page: number;
-	pageSize: number;
-	turfs: ListTurfSummary[];
-	/** Whether a generated PDF of the list is ready. */
-	hasPdf: boolean;
-}
-
 /**
  * The list page: one page of a list's entries, its turfs with their progress,
  * and whether its PDF is ready. 404 when the bucket is in none of the caller's
@@ -304,9 +255,9 @@ export async function getListDetail(
 	requested: number
 ): Promise<ListDetail> {
 	const orgId = await requireBucketOrg(userId, bucketId);
+	await lists.require(userId, orgId, listId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const listResult = await client.query<ListDetail['list']>(
 			`SELECT id, name, entity_type, expires_at, created_at
 			 FROM universe.list

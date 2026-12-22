@@ -1,27 +1,11 @@
-import type { PoolClient } from 'pg';
-import type { POOL } from '$lib/server/services/platform/database.service';
+// @abac-public-file builds time-series SQL for infra metrics; reads nothing itself
 import type { Granularity, TimePoint } from '$lib/shared/types/charts.types';
-
-type Db = PoolClient | typeof POOL;
-
-/**
- * What can be counted over time. Each source names its table, its timestamp,
- * the column that scopes it to an org, and the columns callers may filter on.
- * Nothing here comes from input, so the SQL built from it is safe; values are
- * always parameters.
- *
- * Platform tables (activity_event, auth.*) can be counted with POOL across
- * every org. Universe tables are behind org RLS: count them inside
- * withOrgTransaction with `orgId` set.
- */
-/**
- * A column callers may filter on, with its type. The parameter is cast to that
- * type rather than the column to text, so the column's index still applies.
- */
-interface Filter {
-	expr: string;
-	type: 'text' | 'uuid' | 'boolean';
-}
+import type {
+	Db,
+	Filter,
+	TimeSeriesQuery,
+	TimeSeriesSource
+} from '$lib/server/types/time-series.types';
 
 export const TIME_SERIES_SOURCES = {
 	activity_events: {
@@ -60,7 +44,10 @@ export const TIME_SERIES_SOURCES = {
 		table: 'email_log',
 		timestamp: 'created_at',
 		orgColumn: null,
-		filters: { status: { expr: 't.status', type: 'text' }, template: { expr: 't.template', type: 'text' } },
+		filters: {
+			status: { expr: 't.status', type: 'text' },
+			template: { expr: 't.template', type: 'text' }
+		},
 		distinct: {}
 	},
 	canvass_visits: {
@@ -97,25 +84,7 @@ export const TIME_SERIES_SOURCES = {
 		distinct: Record<string, string>;
 	}
 >;
-
-export type TimeSeriesSource = keyof typeof TIME_SERIES_SOURCES;
-
 const GRANULARITIES: Granularity[] = ['day', 'week', 'month'];
-
-export interface TimeSeriesQuery<S extends TimeSeriesSource> {
-	source: S;
-	/** First instant counted (inclusive). */
-	from: Date;
-	/** Last instant counted (inclusive); now when omitted. */
-	to?: Date;
-	granularity: Granularity;
-	/** Scope to one org. Required for universe sources, which RLS hides otherwise. */
-	orgId?: string;
-	/** Equality filters on the source's allow-listed columns. */
-	where?: Partial<Record<keyof (typeof TIME_SERIES_SOURCES)[S]['filters'], string | boolean | number>>;
-	/** Count distinct values of an allow-listed column instead of rows. */
-	distinct?: keyof (typeof TIME_SERIES_SOURCES)[S]['distinct'];
-}
 
 function checkGranularity(granularity: Granularity): Granularity {
 	if (!GRANULARITIES.includes(granularity)) throw new Error(`Unknown granularity: ${granularity}`);
@@ -127,7 +96,10 @@ function checkGranularity(granularity: Granularity): Granularity {
  * (empty ones as zero). Buckets are UTC days, Monday weeks, or months, as
  * `date_trunc` makes them, so the dates match `bucketStart` in chart-series.
  */
-export async function timeSeries<S extends TimeSeriesSource>(db: Db, query: TimeSeriesQuery<S>): Promise<TimePoint[]> {
+export async function timeSeries<S extends TimeSeriesSource>(
+	db: Db,
+	query: TimeSeriesQuery<S>
+): Promise<TimePoint[]> {
 	const source = TIME_SERIES_SOURCES[query.source];
 	if (!source) throw new Error(`Unknown time series source: ${String(query.source)}`);
 	const granularity = checkGranularity(query.granularity);
@@ -151,7 +123,8 @@ export async function timeSeries<S extends TimeSeriesSource>(db: Db, query: Time
 	let measure = 'COUNT(*)';
 	if (query.distinct) {
 		const column = (source.distinct as Record<string, string>)[query.distinct as string];
-		if (!column) throw new Error(`Cannot count distinct ${String(query.distinct)} in ${String(query.source)}`);
+		if (!column)
+			throw new Error(`Cannot count distinct ${String(query.distinct)} in ${String(query.source)}`);
 		measure = `COUNT(DISTINCT t.${column})`;
 	}
 
@@ -201,7 +174,11 @@ export async function countBefore<S extends TimeSeriesSource>(
 }
 
 /** When the source's first row was made, for an "all time" range; null when it is empty. */
-export async function earliest<S extends TimeSeriesSource>(db: Db, source: S, orgId?: string): Promise<Date | null> {
+export async function earliest<S extends TimeSeriesSource>(
+	db: Db,
+	source: S,
+	orgId?: string
+): Promise<Date | null> {
 	const s = TIME_SERIES_SOURCES[source];
 	const params: unknown[] = [];
 	let org = '';
@@ -209,7 +186,10 @@ export async function earliest<S extends TimeSeriesSource>(db: Db, source: S, or
 		params.push(orgId);
 		org = ` WHERE t.${s.orgColumn} = $1`;
 	}
-	const result = await db.query<{ first: Date | null }>(`SELECT min(t.${s.timestamp}) AS first FROM ${s.table} t${org}`, params);
+	const result = await db.query<{ first: Date | null }>(
+		`SELECT min(t.${s.timestamp}) AS first FROM ${s.table} t${org}`,
+		params
+	);
 	const first = result.rows[0]?.first;
 	return first ? new Date(first) : null;
 }

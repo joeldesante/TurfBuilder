@@ -40,7 +40,10 @@ vi.mock('pg', () => ({
 
 vi.mock('$lib/server/services/rendering/pdf-engine.service', () => ({ generatePDF }));
 vi.mock('$lib/server/services/maps/map-engine.service', () => ({ openMapRenderer }));
-vi.mock('$lib/server/services/platform/storage.service', () => ({ uploadObject, StorageNotConfiguredError }));
+vi.mock('$lib/server/services/platform/storage.service', () => ({
+	uploadObject,
+	StorageNotConfiguredError
+}));
 
 import {
 	generateListDocument,
@@ -48,6 +51,7 @@ import {
 	GENERIC_FAILURE
 } from '$lib/server/services/lists/list-document.service';
 import { logger } from '$lib/server/utils/logger.util';
+import type { Row } from '$lib/server/types/list-document.types';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const job = {
@@ -68,17 +72,6 @@ const TURF_BOUNDS = {
 		]
 	]
 };
-
-/** A location row as the loader's queries return it; any part can be missing. */
-interface Row {
-	name: string | null;
-	address_line_1: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	latitude: number | null;
-	longitude: number | null;
-}
 
 function location(name: string, address: string, coords = true): Row {
 	return {

@@ -84,6 +84,7 @@ function flat(sql: unknown) {
 }
 
 import { listMembers, removeMember } from '$lib/server/services/organizations/members.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -217,5 +218,14 @@ describe('removeMember', () => {
 			orgId: ORG,
 			metadata: { removedBy: 'u1' }
 		});
+	});
+});
+
+describe('access', () => {
+	it('listMembers checks member read on the type', async () => {
+		stub(1);
+		await listMembers('u1', ORG, 1);
+
+		expect(abacHandle('member').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
 	});
 });

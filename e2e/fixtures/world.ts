@@ -336,11 +336,13 @@ export class World {
 		if (!res.ok()) throw new Error(`Visit failed: ${res.status()} ${await res.text()}`);
 	}
 
-	/** Puts a member on a turf, as joining by its code does. */
+	/** Puts a member on a turf, as joining by its code does: a grant on the turf only. */
 	async joinTurf(org: TestOrg, user: Pick<TestUser, 'id'>, turfId: string): Promise<void> {
 		await this.db.query(
-			`INSERT INTO universe.turf_user (turf_id, user_id, org_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
-			[turfId, user.id, org.id]
+			`INSERT INTO public.abac_grant (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
+			 VALUES ($1, 'turf', $2, 'user', $3, ARRAY['turf:read', 'turf:canvass'])
+			 ON CONFLICT DO NOTHING`,
+			[org.id, turfId, user.id]
 		);
 	}
 

@@ -5,7 +5,7 @@ vi.mock('$env/dynamic/private', () => ({
 }));
 
 const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
+	mockClient: { query: vi.fn(), release: vi.fn() }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -59,6 +59,7 @@ import {
 	InvalidBucketFiltersError,
 	UnconvertibleBucketError
 } from '$lib/server/services/contacts/buckets.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 
 const input = { name: 'Voters', slug: 'voters', filters: stored };
 
@@ -84,6 +85,50 @@ beforeEach(() => {
 	stub();
 });
 
+describe('access', () => {
+	it.each([
+		['getBucket', () => getBucket('u1', BUCKET), BUCKET, 'read'],
+		['updateBucket', () => updateBucket('u1', BUCKET, { name: 'A' }), BUCKET, 'update'],
+		[
+			'replaceBucket',
+			() => replaceBucket('u1', BUCKET, { name: 'A', slug: 'a', filters: stored }),
+			BUCKET,
+			'update'
+		],
+		['deleteBucket', () => deleteBucket('u1', BUCKET), BUCKET, 'delete'],
+		['countBucketLocations', () => countBucketLocations('u1', BUCKET), BUCKET, 'read'],
+		['listBucketLocations', () => listBucketLocations('u1', BUCKET, 1), BUCKET, 'read'],
+		['listBucketPeople', () => listBucketPeople('u1', BUCKET, 1), BUCKET, 'read'],
+		['getBucketMapOverview', () => getBucketMapOverview('u1', BUCKET), BUCKET, 'read'],
+		[
+			'createBucket',
+			() => createBucket('u1', ORG, { name: 'A', slug: 'a', filters: stored }),
+			null,
+			'create'
+		]
+	])('%s checks bucket %s %s', async (_name, run, resourceId, verb) => {
+		await run().catch(() => {});
+
+		expect(abacHandle('bucket').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+	});
+
+	it('createBucket gives its creator no grant of their own, so access ends with their roles', async () => {
+		await createBucket('u1', ORG, { name: 'A', slug: 'a', filters: stored });
+
+		expect(abacHandle('bucket').grant).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['listBuckets', () => listBuckets('u1', ORG)],
+		['getBucketNavigation', () => getBucketNavigation('u1', ORG)]
+	])('%s leaves out buckets the caller may not read', async (_name, run) => {
+		abacHandle('bucket').can.mockResolvedValueOnce(false);
+
+		expect(await run()).toEqual([]);
+		expect(abacHandle('bucket').can).toHaveBeenCalledWith('u1', ORG, BUCKET, 'read');
+	});
+});
+
 describe('listBuckets', () => {
 	it("selects only the org's buckets", async () => {
 		await listBuckets('u1', ORG);
@@ -97,7 +142,6 @@ describe('listBuckets', () => {
 		await expect(listBuckets('u1', ORG)).rejects.toMatchObject({ status: 404 });
 		expect(sqlRun('FROM universe.bucket WHERE org_id')).toBeUndefined();
 	});
-
 });
 
 describe('createBucket', () => {
@@ -121,7 +165,6 @@ describe('createBucket', () => {
 
 		await expect(createBucket('u1', ORG, input)).rejects.toMatchObject({ status: 409 });
 	});
-
 });
 
 describe('getBucket', () => {
@@ -166,7 +209,6 @@ describe('deleteBucket', () => {
 		await expect(deleteBucket('u1', BUCKET)).rejects.toMatchObject({ status: 404 });
 		expect(sqlRun('SET deleted_at')).toBeUndefined();
 	});
-
 });
 
 describe('deleted buckets are left out', () => {
@@ -218,7 +260,6 @@ describe('replaceBucket and updateBucket', () => {
 			status: 409
 		});
 	});
-
 });
 
 const off = { enabled: false, matchType: 'ONE_OR_MORE' as const, conditions: [] };
@@ -321,7 +362,8 @@ describe('listBucketLocations and listBucketPeople', () => {
 			if (sql.startsWith('SELECT id, org_id')) {
 				return { rowCount: 1, rows: [{ id: BUCKET, filter, filters }] };
 			}
-			if (sql.includes('MATERIALIZED')) return { rowCount: 1, rows: [{ id: 'l1', total_count: String(total) }] };
+			if (sql.includes('MATERIALIZED'))
+				return { rowCount: 1, rows: [{ id: 'l1', total_count: String(total) }] };
 			if (sql.includes('COUNT(*)')) return { rows: [{ count: String(total) }] };
 			return { rowCount: 1, rows: [{ id: 'l1' }] };
 		});
@@ -402,7 +444,14 @@ describe('listBucketLocations and listBucketPeople', () => {
 });
 
 describe('the bucket map', () => {
-	const point = (id: string) => ({ id, name: null, address_line_1: null, city: null, latitude: 30, longitude: -97 });
+	const point = (id: string) => ({
+		id,
+		name: null,
+		address_line_1: null,
+		city: null,
+		latitude: 30,
+		longitude: -97
+	});
 	const viewport = { west: -98, south: 29, east: -96, north: 31, zoom: 10 };
 
 	/** Answers the bucket lookup, then `rest` for every other query. */
@@ -457,8 +506,28 @@ describe('the bucket map', () => {
 			sql.includes('GROUP BY')
 				? {
 						rows: [
-							{ cell_x: 1, cell_y: 2, count: 40, latitude: 30, longitude: -97, id: 'l1', name: null, address_line_1: null, city: null },
-							{ cell_x: 3, cell_y: 4, count: 1, latitude: 30.5, longitude: -96.5, id: 'l9', name: 'Deli', address_line_1: '1 Main', city: 'Austin' }
+							{
+								cell_x: 1,
+								cell_y: 2,
+								count: 40,
+								latitude: 30,
+								longitude: -97,
+								id: 'l1',
+								name: null,
+								address_line_1: null,
+								city: null
+							},
+							{
+								cell_x: 3,
+								cell_y: 4,
+								count: 1,
+								latitude: 30.5,
+								longitude: -96.5,
+								id: 'l9',
+								name: 'Deli',
+								address_line_1: '1 Main',
+								city: 'Austin'
+							}
 						]
 					}
 				: { rows: Array.from({ length: MAX_MAP_POINTS + 1 }, (_, i) => point(`l${i}`)) }
@@ -468,7 +537,14 @@ describe('the bucket map', () => {
 
 		expect(result.clusters).toEqual([{ id: '10:1:2', latitude: 30, longitude: -97, count: 40 }]);
 		expect(result.points).toEqual([
-			{ id: 'l9', name: 'Deli', address_line_1: '1 Main', city: 'Austin', latitude: 30.5, longitude: -96.5 }
+			{
+				id: 'l9',
+				name: 'Deli',
+				address_line_1: '1 Main',
+				city: 'Austin',
+				latitude: 30.5,
+				longitude: -96.5
+			}
 		]);
 		expect(sqlRun('GROUP BY')![1]).toEqual(['Austin', -98, 29, -96, 31, clusterCellDegrees(10)]);
 	});
@@ -484,10 +560,12 @@ describe('the bucket map', () => {
 	it('draws nothing when the bucket does not include locations', async () => {
 		stubMap(() => ({ rows: [] }), { ...stored, locations: null });
 
-		expect(await getBucketMapViewport('u1', BUCKET, viewport)).toEqual({ points: [], clusters: [] });
+		expect(await getBucketMapViewport('u1', BUCKET, viewport)).toEqual({
+			points: [],
+			clusters: []
+		});
 		expect(sqlRun('ST_MakeEnvelope')).toBeUndefined();
 	});
-
 });
 
 describe('resolveBucketFilters', () => {
@@ -656,12 +734,15 @@ describe('queryBucketEntitiesPage', () => {
 		mockClient.query.mockImplementation(async (text: string, values: unknown[]) => {
 			if (text.includes('MATERIALIZED')) {
 				const offset = values[values.length - 1] as number;
-				return { rows: offset < total ? rows.map((r) => ({ ...r, total_count: String(total) })) : [] };
+				return {
+					rows: offset < total ? rows.map((r) => ({ ...r, total_count: String(total) })) : []
+				};
 			}
 			return { rows: [{ count: String(total) }] };
 		});
 	}
-	const pageCalls = () => mockClient.query.mock.calls.filter((c) => String(c[0]).includes('MATERIALIZED'));
+	const pageCalls = () =>
+		mockClient.query.mock.calls.filter((c) => String(c[0]).includes('MATERIALIZED'));
 	const pageCall = () => pageCalls()[0];
 	const run = (page: number, kind: 'locations' | 'people' = 'locations', size?: number) =>
 		queryBucketEntitiesPage(
@@ -1049,7 +1130,10 @@ describe('countBucketLocations', () => {
 	});
 
 	it('is null for a bucket without locations', async () => {
-		stub(() => ({ rowCount: 1, rows: [{ id: BUCKET, filter: null, filters: { ...stored, locations: null } }] }));
+		stub(() => ({
+			rowCount: 1,
+			rows: [{ id: BUCKET, filter: null, filters: { ...stored, locations: null } }]
+		}));
 
 		expect(await countBucketLocations('u1', BUCKET)).toBeNull();
 		expect(sqlRun('COUNT(*)')).toBeUndefined();

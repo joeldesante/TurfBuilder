@@ -9,6 +9,7 @@ import type { AbacHandle } from '$lib/server/types/abac.types';
 
 type MockHandle = AbacHandle<string> & {
 	require: ReturnType<typeof vi.fn>;
+	can: ReturnType<typeof vi.fn>;
 	grant: ReturnType<typeof vi.fn>;
 };
 
@@ -18,6 +19,7 @@ export function abacResource(type: string): MockHandle {
 	const handle: MockHandle = {
 		type,
 		require: vi.fn(async () => {}),
+		can: vi.fn(async () => true),
 		grant: vi.fn(async () => {})
 	};
 	handles.set(type, handle);

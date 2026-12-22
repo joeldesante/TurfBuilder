@@ -1,3 +1,4 @@
+// @abac-public-file prints PDFs for services that already checked access
 import Handlebars from 'handlebars';
 import { launchBrowser } from '$lib/server/services/rendering/browser.service';
 
