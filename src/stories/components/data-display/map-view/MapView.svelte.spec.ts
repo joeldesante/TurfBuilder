@@ -1,6 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { page } from 'vitest/browser';
+import '/src/app.css';
 
 const { mapHandlers, markerInstances, mapApi, popups, sourceData } = vi.hoisted(() => {
 	/** The data last handed to each source, so querySourceFeatures can answer from it. */
