@@ -54,10 +54,18 @@ const contactMadeValue = z
 			ctx.addIssue({ code: 'custom', path: ['n'], message: 'Say which attempt from the last' });
 		}
 		if (value.position !== 'nth_from_last' && value.n !== null) {
-			ctx.addIssue({ code: 'custom', path: ['n'], message: 'A position is only given for "from the last"' });
+			ctx.addIssue({
+				code: 'custom',
+				path: ['n'],
+				message: 'A position is only given for "from the last"'
+			});
 		}
 		if (value.from && value.to && value.from > value.to) {
-			ctx.addIssue({ code: 'custom', path: ['to'], message: 'The end date is before the start date' });
+			ctx.addIssue({
+				code: 'custom',
+				path: ['to'],
+				message: 'The end date is before the start date'
+			});
 		}
 	});
 
@@ -83,7 +91,14 @@ const schemaFieldValue = z.object({
 /** How a schema field value can be compared, by what kind of value it is. */
 const SCHEMA_FIELD_OPERATIONS: Record<'string' | 'number' | 'boolean', readonly string[]> = {
 	string: ['equals', 'not_equals', 'contains', 'starts_with'],
-	number: ['equals', 'not_equals', 'greater_than', 'less_than', 'greater_than_or_equal', 'less_than_or_equal'],
+	number: [
+		'equals',
+		'not_equals',
+		'greater_than',
+		'less_than',
+		'greater_than_or_equal',
+		'less_than_or_equal'
+	],
 	boolean: ['equals', 'not_equals']
 };
 
@@ -100,13 +115,6 @@ const VALUE_SCHEMAS: Record<Exclude<FilterValueType, 'select'>, z.ZodType> = {
 	contact_schema: contactSchemaValue,
 	schema_field: schemaFieldValue
 };
-
-export function valueSchemaFor(entry: FilterRegistryEntry): z.ZodType {
-	if (entry.valueType !== 'select') return VALUE_SCHEMAS[entry.valueType];
-	const options = (entry.options ?? []).map((o) => o.value);
-	return z.string().refine((v) => options.includes(v), { message: 'Not one of the allowed options' });
-}
-
 export const filterSchema: z.ZodType<Filter> = z
 	.object({
 		item: z.string().min(1),
@@ -147,7 +155,10 @@ export const filterSchema: z.ZodType<Filter> = z
 		// A schema field value is compared in the ways its own type allows: text is not
 		// greater than another text, and true/false has no "contains".
 		if (entry.valueType === 'schema_field' && value.success) {
-			const kind = typeof (value.data as { value: unknown }).value as 'string' | 'number' | 'boolean';
+			const kind = typeof (value.data as { value: unknown }).value as
+				| 'string'
+				| 'number'
+				| 'boolean';
 			if (!SCHEMA_FIELD_OPERATIONS[kind].includes(filter.operation)) {
 				ctx.addIssue({
 					code: 'custom',
@@ -180,3 +191,11 @@ export const bucketFiltersSchema: z.ZodType<BucketFilters> = z.object({
 	people: filterGroupSchema.nullable(),
 	locations: filterGroupSchema.nullable()
 });
+
+export function valueSchemaFor(entry: FilterRegistryEntry): z.ZodType {
+	if (entry.valueType !== 'select') return VALUE_SCHEMAS[entry.valueType];
+	const options = (entry.options ?? []).map((o) => o.value);
+	return z
+		.string()
+		.refine((v) => options.includes(v), { message: 'Not one of the allowed options' });
+}

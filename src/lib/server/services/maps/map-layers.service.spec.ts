@@ -1,11 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const LAYER = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const A = 'aaaaaaaa-e5f6-7890-abcd-ef1234567890';
+
+const B = 'bbbbbbbb-e5f6-7890-abcd-ef1234567890';
+
+const row = { id: LAYER, name: 'Wards', color: '#2f6fed', label_field: null, position: 0 };
+
+const geojson = { type: 'FeatureCollection' as const, features: [] };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -30,13 +41,6 @@ import {
 	deleteMapLayer,
 	reorderMapLayers
 } from '$lib/server/services/maps/map-layers.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const LAYER = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const A = 'aaaaaaaa-e5f6-7890-abcd-ef1234567890';
-const B = 'bbbbbbbb-e5f6-7890-abcd-ef1234567890';
-const row = { id: LAYER, name: 'Wards', color: '#2f6fed', label_field: null, position: 0 };
-const geojson = { type: 'FeatureCollection' as const, features: [] };
 
 /** Answers membership and the layer-in-org lookup, and everything else with `rest`. */
 function stub(
@@ -67,7 +71,12 @@ describe('access', () => {
 	it.each([
 		['listMapLayers', () => listMapLayers('u1', ORG), null, 'read'],
 		['listMapLayersWithShapes', () => listMapLayersWithShapes('u1', ORG), null, 'read'],
-		['createMapLayer', () => createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson }), null, 'create'],
+		[
+			'createMapLayer',
+			() => createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson }),
+			null,
+			'create'
+		],
 		['getMapLayer', () => getMapLayer('u1', LAYER), LAYER, 'read'],
 		['updateMapLayer', () => updateMapLayer('u1', LAYER, { name: 'W' }), LAYER, 'update'],
 		['deleteMapLayer', () => deleteMapLayer('u1', LAYER), LAYER, 'delete'],
@@ -93,7 +102,6 @@ describe('listMapLayers', () => {
 		expect(sql).toContain('ORDER BY position');
 		expect(values).toEqual([ORG]);
 	});
-
 });
 
 describe('the shapes', () => {
@@ -115,7 +123,9 @@ describe('the shapes', () => {
 	it('come with a single layer, read as its org', async () => {
 		expect(await getMapLayer('u1', LAYER)).toEqual(row);
 
-		const [sql, values] = sqlRun('SELECT id, name, color, label_field, position, created_at, updated_at, geojson')!;
+		const [sql, values] = sqlRun(
+			'SELECT id, name, color, label_field, position, created_at, updated_at, geojson'
+		)!;
 		expect(String(sql)).toContain('WHERE id = $1 AND organization_id = $2');
 		expect(values).toEqual([LAYER, ORG]);
 	});
@@ -127,7 +137,12 @@ describe('the shapes', () => {
 	});
 
 	it('are not sent back after an add or a change', async () => {
-		await createMapLayer('u1', ORG, { name: 'Wards', color: '#2f6fed', label_field: null, geojson });
+		await createMapLayer('u1', ORG, {
+			name: 'Wards',
+			color: '#2f6fed',
+			label_field: null,
+			geojson
+		});
 		await updateMapLayer('u1', LAYER, { color: '#e63946' });
 
 		const returning = mockClient.query.mock.calls
@@ -140,7 +155,12 @@ describe('the shapes', () => {
 
 describe('createMapLayer', () => {
 	it('moves the others down one, then puts the new layer on top', async () => {
-		await createMapLayer('u1', ORG, { name: 'Wards', color: '#2f6fed', label_field: 'NAME', geojson });
+		await createMapLayer('u1', ORG, {
+			name: 'Wards',
+			color: '#2f6fed',
+			label_field: 'NAME',
+			geojson
+		});
 
 		const order = mockClient.query.mock.calls.map((c) => String(c[0]));
 		const shift = order.findIndex((s) => s.includes('SET position = position + 1'));
@@ -156,14 +176,20 @@ describe('createMapLayer', () => {
 			JSON.stringify(geojson)
 		]);
 	});
-
 });
 
 describe('updateMapLayer', () => {
 	it('keeps the label when the input leaves it out', async () => {
 		await updateMapLayer('u1', LAYER, { color: '#e63946' });
 
-		expect(sqlRun('UPDATE public.map_layer')![1]).toEqual([LAYER, ORG, null, '#e63946', false, null]);
+		expect(sqlRun('UPDATE public.map_layer')![1]).toEqual([
+			LAYER,
+			ORG,
+			null,
+			'#e63946',
+			false,
+			null
+		]);
 	});
 
 	it('clears the label when the input sets it to null', async () => {
@@ -185,7 +211,6 @@ describe('deleteMapLayer', () => {
 
 		expect(sqlRun('DELETE FROM public.map_layer')![1]).toEqual([LAYER, ORG]);
 	});
-
 });
 
 describe('reorderMapLayers', () => {

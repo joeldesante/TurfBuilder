@@ -1,4 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { poolQuery } = vi.hoisted(() => ({ poolQuery: vi.fn() }));
+
+const { getSignedUrl } = vi.hoisted(() => ({
+	getSignedUrl: vi.fn().mockResolvedValue('https://signed.example/put')
+}));
+
+const { send } = vi.hoisted(() => ({ send: vi.fn().mockResolvedValue({}) }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
+
+const configured = [
+	{ key: 'spaces.endpoint', value: 'https://nyc3.digitaloceanspaces.com' },
+	{ key: 'spaces.region', value: 'nyc3' },
+	{ key: 'spaces.bucket', value: 'deice-photos' }
+];
 
 vi.mock('$env/dynamic/private', () => ({
 	env: {
@@ -7,8 +24,6 @@ vi.mock('$env/dynamic/private', () => ({
 		SPACES_SECRET_ACCESS_KEY: 'secret'
 	}
 }));
-
-const { poolQuery } = vi.hoisted(() => ({ poolQuery: vi.fn() }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
 vi.mock('pg', () => ({
@@ -22,13 +37,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { getSignedUrl } = vi.hoisted(() => ({
-	getSignedUrl: vi.fn().mockResolvedValue('https://signed.example/put')
-}));
-
 vi.mock('@aws-sdk/s3-request-presigner', () => ({ getSignedUrl }));
-
-const { send } = vi.hoisted(() => ({ send: vi.fn().mockResolvedValue({}) }));
 
 vi.mock('@aws-sdk/client-s3', () => ({
 	S3Client: vi.fn(function (config: unknown) {
@@ -63,18 +72,9 @@ import {
 } from './storage.service';
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
-
 function stubSettings(rows: { key: string; value: string }[]) {
 	poolQuery.mockResolvedValue({ rows });
 }
-
-const configured = [
-	{ key: 'spaces.endpoint', value: 'https://nyc3.digitaloceanspaces.com' },
-	{ key: 'spaces.region', value: 'nyc3' },
-	{ key: 'spaces.bucket', value: 'deice-photos' }
-];
 
 beforeEach(() => {
 	clearSettingsCache();

@@ -1,6 +1,33 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import EntityFilterEditor from './EntityFilterEditor.svelte';
+const CHURCH = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
+
+const MEMBERS = 'c3c3c3c3-c3c3-43c3-83c3-c3c3c3c3c3c3';
+
+const OPEN = 'd4d4d4d4-d4d4-44d4-84d4-d4d4d4d4d4d4';
+
+const schemaSource = {
+	listBuckets: async () => [],
+	listLists: async () => [],
+	listSurveys: async () => [],
+	listQuestions: async () => [],
+	listSchemas: async () => [
+		{
+			id: CHURCH,
+			org_id: 'o',
+			schema_name: 'Church',
+			fields: [
+				{ id: MEMBERS, name: 'Members', type: 'number' as const, required: false },
+				{ id: OPEN, name: 'Open', type: 'boolean' as const, required: false }
+			],
+			identifier_field_id: null,
+			contact_count: 0,
+			created_at: '',
+			updated_at: ''
+		}
+	]
+};
 
 test('starts with an empty root group', async () => {
 	const { getByText, getByRole } = render(EntityFilterEditor);
@@ -73,7 +100,9 @@ test('nests a group that can be removed', async () => {
 
 test('reflects saved edits in the bound group', async () => {
 	const { getByRole, getByText } = render(EntityFilterEditor, {
-		props: { group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -85,7 +114,9 @@ test('reflects saved edits in the bound group', async () => {
 
 test('discards edits that are cancelled', async () => {
 	const { getByRole, getByText } = render(EntityFilterEditor, {
-		props: { group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -121,7 +152,10 @@ test('names the kind of record in the group mode', async () => {
 test('reports the whole query after each change', async () => {
 	const onchange = vi.fn();
 	const { getByRole } = render(EntityFilterEditor, {
-		props: { onchange, group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			onchange,
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -133,32 +167,6 @@ test('reports the whole query after each change', async () => {
 		filters: [{ item: 'city', operation: 'equals', value: 'Austin' }]
 	});
 });
-
-const CHURCH = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
-const MEMBERS = 'c3c3c3c3-c3c3-43c3-83c3-c3c3c3c3c3c3';
-const OPEN = 'd4d4d4d4-d4d4-44d4-84d4-d4d4d4d4d4d4';
-
-const schemaSource = {
-	listBuckets: async () => [],
-	listLists: async () => [],
-	listSurveys: async () => [],
-	listQuestions: async () => [],
-	listSchemas: async () => [
-		{
-			id: CHURCH,
-			org_id: 'o',
-			schema_name: 'Church',
-			fields: [
-				{ id: MEMBERS, name: 'Members', type: 'number' as const, required: false },
-				{ id: OPEN, name: 'Open', type: 'boolean' as const, required: false }
-			],
-			identifier_field_id: null,
-			contact_count: 0,
-			created_at: '',
-			updated_at: ''
-		}
-	]
-};
 
 test('filters contacts by schema, and says so as a sentence with the schema name', async () => {
 	const onchange = vi.fn();

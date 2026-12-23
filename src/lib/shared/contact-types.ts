@@ -19,11 +19,6 @@ interface ContactTypeDefinition<S extends z.ZodTypeAny> {
 	/** The name shown for a contact of this type. */
 	displayName: (metadata: z.infer<S>) => string;
 }
-
-function defineContactType<S extends z.ZodTypeAny>(definition: ContactTypeDefinition<S>) {
-	return definition;
-}
-
 export const CONTACT_TYPES = {
 	business: defineContactType({
 		label: 'Business',
@@ -32,6 +27,10 @@ export const CONTACT_TYPES = {
 		displayName: (m) => m.name
 	})
 } as const;
+
+function defineContactType<S extends z.ZodTypeAny>(definition: ContactTypeDefinition<S>) {
+	return definition;
+}
 
 export type ContactType = keyof typeof CONTACT_TYPES;
 export type ContactMetadata<T extends ContactType> = z.infer<(typeof CONTACT_TYPES)[T]['metadata']>;

@@ -11,6 +11,43 @@ import type {
 	FunctionProvider,
 	KubernetesConfig
 } from '$lib/server/types/functions.types';
+/** The DigitalOcean package each function is deployed in (functions/project.yml). */
+const PACKAGES: Record<FunctionName, string> = {
+	'import-contacts': 'imports'
+};
+
+const START_TIMEOUT_MS = 10_000;
+
+const WAIT_TIMEOUT_MS = 60_000;
+
+/** Where Kubernetes mounts the pod's service account, in every pod. */
+const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
+
+/** How each function runs as a Kubernetes Job: the job name's prefix, and the argument that makes it unique. */
+const JOBS: Record<FunctionName, { prefix: string; idArg: string }> = {
+	'import-contacts': { prefix: 'import', idArg: 'jobId' }
+};
+
+/**
+ * Serverless functions, behind one interface so the platform is a setting and not
+ * a dependency. Services call `invokeFunction`; nothing else knows which platform
+ * runs the code. Credentials come from the environment, never the database.
+ *
+ *   FUNCTIONS_PROVIDER   `digitalocean` (default, also the local dev server), or `kubernetes`.
+ *   FUNCTIONS_API_URL    Base URL of the invoke API, e.g. http://localhost:3233
+ *   FUNCTIONS_NAMESPACE  DigitalOcean namespace id. Defaults to `_`.
+ *   FUNCTIONS_API_KEY    The namespace access key (`id:secret`), or FUNCTIONS_LOCAL_KEY in dev.
+ *
+ * The `kubernetes` provider needs no URL or key (the pod's service account is used) but:
+ *   IMPORT_JOB_IMAGE      The image the Jobs run (the `import-worker` Dockerfile stage).
+ *   IMPORT_JOB_SECRET     The Secret holding DATABASE_URL and the SPACES_ACCESS_KEY_* pair.
+ *   IMPORT_JOB_NAMESPACE  Where Jobs are created. Defaults to the pod's own namespace.
+ *   NODE_EXTRA_CA_CERTS   Set to the service account's ca.crt, so fetch trusts the cluster API.
+ *
+ * Callers pass ids only. Arguments are never logged.
+ */
+
+let cached: { key: string; provider: FunctionProvider } | undefined;
 
 export class FunctionsNotConfiguredError extends Error {
 	constructor() {
@@ -29,14 +66,6 @@ export class FunctionInvokeError extends Error {
 		this.name = 'FunctionInvokeError';
 	}
 }
-
-/** The DigitalOcean package each function is deployed in (functions/project.yml). */
-const PACKAGES: Record<FunctionName, string> = {
-	'import-contacts': 'imports'
-};
-
-const START_TIMEOUT_MS = 10_000;
-const WAIT_TIMEOUT_MS = 60_000;
 
 /**
  * Calls DigitalOcean Functions through its invoke API. The local dev server in
@@ -88,14 +117,6 @@ export function createDigitalOceanProvider(config: DigitalOceanConfig): Function
 		}
 	};
 }
-
-/** Where Kubernetes mounts the pod's service account, in every pod. */
-const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
-
-/** How each function runs as a Kubernetes Job: the job name's prefix, and the argument that makes it unique. */
-const JOBS: Record<FunctionName, { prefix: string; idArg: string }> = {
-	'import-contacts': { prefix: 'import', idArg: 'jobId' }
-};
 
 /** ORG_ID for orgId, JOB_ID for jobId: the argument names as environment variables. */
 function envName(key: string): string {
@@ -225,27 +246,6 @@ export function createKubernetesProvider(config: KubernetesConfig): FunctionProv
 		}
 	};
 }
-
-/**
- * Serverless functions, behind one interface so the platform is a setting and not
- * a dependency. Services call `invokeFunction`; nothing else knows which platform
- * runs the code. Credentials come from the environment, never the database.
- *
- *   FUNCTIONS_PROVIDER   `digitalocean` (default, also the local dev server), or `kubernetes`.
- *   FUNCTIONS_API_URL    Base URL of the invoke API, e.g. http://localhost:3233
- *   FUNCTIONS_NAMESPACE  DigitalOcean namespace id. Defaults to `_`.
- *   FUNCTIONS_API_KEY    The namespace access key (`id:secret`), or FUNCTIONS_LOCAL_KEY in dev.
- *
- * The `kubernetes` provider needs no URL or key (the pod's service account is used) but:
- *   IMPORT_JOB_IMAGE      The image the Jobs run (the `import-worker` Dockerfile stage).
- *   IMPORT_JOB_SECRET     The Secret holding DATABASE_URL and the SPACES_ACCESS_KEY_* pair.
- *   IMPORT_JOB_NAMESPACE  Where Jobs are created. Defaults to the pod's own namespace.
- *   NODE_EXTRA_CA_CERTS   Set to the service account's ca.crt, so fetch trusts the cluster API.
- *
- * Callers pass ids only. Arguments are never logged.
- */
-
-let cached: { key: string; provider: FunctionProvider } | undefined;
 
 function kubernetesProvider(): FunctionProvider {
 	const image = env.IMPORT_JOB_IMAGE;

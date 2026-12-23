@@ -9,18 +9,20 @@ import {
 } from '$lib/server/services/contacts/locations.service';
 import type { CurrentVersion } from '$lib/server/types/locations.types';
 import type { LocationFields } from '$lib/schemas/location.schema';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const ENTITY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const OLD_CONTACT = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const NEW_CONTACT = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const ADDRESS_ENTITY = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const OLD_ADDRESS = 'a2b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const NEW_ADDRESS = 'a3b2c3d4-e5f6-7890-abcd-ef1234567890';
+
 const USER = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 const fields: LocationFields = {
@@ -70,7 +72,12 @@ const LOCKED_ROW = {
 };
 
 const query = vi.fn();
+
 const client = { query } as unknown as PoolClient;
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
 
 /** Queries issued, whitespace collapsed so assertions can match on fragments. */
 function issued(): string[] {

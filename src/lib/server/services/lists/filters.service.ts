@@ -37,6 +37,177 @@ const ENTITY_VIEWS: Record<FilterEntity, { from: string; alias: string }> = {
 	people: { from: 'universe.v_people', alias: 'vp' },
 	locations: { from: 'universe.v_contacts', alias: 'vl' }
 };
+const COMPARISONS: Record<string, string> = {
+	equals: '=',
+	greater_than: '>',
+	less_than: '<',
+	greater_than_or_equal: '>=',
+	less_than_or_equal: '<='
+};
+
+const NUMBER_OPERATORS: Record<string, string> = {
+	equals: '=',
+	not_equals: '<>',
+	greater_than: '>',
+	less_than: '<',
+	greater_than_or_equal: '>=',
+	less_than_or_equal: '<='
+};
+
+// ---------------------------------------------------------------------------
+// One handler per filter id in the registry. This table is the allowlist: only
+// SQL written here ever reaches the database, and values only as parameters.
+// ---------------------------------------------------------------------------
+
+/** Ids of the filters that can be compiled. Every registry filter is expected to be one. */
+export const COMPILED_FILTER_IDS = (): string[] => Object.keys(HANDLERS);
+
+const HANDLERS: Record<string, Handler> = {
+	city: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.city`, f, ctx)
+	},
+	state: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.state_or_region`, f, ctx)
+	},
+	zip_code: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.postal_code`, f, ctx)
+	},
+	radius_from_point: {
+		build: (f, ctx) => {
+			const area = f.value as RadiusValue;
+			const point = `ST_SetSRID(ST_MakePoint(${ctx.param(area.longitude)}::float8, ${ctx.param(area.latitude)}::float8), 4326)::geography`;
+			const meters = `${ctx.param(area.radius * METERS_PER_MILE)}::float8`;
+			return withinOrNot(
+				f,
+				`${ctx.alias}.coordinates`,
+				`ST_DWithin(${ctx.alias}.coordinates::geography, ${point}, ${meters})`
+			);
+		}
+	},
+	inside_drawn_region: {
+		build: (f, ctx) => {
+			const region = `ST_SetSRID(ST_GeomFromGeoJSON(${ctx.param(JSON.stringify(f.value))}), 4326)`;
+			return withinOrNot(
+				f,
+				`${ctx.alias}.coordinates`,
+				`ST_Intersects(${ctx.alias}.coordinates, ${region})`
+			);
+		}
+	},
+	contact_made: {
+		build: (f, ctx) => {
+			if (f.operation !== 'equals') throw unsupported(f);
+			return contactMade(f.value as ContactMadeValue, ctx);
+		}
+	},
+	canvassed: {
+		build: (f, ctx) => {
+			if (f.operation !== 'equals') throw unsupported(f);
+			// Any attempt counts, whether or not anyone answered the door.
+			return `${f.value === true ? '' : 'NOT '}EXISTS (${attemptsAt('1', ctx)})`;
+		}
+	},
+	last_canvassed: {
+		build: (f, ctx) =>
+			// A location never canvassed has no date, so every comparison leaves it out.
+			comparison(`(${attemptsAt('max(tla.created_at)', ctx)})::date`, f, ctx, '::date')
+	},
+	survey_question_response: {
+		build: (f, ctx) => surveyResponse(f, ctx)
+	},
+	contact_schema: {
+		build: (f, ctx) => {
+			if (f.operation !== 'equals' && f.operation !== 'not_equals') throw unsupported(f);
+			const { schemaId } = f.value as ContactSchemaValue;
+			// IS DISTINCT FROM keeps contacts with no schema, which are not of this one.
+			const operator = f.operation === 'equals' ? '=' : 'IS DISTINCT FROM';
+			return `${ctx.alias}.schema_id ${operator} ${ctx.param(schemaId)}::uuid`;
+		}
+	},
+	schema_field: {
+		build: (f, ctx) => schemaField(f, ctx)
+	},
+	location_name: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.name`, f, ctx)
+	},
+	first_name: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.first_name`, f, ctx)
+	},
+	last_name: {
+		build: (f, ctx) => textCondition(`${ctx.alias}.last_name`, f, ctx)
+	},
+	age: {
+		build: (f, ctx) => comparison(`EXTRACT(YEAR FROM AGE(CURRENT_DATE, ${ctx.alias}.dob))`, f, ctx)
+	},
+	date_of_birth: {
+		build: (f, ctx) => comparison(`${ctx.alias}.dob`, f, ctx, '::date')
+	},
+	has_email: {
+		build: (f, ctx) => presence(`${ctx.alias}.email`, f)
+	},
+	has_phone: {
+		build: (f, ctx) => presence(`${ctx.alias}.phone`, f)
+	}
+};
+
+/** The columns a query may select for each entity type. */
+export const FILTER_COLUMNS = {
+	locations: [
+		'id',
+		'source',
+		'entity_id',
+		'name',
+		'address_line_1',
+		'address_line_2',
+		'city',
+		'state_or_region',
+		'postal_code',
+		'country_code',
+		'coordinates',
+		'photo_keys',
+		'address_id'
+	],
+	people: ['id', 'source', 'first_name', 'last_name', 'email', 'phone', 'dob']
+} as const satisfies Record<FilterEntity, readonly string[]>;
+
+/** The expression `convertBucketFilter` writes for a person's age. */
+const AGE_COLUMN = 'EXTRACT(YEAR FROM AGE(CURRENT_DATE, vp.dob))';
+
+const TEXT_COLUMNS: Record<FilterEntity, Record<string, string>> = {
+	locations: {
+		'vl.city': 'city',
+		'vl.state_or_region': 'state',
+		'vl.postal_code': 'zip_code'
+	},
+	people: {
+		'vp.first_name': 'first_name',
+		'vp.last_name': 'last_name'
+	}
+};
+
+const NUMBER_OPERATIONS: Record<string, FilterOperation> = {
+	'=': 'equals',
+	'>': 'greater_than',
+	'<': 'less_than',
+	'>=': 'greater_than_or_equal',
+	'<=': 'less_than_or_equal'
+};
+
+// "after" and "before" are strict; "not after" and "not before" include the date.
+const DATE_OPERATIONS: Record<string, FilterOperation> = {
+	'>': 'greater_than',
+	'<': 'less_than',
+	'<=': 'less_than_or_equal',
+	'>=': 'greater_than_or_equal'
+};
+
+const refuse = (condition: ConditionNode, why?: string) =>
+	new LegacyFilterError(
+		`Cannot convert "${condition.column} ${condition.op}"${why ? `: ${why}` : ''}`
+	);
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
 // ---------------------------------------------------------------------------
 // Building blocks
 // ---------------------------------------------------------------------------
@@ -70,14 +241,6 @@ function textCondition(column: string, filter: Filter, ctx: Context): string {
 	}
 }
 
-const COMPARISONS: Record<string, string> = {
-	equals: '=',
-	greater_than: '>',
-	less_than: '<',
-	greater_than_or_equal: '>=',
-	less_than_or_equal: '<='
-};
-
 /** Number or date comparison; `cast` types the parameter, such as `date`. */
 function comparison(expression: string, filter: Filter, ctx: Context, cast = ''): string {
 	const op = COMPARISONS[filter.operation];
@@ -94,15 +257,6 @@ function presence(column: string, filter: Filter): string {
 function unsupported(filter: Filter): Error {
 	return error(400, `The operation "${filter.operation}" is not supported for "${filter.item}"`);
 }
-
-const NUMBER_OPERATORS: Record<string, string> = {
-	equals: '=',
-	not_equals: '<>',
-	greater_than: '>',
-	less_than: '<',
-	greater_than_or_equal: '>=',
-	less_than_or_equal: '<='
-};
 
 /**
  * A contact of a schema whose field holds a value that compares a given way.
@@ -275,102 +429,6 @@ function contactMade(value: ContactMadeValue, ctx: Context): string {
 }
 
 // ---------------------------------------------------------------------------
-// One handler per filter id in the registry. This table is the allowlist: only
-// SQL written here ever reaches the database, and values only as parameters.
-// ---------------------------------------------------------------------------
-
-/** Ids of the filters that can be compiled. Every registry filter is expected to be one. */
-export const COMPILED_FILTER_IDS = (): string[] => Object.keys(HANDLERS);
-
-const HANDLERS: Record<string, Handler> = {
-	city: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.city`, f, ctx)
-	},
-	state: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.state_or_region`, f, ctx)
-	},
-	zip_code: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.postal_code`, f, ctx)
-	},
-	radius_from_point: {
-		build: (f, ctx) => {
-			const area = f.value as RadiusValue;
-			const point = `ST_SetSRID(ST_MakePoint(${ctx.param(area.longitude)}::float8, ${ctx.param(area.latitude)}::float8), 4326)::geography`;
-			const meters = `${ctx.param(area.radius * METERS_PER_MILE)}::float8`;
-			return withinOrNot(
-				f,
-				`${ctx.alias}.coordinates`,
-				`ST_DWithin(${ctx.alias}.coordinates::geography, ${point}, ${meters})`
-			);
-		}
-	},
-	inside_drawn_region: {
-		build: (f, ctx) => {
-			const region = `ST_SetSRID(ST_GeomFromGeoJSON(${ctx.param(JSON.stringify(f.value))}), 4326)`;
-			return withinOrNot(
-				f,
-				`${ctx.alias}.coordinates`,
-				`ST_Intersects(${ctx.alias}.coordinates, ${region})`
-			);
-		}
-	},
-	contact_made: {
-		build: (f, ctx) => {
-			if (f.operation !== 'equals') throw unsupported(f);
-			return contactMade(f.value as ContactMadeValue, ctx);
-		}
-	},
-	canvassed: {
-		build: (f, ctx) => {
-			if (f.operation !== 'equals') throw unsupported(f);
-			// Any attempt counts, whether or not anyone answered the door.
-			return `${f.value === true ? '' : 'NOT '}EXISTS (${attemptsAt('1', ctx)})`;
-		}
-	},
-	last_canvassed: {
-		build: (f, ctx) =>
-			// A location never canvassed has no date, so every comparison leaves it out.
-			comparison(`(${attemptsAt('max(tla.created_at)', ctx)})::date`, f, ctx, '::date')
-	},
-	survey_question_response: {
-		build: (f, ctx) => surveyResponse(f, ctx)
-	},
-	contact_schema: {
-		build: (f, ctx) => {
-			if (f.operation !== 'equals' && f.operation !== 'not_equals') throw unsupported(f);
-			const { schemaId } = f.value as ContactSchemaValue;
-			// IS DISTINCT FROM keeps contacts with no schema, which are not of this one.
-			const operator = f.operation === 'equals' ? '=' : 'IS DISTINCT FROM';
-			return `${ctx.alias}.schema_id ${operator} ${ctx.param(schemaId)}::uuid`;
-		}
-	},
-	schema_field: {
-		build: (f, ctx) => schemaField(f, ctx)
-	},
-	location_name: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.name`, f, ctx)
-	},
-	first_name: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.first_name`, f, ctx)
-	},
-	last_name: {
-		build: (f, ctx) => textCondition(`${ctx.alias}.last_name`, f, ctx)
-	},
-	age: {
-		build: (f, ctx) => comparison(`EXTRACT(YEAR FROM AGE(CURRENT_DATE, ${ctx.alias}.dob))`, f, ctx)
-	},
-	date_of_birth: {
-		build: (f, ctx) => comparison(`${ctx.alias}.dob`, f, ctx, '::date')
-	},
-	has_email: {
-		build: (f, ctx) => presence(`${ctx.alias}.email`, f)
-	},
-	has_phone: {
-		build: (f, ctx) => presence(`${ctx.alias}.phone`, f)
-	}
-};
-
-// ---------------------------------------------------------------------------
 // Compiler
 // ---------------------------------------------------------------------------
 
@@ -442,26 +500,6 @@ function compileGroup(
 	if (group.not !== true) return result;
 	return typeof result === 'boolean' ? !result : `NOT ${result}`;
 }
-
-/** The columns a query may select for each entity type. */
-export const FILTER_COLUMNS = {
-	locations: [
-		'id',
-		'source',
-		'entity_id',
-		'name',
-		'address_line_1',
-		'address_line_2',
-		'city',
-		'state_or_region',
-		'postal_code',
-		'country_code',
-		'coordinates',
-		'photo_keys',
-		'address_id'
-	],
-	people: ['id', 'source', 'first_name', 'last_name', 'email', 'phone', 'dob']
-} as const satisfies Record<FilterEntity, readonly string[]>;
 
 /**
  * Validates a filter document from the editor and compiles it to a SQL query
@@ -537,42 +575,6 @@ export function buildFilterQuery(
 /** A stored filter that has no faithful equivalent in the editor's model. */
 export class LegacyFilterError extends Error {}
 
-/** The expression `convertBucketFilter` writes for a person's age. */
-const AGE_COLUMN = 'EXTRACT(YEAR FROM AGE(CURRENT_DATE, vp.dob))';
-
-const TEXT_COLUMNS: Record<FilterEntity, Record<string, string>> = {
-	locations: {
-		'vl.city': 'city',
-		'vl.state_or_region': 'state',
-		'vl.postal_code': 'zip_code'
-	},
-	people: {
-		'vp.first_name': 'first_name',
-		'vp.last_name': 'last_name'
-	}
-};
-
-const NUMBER_OPERATIONS: Record<string, FilterOperation> = {
-	'=': 'equals',
-	'>': 'greater_than',
-	'<': 'less_than',
-	'>=': 'greater_than_or_equal',
-	'<=': 'less_than_or_equal'
-};
-
-// "after" and "before" are strict; "not after" and "not before" include the date.
-const DATE_OPERATIONS: Record<string, FilterOperation> = {
-	'>': 'greater_than',
-	'<': 'less_than',
-	'<=': 'less_than_or_equal',
-	'>=': 'greater_than_or_equal'
-};
-
-const refuse = (condition: ConditionNode, why?: string) =>
-	new LegacyFilterError(
-		`Cannot convert "${condition.column} ${condition.op}"${why ? `: ${why}` : ''}`
-	);
-
 /**
  * The text a LIKE pattern matches literally, or null when it contains
  * wildcards or escapes of its own, which the editor's operations cannot say.
@@ -629,9 +631,6 @@ function convertCondition(kind: FilterEntity, condition: ConditionNode): Filter 
 
 	throw refuse(condition, `${kind} have no such filter`);
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function convertNode(kind: FilterEntity, node: WhereNode): Filter | FilterGroup {
 	// Stored data is only JSON, so nothing about its shape is taken on trust.

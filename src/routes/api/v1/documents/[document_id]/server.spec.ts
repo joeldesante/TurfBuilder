@@ -1,14 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 // Hoisted so the mock factories, which vitest lifts above this file's consts,
 // can still reach them.
 const { mockClient, presignDocumentDownload } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
 	presignDocumentDownload: vi.fn()
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const DOC = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { document_id: DOC };
+
+const staff = { user: { id: 'u1' } };
+
+const pending = {
+	id: DOC,
+	list_id: LIST,
+	storage_key: `orgs/${ORG}/lists/${LIST}/documents/${DOC}.pdf`,
+	status: 'pending',
+	error: null,
+	created_at: '2026-09-24T00:00:00Z',
+	completed_at: null
+};
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -28,13 +47,6 @@ vi.mock('$lib/server/services/platform/storage.service', () => ({ presignDocumen
 
 import { GET, DELETE } from './+server';
 
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const DOC = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const params = { document_id: DOC };
-const staff = { user: { id: 'u1' } };
-
 function stubDocument(document: Record<string, unknown> | null, listName = 'Main St Block') {
 	mockClient.query.mockImplementation((sql: string) => {
 		if (sql.includes('FROM auth.member')) {
@@ -49,16 +61,6 @@ function stubDocument(document: Record<string, unknown> | null, listName = 'Main
 		return Promise.resolve({ rows: [], rowCount: 0 });
 	});
 }
-
-const pending = {
-	id: DOC,
-	list_id: LIST,
-	storage_key: `orgs/${ORG}/lists/${LIST}/documents/${DOC}.pdf`,
-	status: 'pending',
-	error: null,
-	created_at: '2026-09-24T00:00:00Z',
-	completed_at: null
-};
 
 function get(p = params) {
 	return GET({ params: p, locals: staff } as never);
@@ -150,7 +152,6 @@ describe('GET list document', () => {
 		)!;
 		expect(members[1]).toEqual(['u1']);
 	});
-
 });
 
 describe('DELETE list document', () => {
@@ -218,5 +219,4 @@ describe('DELETE list document', () => {
 	it('returns 401 when signed out', async () => {
 		await expect(del(params, {})).rejects.toMatchObject({ status: 401 });
 	});
-
 });

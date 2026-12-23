@@ -1,5 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import { acceptInvite, getInvite } from '$lib/server/services/organizations/invite-links.service';
+export const actions = {
+	join: async ({ params, locals }) => {
+		if (!locals.user) throw redirect(303, `/auth/signin?redirectTo=/invite/${params.token}`);
+
+		const { orgSlug } = await acceptInvite(locals.user.id, params.token);
+		throw redirect(303, `/o/${orgSlug}`);
+	}
+};
 
 export async function load({ params, locals }) {
 	const invite = await getInvite(params.token, locals.user?.id ?? null);
@@ -14,12 +22,3 @@ export async function load({ params, locals }) {
 		alreadyMember: invite.alreadyMember
 	};
 }
-
-export const actions = {
-	join: async ({ params, locals }) => {
-		if (!locals.user) throw redirect(303, `/auth/signin?redirectTo=/invite/${params.token}`);
-
-		const { orgSlug } = await acceptInvite(locals.user.id, params.token);
-		throw redirect(303, `/o/${orgSlug}`);
-	}
-};

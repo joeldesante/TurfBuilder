@@ -5,17 +5,6 @@ import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metri
 import { getPlatformMetric } from '$lib/server/services/reporting/platform-metrics.service';
 import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series.util';
 import type { MetricResult } from '$lib/shared/types/metrics.types';
-
-function toCsv(metric: MetricResult): string {
-	if (metric.kind === 'series') return seriesToCsv(metric.series);
-	if (metric.kind === 'categories') return categoriesToCsv(metric.data);
-	const lookup = new Map(metric.cells.map((c) => [`${c.row}|${c.col}`, c.value]));
-	return [
-		['row', ...metric.cols].join(','),
-		...metric.rows.map((row) => [row, ...metric.cols.map((col) => lookup.get(`${row}|${col}`) ?? '')].join(','))
-	].join('\n');
-}
-
 /**
  * One platform metric over a time range, as chart data or CSV.
  *
@@ -43,3 +32,15 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
 	}
 	return json(result);
 };
+
+function toCsv(metric: MetricResult): string {
+	if (metric.kind === 'series') return seriesToCsv(metric.series);
+	if (metric.kind === 'categories') return categoriesToCsv(metric.data);
+	const lookup = new Map(metric.cells.map((c) => [`${c.row}|${c.col}`, c.value]));
+	return [
+		['row', ...metric.cols].join(','),
+		...metric.rows.map((row) =>
+			[row, ...metric.cols.map((col) => lookup.get(`${row}|${col}`) ?? '')].join(',')
+		)
+	].join('\n');
+}

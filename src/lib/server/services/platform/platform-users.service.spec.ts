@@ -1,9 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn(), connect: vi.fn() },
 	client: { query: vi.fn(), release: vi.fn() },
@@ -13,38 +8,8 @@ const mocks = vi.hoisted(() => ({
 	sendVerificationEmail: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database.service', () => ({
-	POOL: mocks.pool,
-	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
-	// Plain transactions run on the pool mock, so query assertions read one place.
-	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.pool))
-}));
-vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: mocks.isMailConfigured }));
-vi.mock('$lib/auth', () => ({
-	getAuth: async () => ({
-		api: {
-			requestPasswordReset: mocks.requestPasswordReset,
-			sendVerificationEmail: mocks.sendVerificationEmail
-		}
-	})
-}));
-vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit, listAuditEventsFor: vi.fn() }));
-vi.mock('$lib/server/services/platform/activity.service', () => ({ queryActivityPage: vi.fn() }));
-vi.mock('$lib/server/services/platform/email-log.service', () => ({ queryEmailLogPage: vi.fn() }));
-vi.mock('./infra-admins.service', () => ({
-}));
-
-import {
-	deleteUser,
-	getUser,
-	queryUsersPage,
-	revokeUserSessions,
-	sendPasswordReset,
-	suspendUser,
-	updateUser
-} from '$lib/server/services/platform/platform-users.service';
-
 const ADMIN = '11111111-1111-4111-8111-111111111111';
+
 const TARGET = '22222222-2222-4222-8222-222222222222';
 
 const userRow = {
@@ -69,6 +34,45 @@ const userRow = {
 	infra_roles: null,
 	active_sessions: '1'
 };
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
+
+vi.mock('$lib/server/services/platform/database.service', () => ({
+	POOL: mocks.pool,
+	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
+	// Plain transactions run on the pool mock, so query assertions read one place.
+	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.pool))
+}));
+vi.mock('$lib/server/services/platform/mail.service', () => ({
+	isMailConfigured: mocks.isMailConfigured
+}));
+vi.mock('$lib/auth', () => ({
+	getAuth: async () => ({
+		api: {
+			requestPasswordReset: mocks.requestPasswordReset,
+			sendVerificationEmail: mocks.sendVerificationEmail
+		}
+	})
+}));
+vi.mock('$lib/server/services/platform/audit.service', () => ({
+	audit: mocks.audit,
+	listAuditEventsFor: vi.fn()
+}));
+vi.mock('$lib/server/services/platform/activity.service', () => ({ queryActivityPage: vi.fn() }));
+vi.mock('$lib/server/services/platform/email-log.service', () => ({ queryEmailLogPage: vi.fn() }));
+vi.mock('./infra-admins.service', () => ({}));
+
+import {
+	deleteUser,
+	getUser,
+	queryUsersPage,
+	revokeUserSessions,
+	sendPasswordReset,
+	suspendUser,
+	updateUser
+} from '$lib/server/services/platform/platform-users.service';
 
 function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');
@@ -228,7 +232,6 @@ describe('suspendUser', () => {
 		expect(sqls.some((s) => s.startsWith('DELETE FROM auth.session'))).toBe(true);
 		expect(sqls.at(-1)).toBe('COMMIT');
 	});
-
 });
 
 describe('revokeUserSessions', () => {

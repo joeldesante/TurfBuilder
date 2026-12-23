@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	audit: vi.fn(),
 	deliverEmail: vi.fn(),
 	isMailConfigured: vi.fn(),
 	testStorage: vi.fn()
+}));
+
+const ADMIN = '11111111-1111-4111-8111-111111111111';
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
@@ -27,10 +28,11 @@ vi.mock('$lib/server/services/platform/storage.service', () => ({
 }));
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
 
-import { sendTestMail, testStorageConnection } from '$lib/server/services/platform/system-tests.service';
+import {
+	sendTestMail,
+	testStorageConnection
+} from '$lib/server/services/platform/system-tests.service';
 import { StorageNotConfiguredError } from '$lib/server/services/platform/storage.service';
-
-const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -68,7 +70,6 @@ describe('sendTestMail', () => {
 		expect(failure.status).toBe(502);
 		expect(JSON.stringify(failure.body)).not.toContain('password');
 	});
-
 });
 
 describe('testStorageConnection', () => {

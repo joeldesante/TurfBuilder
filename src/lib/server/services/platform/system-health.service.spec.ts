@@ -7,16 +7,21 @@ const mocks = vi.hoisted(() => ({
 	isStorageConfigured: vi.fn(),
 	emailLogTotals: vi.fn()
 }));
+const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
-vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: mocks.isMailConfigured }));
-vi.mock('$lib/server/services/platform/storage.service', () => ({ isStorageConfigured: mocks.isStorageConfigured }));
-vi.mock('$lib/server/services/platform/email-log.service', () => ({ emailLogTotals: mocks.emailLogTotals }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({
+	isMailConfigured: mocks.isMailConfigured
+}));
+vi.mock('$lib/server/services/platform/storage.service', () => ({
+	isStorageConfigured: mocks.isStorageConfigured
+}));
+vi.mock('$lib/server/services/platform/email-log.service', () => ({
+	emailLogTotals: mocks.emailLogTotals
+}));
 
 import { getSystemHealth } from '$lib/server/services/platform/system-health.service';
-
-const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 beforeEach(() => {
 	vi.clearAllMocks();

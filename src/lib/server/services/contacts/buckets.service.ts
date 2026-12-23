@@ -74,6 +74,44 @@ const buckets = abacResource('bucket');
 const COLUMNS = 'id, org_id, name, slug, filter, filters, created_at';
 
 const UNIQUE_VIOLATION = '23505';
+// ---------------------------------------------------------------------------
+// The records a bucket holds
+// ---------------------------------------------------------------------------
+
+/** Sort orders for a bucket's records. They end in `id` so the order is total and pages never overlap or skip rows. */
+const ORDER = {
+	locations: 'name NULLS LAST, address_line_1 NULLS LAST, id',
+	people: 'last_name NULLS LAST, first_name NULLS LAST, id'
+} as const satisfies Record<FilterEntity, string>;
+
+/** The columns the bucket pages show for each kind of record. */
+const PAGE_COLUMNS = {
+	locations: [
+		'id',
+		'name',
+		'address_line_1',
+		'address_line_2',
+		'city',
+		'state_or_region',
+		'postal_code'
+	],
+	people: ['id', 'first_name', 'last_name', 'email', 'phone', 'dob']
+} as const satisfies Record<FilterEntity, readonly string[]>;
+
+// ---------------------------------------------------------------------------
+// The bucket map
+//
+// A bucket can match far more locations than a browser can draw, so the map
+// asks for one viewport at a time. A viewport with few enough locations gets
+// them as single points; a fuller one gets them merged into counted bubbles on
+// a grid sized to the zoom, so every location is still accounted for.
+// ---------------------------------------------------------------------------
+
+/** A viewport holding at most this many locations gets them all as single points. */
+export const MAX_MAP_POINTS = 2000;
+
+/** The width of a bubble's grid cell on screen, in pixels. */
+const CLUSTER_CELL_PX = 60;
 
 function isSlugTaken(e: unknown): boolean {
 	return (e as { code?: string })?.code === UNIQUE_VIOLATION;
@@ -247,30 +285,6 @@ export async function convertAllBucketFilters(): Promise<ConversionReport> {
 
 	return report;
 }
-
-// ---------------------------------------------------------------------------
-// The records a bucket holds
-// ---------------------------------------------------------------------------
-
-/** Sort orders for a bucket's records. They end in `id` so the order is total and pages never overlap or skip rows. */
-const ORDER = {
-	locations: 'name NULLS LAST, address_line_1 NULLS LAST, id',
-	people: 'last_name NULLS LAST, first_name NULLS LAST, id'
-} as const satisfies Record<FilterEntity, string>;
-
-/** The columns the bucket pages show for each kind of record. */
-const PAGE_COLUMNS = {
-	locations: [
-		'id',
-		'name',
-		'address_line_1',
-		'address_line_2',
-		'city',
-		'state_or_region',
-		'postal_code'
-	],
-	people: ['id', 'first_name', 'last_name', 'email', 'phone', 'dob']
-} as const satisfies Record<FilterEntity, readonly string[]>;
 
 /**
  * One page of the records a bucket's filter group matches, with the total. A
@@ -689,21 +703,6 @@ function listBucketEntities(
 		(client, orgId, group) => queryBucketEntitiesPage(client, orgId, kind, group, requested)
 	);
 }
-
-// ---------------------------------------------------------------------------
-// The bucket map
-//
-// A bucket can match far more locations than a browser can draw, so the map
-// asks for one viewport at a time. A viewport with few enough locations gets
-// them as single points; a fuller one gets them merged into counted bubbles on
-// a grid sized to the zoom, so every location is still accounted for.
-// ---------------------------------------------------------------------------
-
-/** A viewport holding at most this many locations gets them all as single points. */
-export const MAX_MAP_POINTS = 2000;
-
-/** The width of a bubble's grid cell on screen, in pixels. */
-const CLUSTER_CELL_PX = 60;
 
 /**
  * The grid cell size in degrees of longitude for a zoom: CLUSTER_CELL_PX on

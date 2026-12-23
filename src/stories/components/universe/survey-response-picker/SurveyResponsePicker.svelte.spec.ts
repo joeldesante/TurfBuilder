@@ -2,6 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import SurveyResponsePicker from './SurveyResponsePicker.svelte';
 import type { FilterSource } from '$lib/client/filter-source';
+const chosen = { bucketId: 'b1', surveyId: 's1', questionId: 'q1', response: '' };
 
 function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 	return {
@@ -9,14 +10,17 @@ function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 		listLists: async () => [],
 		listSurveys: async () => [{ id: 's1', name: 'Spring canvass' }],
 		listQuestions: async () => [
-			{ id: 'q1', question_text: 'Vote for the measure?', question_type: 'radio', choices: ['Yes', 'No'] },
+			{
+				id: 'q1',
+				question_text: 'Vote for the measure?',
+				question_type: 'radio',
+				choices: ['Yes', 'No']
+			},
 			{ id: 'q2', question_text: 'Top concern?', question_type: 'text', choices: [] }
 		],
 		...overrides
 	};
 }
-
-const chosen = { bucketId: 'b1', surveyId: 's1', questionId: 'q1', response: '' };
 
 test('starts with only the bucket choice', async () => {
 	const { getByRole } = render(SurveyResponsePicker, {
@@ -36,7 +40,12 @@ test('picking a bucket reports it and clears what was below it', async () => {
 	await getByRole('button', { name: 'Bucket' }).click();
 	await getByRole('option', { name: 'Voters' }).click();
 
-	expect(onchange).toHaveBeenCalledWith({ bucketId: 'b1', surveyId: '', questionId: '', response: '' });
+	expect(onchange).toHaveBeenCalledWith({
+		bucketId: 'b1',
+		surveyId: '',
+		questionId: '',
+		response: ''
+	});
 });
 
 test('offers the surveys of the chosen bucket', async () => {

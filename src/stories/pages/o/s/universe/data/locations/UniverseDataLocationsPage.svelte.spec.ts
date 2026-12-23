@@ -1,18 +1,5 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi, beforeEach } from 'vitest';
-
-vi.mock('maplibre-gl', async () =>
-	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
-);
-
-vi.mock('$lib/map-style', () => ({ getMapStyle: vi.fn().mockResolvedValue({}) }));
-vi.mock('$lib/theme.svelte', () => ({
-	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
-}));
-
-import { fireMapEvent, mapState, resetMapState } from '$components/__tests__/maplibre-mock';
-import UniverseDataLocationsPage from './UniverseDataLocationsPage.svelte';
-
 const locations = [
 	{
 		id: 'v-1',
@@ -47,6 +34,18 @@ const locations = [
 ];
 
 const base = { orgSlug: 'acme', orgId: 'o1', totalCount: 2, locations };
+
+vi.mock('maplibre-gl', async () =>
+	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
+);
+
+vi.mock('$lib/map-style', () => ({ getMapStyle: vi.fn().mockResolvedValue({}) }));
+vi.mock('$lib/theme.svelte', () => ({
+	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
+}));
+
+import { fireMapEvent, mapState, resetMapState } from '$components/__tests__/maplibre-mock';
+import UniverseDataLocationsPage from './UniverseDataLocationsPage.svelte';
 
 beforeEach(() => {
 	resetMapState();
@@ -234,8 +233,12 @@ test('offers page controls when the records do not fit on one page', async () =>
 		props: { ...base, totalCount: 6, page: 1, pageSize: 2 }
 	});
 
-	await expect.element(getByRole('link', { name: 'Page 2' }).first()).toHaveAttribute('href', '?page=2');
-	await expect.element(getByRole('link', { name: 'Next page' }).first()).toHaveAttribute('href', '?page=2');
+	await expect
+		.element(getByRole('link', { name: 'Page 2' }).first())
+		.toHaveAttribute('href', '?page=2');
+	await expect
+		.element(getByRole('link', { name: 'Next page' }).first())
+		.toHaveAttribute('href', '?page=2');
 });
 
 test('offers no page controls when everything fits on one page', async () => {

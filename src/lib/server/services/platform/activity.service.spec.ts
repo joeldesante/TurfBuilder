@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const { pool, orgClient } = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	orgClient: { query: vi.fn() }
+}));
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
@@ -16,7 +15,12 @@ vi.mock('$lib/server/services/platform/database.service', () => ({
 	)
 }));
 
-import { recordEvent, touchActiveDay, backfillActivity, pruneActivity } from '$lib/server/services/platform/activity.service';
+import {
+	recordEvent,
+	touchActiveDay,
+	backfillActivity,
+	pruneActivity
+} from '$lib/server/services/platform/activity.service';
 import { logger } from '$lib/server/utils/logger.util';
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
@@ -74,7 +78,8 @@ describe('touchActiveDay', () => {
 describe('backfillActivity', () => {
 	beforeEach(() => {
 		pool.query.mockImplementation((sql: string) => {
-			if (sql.includes('system_setting')) return Promise.resolve({ rows: [{ key: 'activity.retention_days', value: '0' }] });
+			if (sql.includes('system_setting'))
+				return Promise.resolve({ rows: [{ key: 'activity.retention_days', value: '0' }] });
 			if (sql.includes('SELECT id FROM auth.organization')) {
 				return Promise.resolve({ rows: [{ id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' }] });
 			}
@@ -118,7 +123,8 @@ describe('backfillActivity', () => {
 
 	it('copies nothing older than the retention window, so pruning does not remove it again', async () => {
 		pool.query.mockImplementation((sql: string) => {
-			if (sql.includes('system_setting')) return Promise.resolve({ rows: [{ key: 'activity.retention_days', value: '30' }] });
+			if (sql.includes('system_setting'))
+				return Promise.resolve({ rows: [{ key: 'activity.retention_days', value: '30' }] });
 			if (sql.includes('SELECT id FROM auth.organization'))
 				return Promise.resolve({ rows: [{ id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' }] });
 			return Promise.resolve({ rowCount: 0, rows: [] });
@@ -154,7 +160,9 @@ describe('pruneActivity', () => {
 	it('removes events past the retention setting', async () => {
 		pool.query.mockImplementation((sql: string) =>
 			Promise.resolve(
-				sql.includes('system_setting') ? { rows: [{ key: 'activity.retention_days', value: '30' }] } : { rowCount: 9, rows: [] }
+				sql.includes('system_setting')
+					? { rows: [{ key: 'activity.retention_days', value: '30' }] }
+					: { rowCount: 9, rows: [] }
 			)
 		);
 

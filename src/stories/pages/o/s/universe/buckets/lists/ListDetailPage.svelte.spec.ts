@@ -4,12 +4,8 @@ import { afterEach, expect, test } from 'vitest';
 import { toast } from 'svelte-sonner';
 import Toaster from '$components/feedback/toaster/Toaster.svelte';
 import ListDetailPage from './ListDetailPage.svelte';
-
-afterEach(() => {
-	toast.dismiss();
-});
-
 const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
 const pastDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
 const baseList = {
@@ -75,6 +71,12 @@ const peopleEntries = [
 		phone: null
 	}
 ];
+
+const locationProps = { ...baseProps, list: { ...baseList, entity_type: 'locations' } };
+
+afterEach(() => {
+	toast.dismiss();
+});
 
 test('renders list name as heading', async () => {
 	const { getByRole } = render(ListDetailPage, { props: baseProps });
@@ -228,8 +230,6 @@ test('renders Expired for expired turfs', async () => {
 	});
 	expect(container.textContent).toContain('Expired');
 });
-
-const locationProps = { ...baseProps, list: { ...baseList, entity_type: 'locations' } };
 
 test('shows Generate PDF next to View Map when the list has no pdf yet', async () => {
 	const { getByRole } = render(ListDetailPage, {

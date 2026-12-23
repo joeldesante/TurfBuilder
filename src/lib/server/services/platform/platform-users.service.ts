@@ -33,6 +33,20 @@ const ROW_COLUMNS = `
 	${SUSPENDED} AS suspended, u.created_at,
 	${LAST_ACTIVE} AS last_active_day,
 	(SELECT COUNT(*) FROM auth.member m WHERE m.user_id = u.id) AS org_count`;
+/**
+ * How each sort orders the rows. `key` is computed for every matching user,
+ * since sorting needs it; the list's other columns are computed only for the
+ * page shown.
+ */
+const SORTS: Record<NonNullable<UserFilters['sort']>, { key: string; order: string }> = {
+	newest: { key: 'NULL', order: 'p.created_at DESC, p.id' },
+	oldest: { key: 'NULL', order: 'p.created_at ASC, p.id' },
+	recently_active: {
+		key: LAST_ACTIVE,
+		order: 'p.sort_key DESC NULLS LAST, p.created_at DESC, p.id'
+	},
+	name: { key: 'lower(u.name)', order: 'p.sort_key, p.id' }
+};
 
 function day(value: string | Date | null): string | null {
 	if (!value) return null;
@@ -92,21 +106,6 @@ function filterSql(filters: UserFilters) {
 
 	return { where: `WHERE ${clauses.join(' AND ')}`, params };
 }
-
-/**
- * How each sort orders the rows. `key` is computed for every matching user,
- * since sorting needs it; the list's other columns are computed only for the
- * page shown.
- */
-const SORTS: Record<NonNullable<UserFilters['sort']>, { key: string; order: string }> = {
-	newest: { key: 'NULL', order: 'p.created_at DESC, p.id' },
-	oldest: { key: 'NULL', order: 'p.created_at ASC, p.id' },
-	recently_active: {
-		key: LAST_ACTIVE,
-		order: 'p.sort_key DESC NULLS LAST, p.created_at DESC, p.id'
-	},
-	name: { key: 'lower(u.name)', order: 'p.sort_key, p.id' }
-};
 
 /** One page of users. No access check; callers have made one. */
 export async function queryUsersPage(

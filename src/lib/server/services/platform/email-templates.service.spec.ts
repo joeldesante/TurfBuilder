@@ -1,14 +1,27 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn(), connect: vi.fn() },
 	audit: vi.fn(),
 	deliverEmail: vi.fn(),
 	isMailConfigured: vi.fn()
+}));
+
+const ADMIN = '11111111-1111-4111-8111-111111111111';
+
+const KEY = 'auth.reset_password';
+
+const fallback = EMAIL_TEMPLATES_BY_KEY.get(KEY)!;
+
+const row = {
+	key: KEY,
+	subject: fallback.subject,
+	html_body: fallback.htmlBody,
+	variables: fallback.variables,
+	updated_at: new Date('2026-10-01T00:00:00Z')
+};
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
@@ -30,18 +43,6 @@ import {
 } from '$lib/server/services/platform/email-templates.service';
 import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates.registry';
 
-const ADMIN = '11111111-1111-4111-8111-111111111111';
-const KEY = 'auth.reset_password';
-const fallback = EMAIL_TEMPLATES_BY_KEY.get(KEY)!;
-
-const row = {
-	key: KEY,
-	subject: fallback.subject,
-	html_body: fallback.htmlBody,
-	variables: fallback.variables,
-	updated_at: new Date('2026-10-01T00:00:00Z')
-};
-
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.isMailConfigured.mockResolvedValue(true);
@@ -51,7 +52,6 @@ beforeEach(() => {
 		return { rowCount: 1, rows: [row] };
 	});
 });
-
 
 describe('reading', () => {
 	it('flags a template as customized only when its text differs from the default', async () => {

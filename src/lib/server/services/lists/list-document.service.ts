@@ -41,6 +41,12 @@ const MAP_SIZE = { width: 1400, height: 720 };
  * client's 2 minute wait, so the page always learns the outcome.
  */
 export const GENERATION_TIMEOUT_MS = 90_000;
+export const GENERIC_FAILURE =
+	'The PDF could not be generated. Try again, or ask an administrator if it keeps happening.';
+
+const elapsed = (since: number) => Math.round(performance.now() - since);
+
+const rssMb = () => Math.round(process.memoryUsage.rss() / 1024 / 1024);
 
 /**
  * A failure whose message is written for the person who asked for the PDF.
@@ -54,11 +60,6 @@ export class ListDocumentError extends Error {
 		this.name = 'ListDocumentError';
 	}
 }
-
-export const GENERIC_FAILURE =
-	'The PDF could not be generated. Try again, or ask an administrator if it keeps happening.';
-const elapsed = (since: number) => Math.round(performance.now() - since);
-const rssMb = () => Math.round(process.memoryUsage.rss() / 1024 / 1024);
 
 /**
  * Renders a list document, uploads it to its reserved key, and records the

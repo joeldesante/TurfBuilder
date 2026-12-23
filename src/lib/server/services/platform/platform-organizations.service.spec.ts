@@ -1,9 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	client: { query: vi.fn() },
@@ -11,27 +6,10 @@ const mocks = vi.hoisted(() => ({
 	recordEvent: vi.fn()
 }));
 
-vi.mock('$lib/server/services/platform/database.service', () => ({
-	POOL: mocks.pool,
-	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
-	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.client))
-}));
-vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit, listAuditEventsFor: vi.fn() }));
-vi.mock('$lib/server/services/platform/activity.service', () => ({
-	queryActivityPage: vi.fn(),
-	recordEvent: mocks.recordEvent
-}));
-
-import {
-	deleteOrg,
-	getOrg,
-	queryOrgsPage,
-	removeMember,
-	transferOwnership
-} from '$lib/server/services/platform/platform-organizations.service';
-
 const ADMIN = 'u-admin';
+
 const ORG = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+
 const MEMBER = 'b1b2c3d4-e5f6-4890-abcd-ef1234567890';
 
 const orgRow = {
@@ -48,6 +26,32 @@ const orgRow = {
 	last_active_day: '2026-10-19',
 	events_30d: '40'
 };
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
+
+vi.mock('$lib/server/services/platform/database.service', () => ({
+	POOL: mocks.pool,
+	withOrgTransaction: vi.fn(async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)),
+	withTransaction: vi.fn(async (fn: (c: unknown) => unknown) => fn(mocks.client))
+}));
+vi.mock('$lib/server/services/platform/audit.service', () => ({
+	audit: mocks.audit,
+	listAuditEventsFor: vi.fn()
+}));
+vi.mock('$lib/server/services/platform/activity.service', () => ({
+	queryActivityPage: vi.fn(),
+	recordEvent: mocks.recordEvent
+}));
+
+import {
+	deleteOrg,
+	getOrg,
+	queryOrgsPage,
+	removeMember,
+	transferOwnership
+} from '$lib/server/services/platform/platform-organizations.service';
 
 function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');

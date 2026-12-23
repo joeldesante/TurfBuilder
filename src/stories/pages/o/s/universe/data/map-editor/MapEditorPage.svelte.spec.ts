@@ -2,6 +2,9 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { toast } from 'svelte-sonner';
+const wards = layer('l1', 'Wards', 0);
+
+const parks = layer('l2', 'Parks', 1);
 
 vi.mock('maplibre-gl', async () =>
 	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
@@ -29,9 +32,6 @@ function layer(id: string, name: string, position: number): MapLayer {
 		updated_at: '2026-11-16T00:00:00Z'
 	};
 }
-
-const wards = layer('l1', 'Wards', 0);
-const parks = layer('l2', 'Parks', 1);
 
 function setup(overrides: Record<string, unknown> = {}) {
 	const props = {

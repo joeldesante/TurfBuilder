@@ -1,14 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import {
-	describeFilter,
-	formatDate,
-	sentenceText,
-	sentenceTokens
-} from './filter-sentence.util';
+import { describeFilter, formatDate, sentenceText, sentenceTokens } from './filter-sentence.util';
 import { defaultContactMade, getFilter, getFilters } from './filter-registry.util';
 import type { Filter } from '../types/filters.types';
 
 const ID = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+const badges = (parts: ReturnType<typeof say>) => parts.filter((p) => p.badge).map((p) => p.text);
 
 function say(item: string, filter: Partial<Filter>, options = {}) {
 	const entry = getFilter(item)!;
@@ -16,20 +12,23 @@ function say(item: string, filter: Partial<Filter>, options = {}) {
 	return describeFilter(entry, full, options);
 }
 
-const badges = (parts: ReturnType<typeof say>) => parts.filter((p) => p.badge).map((p) => p.text);
-
 describe('every registry filter', () => {
 	it('has a sentence that only uses tokens its value type provides', () => {
 		for (const entry of getFilters()) {
 			const allowed = sentenceTokens(entry);
 			const used = [...entry.sentence.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-			expect(used.filter((t) => !allowed.includes(t)), entry.id).toEqual([]);
+			expect(
+				used.filter((t) => !allowed.includes(t)),
+				entry.id
+			).toEqual([]);
 		}
 	});
 
 	it('reads as a sentence with nothing left over, even when it has no value yet', () => {
 		for (const entry of getFilters()) {
-			const text = sentenceText(describeFilter(entry, { item: entry.id, operation: entry.operations[0], value: '' }));
+			const text = sentenceText(
+				describeFilter(entry, { item: entry.id, operation: entry.operations[0], value: '' })
+			);
 			expect(text, entry.id).not.toMatch(/[{}]/);
 			expect(text.startsWith('Records'), entry.id).toBe(true);
 		}
@@ -37,7 +36,11 @@ describe('every registry filter', () => {
 
 	it('starts a new clause after the kind of record', () => {
 		for (const entry of getFilters()) {
-			const parts = describeFilter(entry, { item: entry.id, operation: entry.operations[0], value: '' });
+			const parts = describeFilter(entry, {
+				item: entry.id,
+				operation: entry.operations[0],
+				value: ''
+			});
 			expect(parts[0], entry.id).toMatchObject({ text: 'Records', badge: true });
 			expect(parts[1], entry.id).toMatchObject({ break: true, text: ' ' });
 		}
@@ -51,8 +54,12 @@ describe('every registry filter', () => {
 
 describe('the entity', () => {
 	it('names the kind of record', () => {
-		expect(sentenceText(say('city', { value: 'Austin' }, { entity: 'locations' }))).toContain('Contacts');
-		expect(sentenceText(say('first_name', { value: 'Al' }, { entity: 'people' }))).toContain('People');
+		expect(sentenceText(say('city', { value: 'Austin' }, { entity: 'locations' }))).toContain(
+			'Contacts'
+		);
+		expect(sentenceText(say('first_name', { value: 'Al' }, { entity: 'people' }))).toContain(
+			'People'
+		);
 	});
 
 	it('is a badge', () => {
@@ -69,32 +76,46 @@ describe('text filters', () => {
 	});
 
 	it('says when case must match', () => {
-		expect(sentenceText(say('city', { value: 'Austin', caseSensitive: true }))).toContain('Austin (match case)');
+		expect(sentenceText(say('city', { value: 'Austin', caseSensitive: true }))).toContain(
+			'Austin (match case)'
+		);
 	});
 
 	it('uses the wording of the operation', () => {
-		expect(sentenceText(say('zip_code', { operation: 'starts_with', value: '191' }))).toContain('ZIP code starts with 191');
-		expect(sentenceText(say('state', { operation: 'not_equals', value: 'TX' }))).toContain('state is not TX');
+		expect(sentenceText(say('zip_code', { operation: 'starts_with', value: '191' }))).toContain(
+			'ZIP code starts with 191'
+		);
+		expect(sentenceText(say('state', { operation: 'not_equals', value: 'TX' }))).toContain(
+			'state is not TX'
+		);
 	});
 });
 
 describe('number and date filters', () => {
 	it('adds the unit to a number', () => {
-		expect(sentenceText(say('age', { operation: 'greater_than', value: 65 }))).toContain('age is greater than 65 years');
+		expect(sentenceText(say('age', { operation: 'greater_than', value: 65 }))).toContain(
+			'age is greater than 65 years'
+		);
 	});
 
 	it('reads the canvassed filter as have or have not been canvassed', () => {
-		expect(sentenceText(say('canvassed', { value: false }))).toBe('Records that have not been canvassed');
-		expect(sentenceText(say('canvassed', { value: true }))).toBe('Records that have been canvassed');
+		expect(sentenceText(say('canvassed', { value: false }))).toBe(
+			'Records that have not been canvassed'
+		);
+		expect(sentenceText(say('canvassed', { value: true }))).toBe(
+			'Records that have been canvassed'
+		);
 	});
 
 	it('uses wording for dates that reads naturally', () => {
-		expect(sentenceText(say('last_canvassed', { operation: 'less_than', value: '2026-01-05' }))).toBe(
-			'Records whose last canvass is before Jan 5, 2026'
-		);
-		expect(sentenceText(say('date_of_birth', { operation: 'greater_than_or_equal', value: '1990-12-31' }))).toContain(
-			'is on or after Dec 31, 1990'
-		);
+		expect(
+			sentenceText(say('last_canvassed', { operation: 'less_than', value: '2026-01-05' }))
+		).toBe('Records whose last canvass is before Jan 5, 2026');
+		expect(
+			sentenceText(
+				say('date_of_birth', { operation: 'greater_than_or_equal', value: '1990-12-31' })
+			)
+		).toContain('is on or after Dec 31, 1990');
 	});
 
 	it('does not shift a date with the time zone', () => {
@@ -121,14 +142,20 @@ describe('radius filters', () => {
 	const area = { latitude: 39.95, longitude: -75.16, radius: 2 };
 
 	it('reads as within or outside of a distance of a point', () => {
-		expect(sentenceText(say('radius_from_point', { operation: 'within', value: area }, { entity: 'people' }))).toBe(
-			'People who reside within 2 miles of 39.9500, -75.1600'
-		);
-		expect(sentenceText(say('radius_from_point', { operation: 'not_within', value: area }))).toContain('outside of 2 miles');
+		expect(
+			sentenceText(
+				say('radius_from_point', { operation: 'within', value: area }, { entity: 'people' })
+			)
+		).toBe('People who reside within 2 miles of 39.9500, -75.1600');
+		expect(
+			sentenceText(say('radius_from_point', { operation: 'not_within', value: area }))
+		).toContain('outside of 2 miles');
 	});
 
 	it('uses the singular for one mile', () => {
-		expect(sentenceText(say('radius_from_point', { value: { ...area, radius: 1 } }))).toContain('1 mile of');
+		expect(sentenceText(say('radius_from_point', { value: { ...area, radius: 1 } }))).toContain(
+			'1 mile of'
+		);
 	});
 
 	it('marks the point as viewable on a map', () => {
@@ -147,7 +174,17 @@ describe('radius filters', () => {
 
 describe('region filters', () => {
 	it('reads as inside or outside the drawn region, viewable on a map', () => {
-		const polygon = { type: 'Polygon', coordinates: [[[0, 0], [0, 1], [1, 1], [0, 0]]] };
+		const polygon = {
+			type: 'Polygon',
+			coordinates: [
+				[
+					[0, 0],
+					[0, 1],
+					[1, 1],
+					[0, 0]
+				]
+			]
+		};
 
 		const parts = say('inside_drawn_region', { operation: 'not_within', value: polygon });
 
@@ -160,9 +197,13 @@ describe('survey response filters', () => {
 	const value = { bucketId: ID, surveyId: ID, questionId: ID, response: 'Yes' };
 
 	it('names the question and survey when they are known', () => {
-		const parts = say('survey_question_response', { value }, {
-			names: { question: 'Will you vote for it?', survey: 'Spring canvass' }
-		});
+		const parts = say(
+			'survey_question_response',
+			{ value },
+			{
+				names: { question: 'Will you vote for it?', survey: 'Spring canvass' }
+			}
+		);
 
 		expect(sentenceText(parts)).toBe(
 			'Records whose answer to Will you vote for it? in Spring canvass is Yes'
@@ -171,16 +212,24 @@ describe('survey response filters', () => {
 
 	it('reads an answered filter without a response', () => {
 		const answered = { bucketId: ID, surveyId: ID, questionId: ID, response: '' };
-		const parts = say('survey_question_response', { operation: 'not_answered', value: answered }, {
-			names: { question: 'Top concern?', survey: 'Spring canvass' }
-		});
+		const parts = say(
+			'survey_question_response',
+			{ operation: 'not_answered', value: answered },
+			{
+				names: { question: 'Top concern?', survey: 'Spring canvass' }
+			}
+		);
 
-		expect(sentenceText(parts)).toBe('Records whose answer to Top concern? in Spring canvass was never given');
+		expect(sentenceText(parts)).toBe(
+			'Records whose answer to Top concern? in Spring canvass was never given'
+		);
 		expect(parts.some((p) => p.incomplete && p.text === 'no response chosen')).toBe(false);
 	});
 
 	it('reads generically until the names are known', () => {
-		expect(sentenceText(say('survey_question_response', { value }))).toContain('answer to a question in a survey is Yes');
+		expect(sentenceText(say('survey_question_response', { value }))).toContain(
+			'answer to a question in a survey is Yes'
+		);
 	});
 
 	it('marks the unchosen parts', () => {
@@ -206,42 +255,72 @@ describe('contact made filters', () => {
 	});
 
 	it('reads the outcome', () => {
-		expect(sentenceText(say('contact_made', { value: contact({ contacted: false }) }))).toContain('where no contact was made on');
+		expect(sentenceText(say('contact_made', { value: contact({ contacted: false }) }))).toContain(
+			'where no contact was made on'
+		);
 	});
 
 	it('reads the attempt', () => {
-		expect(sentenceText(say('contact_made', { value: contact({ position: 'latest' }) }))).toContain('on the latest attempt');
-		expect(sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 2 }) }))).toContain('the 2nd attempt from the last');
-		expect(sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 3 }) }))).toContain('the 3rd attempt');
-		expect(sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 11 }) }))).toContain('the 11th attempt');
-		expect(sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 22 }) }))).toContain('the 22nd attempt');
+		expect(sentenceText(say('contact_made', { value: contact({ position: 'latest' }) }))).toContain(
+			'on the latest attempt'
+		);
+		expect(
+			sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 2 }) }))
+		).toContain('the 2nd attempt from the last');
+		expect(
+			sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 3 }) }))
+		).toContain('the 3rd attempt');
+		expect(
+			sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 11 }) }))
+		).toContain('the 11th attempt');
+		expect(
+			sentenceText(say('contact_made', { value: contact({ position: 'nth_from_last', n: 22 }) }))
+		).toContain('the 22nd attempt');
 	});
 
 	it('reads the bucket and list when given, with their names', () => {
-		const parts = say('contact_made', { value: contact({ bucketId: ID, listId: ID }) }, {
-			names: { bucket: 'Voters', list: 'Ward 3' }
-		});
+		const parts = say(
+			'contact_made',
+			{ value: contact({ bucketId: ID, listId: ID }) },
+			{
+				names: { bucket: 'Voters', list: 'Ward 3' }
+			}
+		);
 
 		expect(sentenceText(parts)).toContain('on any attempt in Voters › Ward 3');
 	});
 
 	it('reads a bucket alone, and falls back when the name is unknown', () => {
-		expect(sentenceText(say('contact_made', { value: contact({ bucketId: ID }) }))).toContain('in a bucket');
+		expect(sentenceText(say('contact_made', { value: contact({ bucketId: ID }) }))).toContain(
+			'in a bucket'
+		);
 	});
 
 	it('reads a range with both, either, or neither end', () => {
 		const both = contact({ from: '2026-01-01', to: '2026-01-31' });
 
-		expect(sentenceText(say('contact_made', { value: both }))).toContain('between Jan 1, 2026 and Jan 31, 2026');
-		expect(sentenceText(say('contact_made', { value: contact({ from: '2026-01-01' }) }))).toContain('since Jan 1, 2026');
-		expect(sentenceText(say('contact_made', { value: contact({ to: '2026-01-31' }) }))).toContain('up to Jan 31, 2026');
-		expect(sentenceText(say('contact_made', { value: contact() }))).not.toMatch(/between|since|up to/);
+		expect(sentenceText(say('contact_made', { value: both }))).toContain(
+			'between Jan 1, 2026 and Jan 31, 2026'
+		);
+		expect(sentenceText(say('contact_made', { value: contact({ from: '2026-01-01' }) }))).toContain(
+			'since Jan 1, 2026'
+		);
+		expect(sentenceText(say('contact_made', { value: contact({ to: '2026-01-31' }) }))).toContain(
+			'up to Jan 31, 2026'
+		);
+		expect(sentenceText(say('contact_made', { value: contact() }))).not.toMatch(
+			/between|since|up to/
+		);
 	});
 
 	it('gives the outcome, the attempt, the scope, and the range a clause each', () => {
-		const parts = say('contact_made', {
-			value: contact({ bucketId: ID, listId: ID, from: '2026-01-01', to: '2026-01-31' })
-		}, { names: { bucket: 'Voters', list: 'Ward 3' } });
+		const parts = say(
+			'contact_made',
+			{
+				value: contact({ bucketId: ID, listId: ID, from: '2026-01-01', to: '2026-01-31' })
+			},
+			{ names: { bucket: 'Voters', list: 'Ward 3' } }
+		);
 
 		const clauses = sentenceText(parts.map((p) => (p.break ? { text: '|' } : p))).split('|');
 		expect(clauses).toEqual([
@@ -254,9 +333,18 @@ describe('contact made filters', () => {
 	});
 
 	it('highlights every setting', () => {
-		const parts = say('contact_made', { value: contact({ position: 'latest', from: '2026-01-01' }) }, { entity: 'locations' });
+		const parts = say(
+			'contact_made',
+			{ value: contact({ position: 'latest', from: '2026-01-01' }) },
+			{ entity: 'locations' }
+		);
 
-		expect(badges(parts)).toEqual(['Contacts', 'contact was made', 'the latest attempt', 'Jan 1, 2026']);
+		expect(badges(parts)).toEqual([
+			'Contacts',
+			'contact was made',
+			'the latest attempt',
+			'Jan 1, 2026'
+		]);
 	});
 });
 

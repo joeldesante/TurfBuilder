@@ -4,19 +4,20 @@ const svc = vi.hoisted(() => ({
 	listMembers: vi.fn(),
 	listInviteLinks: vi.fn()
 }));
-vi.mock('$lib/server/services/organizations/members.service', () => ({ listMembers: svc.listMembers }));
-vi.mock('$lib/server/services/organizations/invite-links.service', () => ({
-	listInviteLinks: svc.listInviteLinks
-}));
-
-import { load } from './+page.server';
-
 const ORG_ID = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 const locals = {
 	user: { id: 'u1' },
 	organization: { id: ORG_ID }
 };
+vi.mock('$lib/server/services/organizations/members.service', () => ({
+	listMembers: svc.listMembers
+}));
+vi.mock('$lib/server/services/organizations/invite-links.service', () => ({
+	listInviteLinks: svc.listInviteLinks
+}));
+
+import { load } from './+page.server';
 
 function event(page?: string) {
 	const url = new URL('https://x/o/acme/s/members');

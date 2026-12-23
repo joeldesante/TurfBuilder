@@ -31,6 +31,25 @@ import type {
  */
 const turfs = abacResource<'canvass'>('turf');
 const lists = abacResource('list');
+// ---------------------------------------------------------------------------
+// Staff: cutting turfs from a list and looking at them
+//
+// A turf is a snapshot of its list: each door records the contact version and
+// the address version the list recorded, and these reads show exactly those.
+// ---------------------------------------------------------------------------
+
+export const CreateTurfsSchema = z.object({
+	polygons: z
+		.array(z.object({ geometry: z.record(z.string(), z.unknown()) }))
+		.min(1, 'At least one polygon is required.'),
+	survey_id: z.string().uuid('Invalid survey ID.'),
+	script_id: z.string().uuid().nullable().optional(),
+	expires_at: z.coerce.date().optional(),
+	/** Ignored: the list is the one in the path. Accepted so older clients keep working. */
+	list_id: z.string().uuid().optional()
+});
+
+const joinCode = customAlphabet('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ', 6);
 
 /**
  * Adds the caller to the org's turf with this join code and returns the
@@ -65,25 +84,6 @@ export async function joinTurfByCode(
 
 	return { id: turf.id };
 }
-
-// ---------------------------------------------------------------------------
-// Staff: cutting turfs from a list and looking at them
-//
-// A turf is a snapshot of its list: each door records the contact version and
-// the address version the list recorded, and these reads show exactly those.
-// ---------------------------------------------------------------------------
-
-export const CreateTurfsSchema = z.object({
-	polygons: z
-		.array(z.object({ geometry: z.record(z.string(), z.unknown()) }))
-		.min(1, 'At least one polygon is required.'),
-	survey_id: z.string().uuid('Invalid survey ID.'),
-	script_id: z.string().uuid().nullable().optional(),
-	expires_at: z.coerce.date().optional(),
-	/** Ignored: the list is the one in the path. Accepted so older clients keep working. */
-	list_id: z.string().uuid().optional()
-});
-const joinCode = customAlphabet('1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ', 6);
 
 /**
  * Cuts one turf per polygon from a list: each gets the list's locations inside

@@ -3,6 +3,11 @@ import { indexCsvChunks } from '$lib/shared/utils/csv-index.util';
 import { createCsvRowSource, fileReader, urlReader } from './csv-rows';
 
 const encode = (text: string) => new TextEncoder().encode(text);
+/** What a row should read as, to compare with what the source returns. */
+const expected = (i: number) =>
+	i % 7 === 3
+		? [`Ada${i}`, `Love, lace ${i}`, 'two\nlines é']
+		: [`Name${i}`, `Last${i}`, i % 5 === 0 ? '' : 'Female'];
 
 /** A CSV of `rows` people, a blank Sex now and then, with an index every `interval` rows. */
 function makeCsv(rows: number) {
@@ -31,12 +36,6 @@ async function setup(rows: number, interval = 10) {
 	});
 	return { source, read, index, text };
 }
-
-/** What a row should read as, to compare with what the source returns. */
-const expected = (i: number) =>
-	i % 7 === 3
-		? [`Ada${i}`, `Love, lace ${i}`, 'two\nlines é']
-		: [`Name${i}`, `Last${i}`, i % 5 === 0 ? '' : 'Female'];
 
 afterEach(() => {
 	vi.unstubAllGlobals();

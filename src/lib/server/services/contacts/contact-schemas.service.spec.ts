@@ -1,11 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const SCHEMA = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const row = {
+	id: SCHEMA,
+	org_id: ORG,
+	schema_name: 'Business',
+	fields: [],
+	identifier_field_id: null,
+	contact_count: 0
+};
+
+const F1 = '11111111-1111-4111-8111-111111111111';
+
+const F2 = '22222222-2222-4222-8222-222222222222';
+
+const F3 = '33333333-3333-4333-8333-333333333333';
+
+const name = { id: F1, name: 'Name', type: 'text' as const, required: false };
+
+const size = { id: F2, name: 'Size', type: 'number' as const, required: true };
+
+const input = { schema_name: 'Business', fields: [name, size] };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -32,17 +56,6 @@ import {
 	listContactMarkers
 } from '$lib/server/services/contacts/contact-schemas.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const SCHEMA = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const row = {
-	id: SCHEMA,
-	org_id: ORG,
-	schema_name: 'Business',
-	fields: [],
-	identifier_field_id: null,
-	contact_count: 0
-};
 
 /** Answers membership and the schema-in-org lookup, and everything else with `rest`. */
 function stub(
@@ -76,15 +89,7 @@ describe('listContactSchemas', () => {
 		expect(result).toEqual([row]);
 		expect(sqlRun('WHERE cs.org_id = $1')![1]).toEqual([ORG]);
 	});
-
 });
-
-const F1 = '11111111-1111-4111-8111-111111111111';
-const F2 = '22222222-2222-4222-8222-222222222222';
-const F3 = '33333333-3333-4333-8333-333333333333';
-const name = { id: F1, name: 'Name', type: 'text' as const, required: false };
-const size = { id: F2, name: 'Size', type: 'number' as const, required: true };
-const input = { schema_name: 'Business', fields: [name, size] };
 
 function calls(fragment: string) {
 	return mockClient.query.mock.calls.filter((c) => String(c[0]).includes(fragment));
@@ -420,7 +425,6 @@ describe('listSchemaContacts', () => {
 		expect(sqlRun('valid_from DESC')![1]).toEqual([ORG, SCHEMA, 100, 100]);
 		expect(sqlRun('count(*)::int AS count')![0]).toContain('valid_to IS NULL');
 	});
-
 });
 
 describe('reorderContactSchemas', () => {
@@ -451,7 +455,6 @@ describe('reorderContactSchemas', () => {
 		).rejects.toMatchObject({ status: 409 });
 		expect(sqlRun('SET position')).toBeUndefined();
 	});
-
 });
 
 describe('listAllContacts', () => {
@@ -488,7 +491,6 @@ describe('listContactMarkers', () => {
 
 		expect(sqlRun('a.coordinates IS NOT NULL')![1]).toEqual([ORG, SCHEMA, 5000]);
 	});
-
 });
 
 describe('searching and filtering contacts', () => {
@@ -583,11 +585,35 @@ describe('searching and filtering contacts', () => {
 describe('access', () => {
 	it.each([
 		['listContactSchemas', () => listContactSchemas('u1', ORG), 'contact_schema', null, 'read'],
-		['createContactSchema', () => createContactSchema('u1', ORG, { schema_name: 'S', fields: [] } as never), 'contact_schema', null, 'create'],
+		[
+			'createContactSchema',
+			() => createContactSchema('u1', ORG, { schema_name: 'S', fields: [] } as never),
+			'contact_schema',
+			null,
+			'create'
+		],
 		['getContactSchema', () => getContactSchema('u1', SCHEMA), 'contact_schema', SCHEMA, 'read'],
-		['updateContactSchema', () => updateContactSchema('u1', SCHEMA, { schema_name: 'S' } as never), 'contact_schema', SCHEMA, 'update'],
-		['deleteContactSchema', () => deleteContactSchema('u1', SCHEMA), 'contact_schema', SCHEMA, 'delete'],
-		['reorderContactSchemas', () => reorderContactSchemas('u1', ORG, [SCHEMA]), 'contact_schema', null, 'update'],
+		[
+			'updateContactSchema',
+			() => updateContactSchema('u1', SCHEMA, { schema_name: 'S' } as never),
+			'contact_schema',
+			SCHEMA,
+			'update'
+		],
+		[
+			'deleteContactSchema',
+			() => deleteContactSchema('u1', SCHEMA),
+			'contact_schema',
+			SCHEMA,
+			'delete'
+		],
+		[
+			'reorderContactSchemas',
+			() => reorderContactSchemas('u1', ORG, [SCHEMA]),
+			'contact_schema',
+			null,
+			'update'
+		],
 		['listSchemaContacts', () => listSchemaContacts('u1', SCHEMA, 1), 'contact', null, 'read'],
 		['listAllContacts', () => listAllContacts('u1', ORG, 1), 'contact', null, 'read'],
 		['listContactMarkers', () => listContactMarkers('u1', ORG, null), 'contact', null, 'read']

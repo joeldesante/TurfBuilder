@@ -10,6 +10,14 @@ const items = [
 ];
 
 const base = { items, 'aria-label': 'Operator' };
+const grouped = [
+	{ value: 'none', label: 'Do not import' },
+	{ value: 'lat', label: 'Latitude', group: 'Contact data' },
+	{ value: 'city', label: 'City', group: 'Contact data' },
+	{ value: 'name', label: 'name', group: 'Business fields' }
+];
+
+const many = Array.from({ length: 80 }, (_, i) => ({ value: `v${i}`, label: `Option ${i}` }));
 
 test('shows the selected label on the trigger', async () => {
 	const { getByRole } = render(Dropdown, { props: { ...base, value: 'and' } });
@@ -62,13 +70,6 @@ test('shows a heading above the options', async () => {
 	await getByRole('button', { name: 'Operator' }).click();
 	await expect.element(getByText('Page Size')).toBeVisible();
 });
-
-const grouped = [
-	{ value: 'none', label: 'Do not import' },
-	{ value: 'lat', label: 'Latitude', group: 'Contact data' },
-	{ value: 'city', label: 'City', group: 'Contact data' },
-	{ value: 'name', label: 'name', group: 'Business fields' }
-];
 
 test('shows a heading once above each run of grouped options', async () => {
 	const { getByRole, getByText } = render(Dropdown, {
@@ -131,8 +132,6 @@ test('the headings are not options: picking is still by the options only', async
 	expect((await getByRole('option').all()).length).toBe(0);
 });
 
-const many = Array.from({ length: 80 }, (_, i) => ({ value: `v${i}`, label: `Option ${i}` }));
-
 test('a long list scrolls inside the screen instead of running off it', async () => {
 	const { getByRole } = render(Dropdown, { props: { items: many, 'aria-label': 'Long' } });
 
@@ -154,7 +153,9 @@ test('a long list has a search box that filters the options', async () => {
 	await getByRole('searchbox', { name: 'Search options' }).fill('Option 7');
 
 	await expect.element(getByRole('option', { name: 'Option 7', exact: true })).toBeVisible();
-	await expect.element(getByRole('option', { name: 'Option 3', exact: true })).not.toBeInTheDocument();
+	await expect
+		.element(getByRole('option', { name: 'Option 3', exact: true }))
+		.not.toBeInTheDocument();
 });
 
 test('the search box takes focus and keeps typed spaces as text', async () => {
@@ -170,7 +171,9 @@ test('the search box takes focus and keeps typed spaces as text', async () => {
 });
 
 test('says so when nothing matches the search', async () => {
-	const { getByRole, getByText } = render(Dropdown, { props: { items: many, 'aria-label': 'Long' } });
+	const { getByRole, getByText } = render(Dropdown, {
+		props: { items: many, 'aria-label': 'Long' }
+	});
 
 	await getByRole('button', { name: 'Long' }).click();
 	await getByRole('searchbox', { name: 'Search options' }).fill('zzz');
@@ -180,7 +183,9 @@ test('says so when nothing matches the search', async () => {
 
 test('picks an option from the filtered list and clears the search for next time', async () => {
 	const onValueChange = vi.fn();
-	const { getByRole } = render(Dropdown, { props: { items: many, 'aria-label': 'Long', onValueChange } });
+	const { getByRole } = render(Dropdown, {
+		props: { items: many, 'aria-label': 'Long', onValueChange }
+	});
 
 	await getByRole('button', { name: 'Long' }).click();
 	await getByRole('searchbox', { name: 'Search options' }).fill('Option 42');

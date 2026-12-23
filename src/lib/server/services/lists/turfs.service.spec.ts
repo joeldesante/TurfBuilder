@@ -4,16 +4,17 @@ const m = vi.hoisted(() => ({
 	client: { query: vi.fn() },
 	requireActiveMembership: vi.fn(async () => ({ role: 'member' }))
 }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access.service', () => ({ requireActiveMembership: m.requireActiveMembership }));
+vi.mock('$lib/server/services/access/list-access.service', () => ({
+	requireActiveMembership: m.requireActiveMembership
+}));
 
 import { abacHandle } from '$lib/server/testing/abac.mock';
 import { joinTurfByCode } from '$lib/server/services/lists/turfs.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -58,7 +59,10 @@ describe('joinTurfByCode', () => {
 		await joinTurfByCode('u1', ORG, 'ABC123');
 
 		const caller = { type: 'user', id: 'u1' };
-		expect(abacHandle('turf').grant).toHaveBeenCalledWith(m.client, ORG, 't1', caller, ['read', 'canvass']);
+		expect(abacHandle('turf').grant).toHaveBeenCalledWith(m.client, ORG, 't1', caller, [
+			'read',
+			'canvass'
+		]);
 		// turfs.service declares no survey handle, so this is the only grant it can make.
 		expect(abacHandle('turf').grant).toHaveBeenCalledTimes(1);
 	});

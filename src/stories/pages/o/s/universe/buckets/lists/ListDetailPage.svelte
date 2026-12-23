@@ -17,7 +17,6 @@
 	import DropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import { toast } from 'svelte-sonner';
 	import CopyButton from '$components/actions/copy-button/CopyButton.svelte';
-	import { untrack } from 'svelte';
 
 	export interface TurfEntry {
 		id: string;

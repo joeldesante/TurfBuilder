@@ -6,7 +6,7 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import { authClient } from '$lib/client';
 	import { pageLoader } from '$lib/client/page-loader.svelte';
-	import { CameraIcon, PlusIcon, QrCodeIcon, UsersThreeIcon } from 'phosphor-svelte';
+	import { PlusIcon, UsersThreeIcon } from 'phosphor-svelte';
 
 	interface Props {
 		allowCreation?: boolean;
@@ -103,7 +103,10 @@
 	<!-- Nothing to show until the loader has faded out. -->
 {:else if $organizations.error}
 	<!-- A failed request is not the same as having no organizations, so never offer join or create. -->
-	<div class="relative min-h-dvh flex items-center justify-center p-6" in:fade={{ duration: FADE_MS }}>
+	<div
+		class="relative min-h-dvh flex items-center justify-center p-6"
+		in:fade={{ duration: FADE_MS }}
+	>
 		<div class="absolute top-4 right-4">{@render accountMenu()}</div>
 		<div class="flex flex-col items-center gap-2 text-center max-w-sm" role="alert">
 			<h1 class="text-2xl font-bold text-on-surface">Something went wrong</h1>

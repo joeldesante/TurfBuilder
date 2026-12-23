@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { listBucketPeople } = vi.hoisted(() => ({ listBucketPeople: vi.fn() }));
-vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBucketPeople }));
-
-import { load } from './+page.server';
-
 const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 const event = (bucket: unknown) =>
@@ -13,6 +9,9 @@ const event = (bucket: unknown) =>
 		locals: { user: { id: 'u1' }, organization: { id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' } },
 		url: new URL('https://x/o/acme/s/universe/buckets/voters/people?page=2')
 	}) as never;
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBucketPeople }));
+
+import { load } from './+page.server';
 
 beforeEach(() => vi.clearAllMocks());
 

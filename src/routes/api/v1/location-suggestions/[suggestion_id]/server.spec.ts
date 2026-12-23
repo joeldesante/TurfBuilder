@@ -1,4 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const mocks = vi.hoisted(() => ({
+	rejectSuggestion: vi.fn()
+}));
+
+const params = { suggestion_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890' };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,16 +18,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const mocks = vi.hoisted(() => ({
-	rejectSuggestion: vi.fn()
-}));
-
 vi.mock('$lib/server/services/contacts/suggestions.service', () => mocks);
 
 import { DELETE } from './+server';
-
-const params = { suggestion_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890' };
-const signedIn = { user: { id: 'u1' } };
 
 function call(
 	handler: (event: never) => Response | Promise<Response>,

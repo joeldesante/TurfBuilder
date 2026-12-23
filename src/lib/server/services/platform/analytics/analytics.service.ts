@@ -21,6 +21,29 @@ const NOOP: AnalyticsProvider = {
 
 let current: AnalyticsProvider = NOOP;
 let currentKey = 'none';
+export const analytics = {
+	/** Records an event. Fire and forget: never awaited, never throws. */
+	capture(distinctId: string, event: string, properties?: Record<string, unknown>): void {
+		try {
+			current.capture(distinctId, event, properties);
+		} catch (err) {
+			logger.warn({ err, event }, 'Analytics event dropped');
+		}
+	},
+
+	/** Reports an error with its message and stack scrubbed. Never throws. */
+	captureException(
+		error: unknown,
+		distinctId?: string,
+		properties?: Record<string, unknown>
+	): void {
+		try {
+			current.captureException(scrubbedError(error), distinctId, properties);
+		} catch (err) {
+			logger.warn({ err }, 'Analytics exception dropped');
+		}
+	}
+};
 
 function keyOf(settings: AnalyticsSettings): string {
 	if (settings.provider === 'posthog' && settings.posthogHost && settings.posthogToken) {
@@ -67,30 +90,6 @@ function scrubbedError(error: unknown): Error {
 	scrubbed.stack = source.stack ? scrubMessage(source.stack) : undefined;
 	return scrubbed;
 }
-
-export const analytics = {
-	/** Records an event. Fire and forget: never awaited, never throws. */
-	capture(distinctId: string, event: string, properties?: Record<string, unknown>): void {
-		try {
-			current.capture(distinctId, event, properties);
-		} catch (err) {
-			logger.warn({ err, event }, 'Analytics event dropped');
-		}
-	},
-
-	/** Reports an error with its message and stack scrubbed. Never throws. */
-	captureException(
-		error: unknown,
-		distinctId?: string,
-		properties?: Record<string, unknown>
-	): void {
-		try {
-			current.captureException(scrubbedError(error), distinctId, properties);
-		} catch (err) {
-			logger.warn({ err }, 'Analytics exception dropped');
-		}
-	}
-};
 
 /** Flushes and stops the provider, for process shutdown. */
 export async function shutdownAnalytics(): Promise<void> {

@@ -59,6 +59,22 @@ export const LocationFormSchema = z.object({
 });
 
 export type LocationFormValues = z.infer<typeof LocationFormSchema>;
+/**
+ * A canvasser's proposed correction to a location that already exists.
+ *
+ * Every field is optional because a correction is usually narrow — a wrong
+ * name, or a pin on the wrong side of the street — and only the fields sent
+ * are applied. Coordinates must be sent as a pair or not at all.
+ */
+export const LocationEditProposalSchema = LocationFieldsSchema.partial()
+	.extend({
+		/** Why the record is wrong, in the canvasser's words. */
+		note: z.string().max(1000).nullish()
+	})
+	.refine((v) => (v.latitude === undefined) === (v.longitude === undefined), {
+		message: 'Send both latitude and longitude, or neither.',
+		path: ['latitude']
+	});
 
 /** Converts form values to the wire format, blanks becoming nulls. */
 export function locationFormToFields(values: LocationFormValues): LocationFields {
@@ -78,23 +94,6 @@ export function locationFormToFields(values: LocationFormValues): LocationFields
 		photo_keys: values.photo_keys ?? []
 	};
 }
-
-/**
- * A canvasser's proposed correction to a location that already exists.
- *
- * Every field is optional because a correction is usually narrow — a wrong
- * name, or a pin on the wrong side of the street — and only the fields sent
- * are applied. Coordinates must be sent as a pair or not at all.
- */
-export const LocationEditProposalSchema = LocationFieldsSchema.partial()
-	.extend({
-		/** Why the record is wrong, in the canvasser's words. */
-		note: z.string().max(1000).nullish()
-	})
-	.refine((v) => (v.latitude === undefined) === (v.longitude === undefined), {
-		message: 'Send both latitude and longitude, or neither.',
-		path: ['latitude']
-	});
 
 export type LocationEditProposal = z.infer<typeof LocationEditProposalSchema>;
 

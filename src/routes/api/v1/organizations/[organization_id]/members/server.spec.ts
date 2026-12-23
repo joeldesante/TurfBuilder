@@ -1,4 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { listMembers } = vi.hoisted(() => ({ listMembers: vi.fn() }));
+
+const ID = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { organization_id: ID };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,15 +18,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { listMembers } = vi.hoisted(() => ({ listMembers: vi.fn() }));
-
 vi.mock('$lib/server/services/organizations/members.service', () => ({ listMembers }));
 
 import { GET } from './+server';
-
-const ID = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { organization_id: ID };
-const signedIn = { user: { id: 'u1' } };
 
 function get(query = '', p: Record<string, string> = params, locals: unknown = signedIn) {
 	return GET({ params: p, locals, url: new URL(`http://localhost/api/v1/x${query}`) } as never);

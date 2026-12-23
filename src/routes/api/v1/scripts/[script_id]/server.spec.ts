@@ -1,4 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { getScript, updateScript } = vi.hoisted(() => ({
+	getScript: vi.fn(),
+	updateScript: vi.fn()
+}));
+
+const SCRIPT = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { script_id: SCRIPT };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,18 +21,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { getScript, updateScript } = vi.hoisted(() => ({
-	getScript: vi.fn(),
-	updateScript: vi.fn()
-}));
-
 vi.mock('$lib/server/services/extensions/scripts.service', () => ({ getScript, updateScript }));
 
 import { GET, PATCH } from './+server';
-
-const SCRIPT = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { script_id: SCRIPT };
-const signedIn = { user: { id: 'u1' } };
 
 function patch(body: unknown, locals: unknown = signedIn) {
 	return PATCH({

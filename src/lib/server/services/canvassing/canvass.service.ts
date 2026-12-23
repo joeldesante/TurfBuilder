@@ -60,6 +60,27 @@ const DOOR_FROM = `
 	FROM universe.turf_location tl
 	JOIN universe.org_contact c ON c.id = tl.contact_id AND c.org_id = tl.org_id
 	JOIN universe.org_address a ON a.id = tl.address_id AND a.org_id = tl.org_id`;
+/** Most doors drawn on a volunteer's map. */
+// FIXME: Magic number?? Da fuck?
+const MAX_MAP_DOORS = 500;
+
+export const VisitSchema = z.object({
+	contactStatus: z.enum(['no_contact', 'contacted']),
+	attemptNote: z.string().default('').optional(),
+	questions: z.array(
+		z.object({
+			db_id: z.string().uuid(),
+			type: z.string().optional(),
+			text: z.string().optional(),
+			choices: z.array(z.string()).optional(),
+			index: z.number().optional(),
+			response: z.string()
+		})
+	)
+});
+
+const LOCKED =
+	'This addition can no longer be changed. It has been reviewed, or your turf has closed.';
 
 /** 404 unless the caller may read the turf. Page loads use it as their guard. */
 export async function requireTurfMembership(userId: string, turfId: string): Promise<string> {
@@ -67,10 +88,6 @@ export async function requireTurfMembership(userId: string, turfId: string): Pro
 	await turfs.require(userId, orgId, turfId, 'read');
 	return orgId;
 }
-
-/** Most doors drawn on a volunteer's map. */
-// FIXME: Magic number?? Da fuck?
-const MAX_MAP_DOORS = 500;
 
 /** The volunteer's map of a turf: its doors, where to centre, and whether they may add doors. */
 export async function getTurfMap(userId: string, turfId: string): Promise<TurfMap> {
@@ -250,21 +267,6 @@ export async function getDoor(userId: string, doorId: string): Promise<DoorPage>
 	});
 }
 
-export const VisitSchema = z.object({
-	contactStatus: z.enum(['no_contact', 'contacted']),
-	attemptNote: z.string().default('').optional(),
-	questions: z.array(
-		z.object({
-			db_id: z.string().uuid(),
-			type: z.string().optional(),
-			text: z.string().optional(),
-			choices: z.array(z.string()).optional(),
-			index: z.number().optional(),
-			response: z.string()
-		})
-	)
-});
-
 /**
  * Records the caller's visit to a door, replacing their earlier one there, and
  * the survey answers when someone answered. 403 unless they may canvass the turf.
@@ -371,9 +373,6 @@ export async function suggestLocation(
 		return { turf_location_id: door.rows[0].id, entity_id: location.entityId };
 	});
 }
-
-const LOCKED =
-	'This addition can no longer be changed. It has been reviewed, or your turf has closed.';
 
 /**
  * Corrects a door the volunteer added, while it is theirs, still tentative,

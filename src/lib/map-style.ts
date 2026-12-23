@@ -7,17 +7,6 @@ const POSITRON_URL = 'https://tiles.openfreemap.org/styles/positron';
 
 // Cache each base style so it is only fetched once.
 const cachedBaseStyles = new Map<string, Record<string, unknown>>();
-
-async function fetchBaseStyle(url: string): Promise<Record<string, unknown>> {
-	let style = cachedBaseStyles.get(url);
-	if (!style) {
-		const res = await fetch(url);
-		style = (await res.json()) as Record<string, unknown>;
-		cachedBaseStyles.set(url, style);
-	}
-	return style;
-}
-
 // Light theme — clean zinc palette with emerald/blue accents
 const lightColors = {
 	background: '#fafafa', // zinc-50
@@ -69,6 +58,22 @@ const darkColors = {
 	text_water: '#93c5fd', // blue-300
 	text_halo: 'rgba(24,24,27,0.9)'
 };
+
+const SHIELD_LAYER_IDS = new Set([
+	'highway-shield-non-us',
+	'highway-shield-us-interstate',
+	'road_shield_us'
+]);
+
+async function fetchBaseStyle(url: string): Promise<Record<string, unknown>> {
+	let style = cachedBaseStyles.get(url);
+	if (!style) {
+		const res = await fetch(url);
+		style = (await res.json()) as Record<string, unknown>;
+		cachedBaseStyles.set(url, style);
+	}
+	return style;
+}
 
 type Colors = typeof lightColors;
 
@@ -190,8 +195,6 @@ function applyThemeToLayer(
 	return p;
 }
 
-const SHIELD_LAYER_IDS = new Set(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us']);
-
 /**
  * The base style themed for light or dark. `styleUrl` replaces the OpenFreeMap
  * positron style; the server passes MAP_STYLE_URL here when it is set.
@@ -208,7 +211,10 @@ export async function getMapStyle(
 		const paint = applyThemeToLayer(id, (layer.paint as Record<string, unknown>) ?? {}, colors);
 
 		if (SHIELD_LAYER_IDS.has(id)) {
-			const layout = { ...((layer.layout as Record<string, unknown>) ?? {}), 'text-font': ['Noto Sans Bold'] };
+			const layout = {
+				...((layer.layout as Record<string, unknown>) ?? {}),
+				'text-font': ['Noto Sans Bold']
+			};
 			return { ...layer, paint, layout };
 		}
 

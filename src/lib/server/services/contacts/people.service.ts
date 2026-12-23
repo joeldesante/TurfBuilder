@@ -11,6 +11,26 @@ import { abacResource } from '$lib/server/services/access/abac.service';
 
 /** A person by its entity id. */
 const people = abacResource('person');
+// ---------------------------------------------------------------------------
+// CSV import
+// ---------------------------------------------------------------------------
+
+const PersonRowSchema = z.object({
+	first_name: z.string().optional(),
+	last_name: z.string().optional(),
+	middle_name: z.string().optional(),
+	suffix: z.string().optional(),
+	preferred_name: z.string().optional(),
+	dob: z
+		.string()
+		.optional()
+		.refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), {
+			message: 'dob must be in YYYY-MM-DD format'
+		}),
+	phone: z.string().optional(),
+	email: z.email('email is invalid').optional().or(z.literal('')),
+	gender: z.string().optional()
+});
 
 // There are no person.* permission keys yet, so people use the staff check.
 
@@ -85,27 +105,6 @@ export async function getPerson(
 
 	return person;
 }
-
-// ---------------------------------------------------------------------------
-// CSV import
-// ---------------------------------------------------------------------------
-
-const PersonRowSchema = z.object({
-	first_name: z.string().optional(),
-	last_name: z.string().optional(),
-	middle_name: z.string().optional(),
-	suffix: z.string().optional(),
-	preferred_name: z.string().optional(),
-	dob: z
-		.string()
-		.optional()
-		.refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), {
-			message: 'dob must be in YYYY-MM-DD format'
-		}),
-	phone: z.string().optional(),
-	email: z.email('email is invalid').optional().or(z.literal('')),
-	gender: z.string().optional()
-});
 
 /**
  * Adds a person for each valid row of a CSV with a header row (first_name,

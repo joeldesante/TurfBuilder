@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
 	generateListDocument: vi.fn(async () => undefined),
 	presign: vi.fn(async () => 'https://storage/signed')
 }));
+const forbidden = () => Object.assign(new Error('Forbidden'), { status: 403 });
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
@@ -17,7 +18,9 @@ vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireDocumentOrg: m.requireDocumentOrg,
 	requireListAccess: m.requireListAccess
 }));
-vi.mock('$lib/server/services/lists/list-document.service', () => ({ generateListDocument: m.generateListDocument }));
+vi.mock('$lib/server/services/lists/list-document.service', () => ({
+	generateListDocument: m.generateListDocument
+}));
 vi.mock('$lib/server/services/platform/storage.service', () => ({
 	listDocumentKey: (org: string, list: string, id: string) =>
 		`orgs/${org}/lists/${list}/documents/${id}.pdf`,
@@ -25,9 +28,12 @@ vi.mock('$lib/server/services/platform/storage.service', () => ({
 }));
 
 import { abacHandle } from '$lib/server/testing/abac.mock';
-import { createDocument, deleteDocument, getDocument, listDocuments } from '$lib/server/services/lists/documents.service';
-
-const forbidden = () => Object.assign(new Error('Forbidden'), { status: 403 });
+import {
+	createDocument,
+	deleteDocument,
+	getDocument,
+	listDocuments
+} from '$lib/server/services/lists/documents.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();

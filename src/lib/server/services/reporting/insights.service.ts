@@ -17,6 +17,15 @@ const people = abacResource('person');
 const locations = abacResource('location');
 /** Survey answers. Reading a survey does not show its answers: a canvasser reads their turf's survey. */
 const responses = abacResource('response');
+const dateString = z
+	.string()
+	.refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), { message: 'Dates must be in YYYY-MM-DD format.' });
+
+export const SurveyResultsQuerySchema = z.object({
+	bucketId: z.string().uuid('Invalid bucket ID.'),
+	startDate: dateString.nullable().optional(),
+	endDate: dateString.nullable().optional()
+});
 
 /** Counts and survey results for the staff insight pages. */
 
@@ -42,16 +51,6 @@ export async function getUniverseStats(
 		};
 	});
 }
-
-const dateString = z
-	.string()
-	.refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), { message: 'Dates must be in YYYY-MM-DD format.' });
-
-export const SurveyResultsQuerySchema = z.object({
-	bucketId: z.string().uuid('Invalid bucket ID.'),
-	startDate: dateString.nullable().optional(),
-	endDate: dateString.nullable().optional()
-});
 
 /**
  * The answers to a survey on turfs cut from a bucket's lists, grouped by door

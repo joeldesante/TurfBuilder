@@ -1,5 +1,6 @@
 import type { Granularity, ValueFormat } from '$lib/shared/types/charts.types';
 import { compactNumber } from './compact-number.util';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A value as the chart should print it. */
 export function formatValue(value: number, format: ValueFormat = 'number'): string {
@@ -29,8 +30,6 @@ export function formatDuration(seconds: number): string {
 	const d = Math.floor(h / 24);
 	return h % 24 ? `${d}d ${h % 24}h` : `${d}d`;
 }
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** A bucket's date (YYYY-MM-DD) as an axis label: "Oct 20", "Week of Oct 19", or "Oct 2026". */
 export function formatBucket(date: string, granularity: Granularity, long = false): string {

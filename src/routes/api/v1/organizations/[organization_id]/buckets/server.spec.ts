@@ -1,4 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { listBuckets, createBucket } = vi.hoisted(() => ({
+	listBuckets: vi.fn(),
+	createBucket: vi.fn()
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { organization_id: ORG };
+
+const signedIn = { user: { id: 'u1' } };
+
+const valid = {
+	name: 'Voters',
+	slug: 'voters',
+	filters: { v: 2, people: null, locations: { operator: 'AND', filters: [] } }
+};
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,23 +27,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { listBuckets, createBucket } = vi.hoisted(() => ({
-	listBuckets: vi.fn(),
-	createBucket: vi.fn()
-}));
-
 vi.mock('$lib/server/services/contacts/buckets.service', () => ({ listBuckets, createBucket }));
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { organization_id: ORG };
-const signedIn = { user: { id: 'u1' } };
-const valid = {
-	name: 'Voters',
-	slug: 'voters',
-	filters: { v: 2, people: null, locations: { operator: 'AND', filters: [] } }
-};
 
 function post(body: unknown, p = params, locals: unknown = signedIn) {
 	return POST({

@@ -3,22 +3,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const svc = vi.hoisted(() => ({
 	searchCkanPortal: vi.fn(async () => ({ entries: [], hasMore: false, next: null }))
 }));
+const event = (query: string, signedIn = true) => ({
+	locals: signedIn ? { user: { id: 'u1' } } : {},
+	url: new URL(`https://example.test/api/v1/layer-catalogue/ckan${query}`)
+});
 vi.mock('$lib/server/services/maps/layer-catalogue.service', () => svc);
 
 import { GET } from './+server';
 
 type Handler = (e: never) => Response | Promise<Response>;
 
-const event = (query: string, signedIn = true) => ({
-	locals: signedIn ? { user: { id: 'u1' } } : {},
-	url: new URL(`https://example.test/api/v1/layer-catalogue/ckan${query}`)
-});
-
 beforeEach(() => vi.clearAllMocks());
 
 describe('GET /layer-catalogue/ckan', () => {
 	it('answers 401 when signed out', async () => {
-		await expect((GET as Handler)(event('?portal=boston', false) as never)).rejects.toMatchObject({ status: 401 });
+		await expect((GET as Handler)(event('?portal=boston', false) as never)).rejects.toMatchObject({
+			status: 401
+		});
 		expect(svc.searchCkanPortal).not.toHaveBeenCalled();
 	});
 
@@ -44,6 +45,8 @@ describe('GET /layer-catalogue/ckan', () => {
 	});
 
 	it('answers 400 for a bad start', async () => {
-		await expect((GET as Handler)(event('?portal=boston&start=-5') as never)).rejects.toMatchObject({ status: 400 });
+		await expect((GET as Handler)(event('?portal=boston&start=-5') as never)).rejects.toMatchObject(
+			{ status: 400 }
+		);
 	});
 });

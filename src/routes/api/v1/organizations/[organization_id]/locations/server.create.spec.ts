@@ -1,4 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const mocks = vi.hoisted(() => ({
+	createOrgLocation: vi.fn(),
+	listOrgLocations: vi.fn()
+}));
+
+const params = { organization_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890' };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,17 +19,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const mocks = vi.hoisted(() => ({
-	createOrgLocation: vi.fn(),
-	listOrgLocations: vi.fn()
-}));
-
 vi.mock('$lib/server/services/contacts/locations.service', () => mocks);
 
 import { POST } from './+server';
-
-const params = { organization_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890' };
-const signedIn = { user: { id: 'u1' } };
 
 function call(
 	handler: (event: never) => Response | Promise<Response>,

@@ -89,6 +89,34 @@ const CURRENT_LOCATIONS_FROM = `
 	${currentAddressJoin('c', 'a')}
 	LEFT JOIN universe.location_suggestion ls ON ls.entity_id = c.entity_id AND ls.org_id = c.org_id
 	WHERE c.org_id = $1 AND c.valid_to IS NULL`;
+export const ViewportSchema = z.object({
+	west: z.coerce.number().min(-180).max(180),
+	south: z.coerce.number().min(-90).max(90),
+	east: z.coerce.number().min(-180).max(180),
+	north: z.coerce.number().min(-90).max(90)
+});
+
+const ImportRowSchema = z.object({
+	name: z.string().max(255).optional(),
+	address_line_1: z.string().max(255).optional(),
+	address_line_2: z.string().max(255).optional(),
+	address_line_3: z.string().max(255).optional(),
+	city: z.string().max(120).optional(),
+	state_or_region: z.string().max(120).optional(),
+	postal_code: z.string().max(20).optional(),
+	country_code: z
+		.string()
+		.regex(/^[A-Za-z]{2}$/, 'country_code must be a 2-letter ISO code')
+		.optional(),
+	latitude: z.coerce
+		.number({ error: 'latitude is required' })
+		.min(-90, 'latitude must be between -90 and 90')
+		.max(90, 'latitude must be between -90 and 90'),
+	longitude: z.coerce
+		.number({ error: 'longitude is required' })
+		.min(-180, 'longitude must be between -180 and 180')
+		.max(180, 'longitude must be between -180 and 180')
+});
 
 // ---------------------------------------------------------------------------
 // Writes, for services that hold an org transaction
@@ -629,13 +657,6 @@ export async function listOrgLocations(
 	return withOrgTransaction(orgId, (client) => queryOrgLocationsPage(client, orgId, requested));
 }
 
-export const ViewportSchema = z.object({
-	west: z.coerce.number().min(-180).max(180),
-	south: z.coerce.number().min(-90).max(90),
-	east: z.coerce.number().min(-180).max(180),
-	north: z.coerce.number().min(-90).max(90)
-});
-
 /**
  * Splits a viewport into the boxes PostGIS can envelope. A map panned across
  * the antimeridian reports a western edge greater than its eastern one; passed
@@ -762,28 +783,6 @@ export async function deleteLocation(userId: string, entityId: string): Promise<
 		if (!closed) throw error(404, 'Location not found');
 	});
 }
-
-const ImportRowSchema = z.object({
-	name: z.string().max(255).optional(),
-	address_line_1: z.string().max(255).optional(),
-	address_line_2: z.string().max(255).optional(),
-	address_line_3: z.string().max(255).optional(),
-	city: z.string().max(120).optional(),
-	state_or_region: z.string().max(120).optional(),
-	postal_code: z.string().max(20).optional(),
-	country_code: z
-		.string()
-		.regex(/^[A-Za-z]{2}$/, 'country_code must be a 2-letter ISO code')
-		.optional(),
-	latitude: z.coerce
-		.number({ error: 'latitude is required' })
-		.min(-90, 'latitude must be between -90 and 90')
-		.max(90, 'latitude must be between -90 and 90'),
-	longitude: z.coerce
-		.number({ error: 'longitude is required' })
-		.min(-180, 'longitude must be between -180 and 180')
-		.max(180, 'longitude must be between -180 and 180')
-});
 
 /**
  * Imports locations from CSV text with a header row: name, address_line_1,

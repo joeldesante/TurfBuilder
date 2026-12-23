@@ -28,6 +28,7 @@ const DEFAULT_INTERVAL_MS = 30_000;
 const MB = 1024 * 1024;
 const toMb = (bytes: number) => Math.round((bytes / MB) * 10) / 10;
 const toMs = (nanos: number) => Math.round((nanos / 1e6) * 10) / 10;
+const STARTED = Symbol.for('turfbuilder.runtimeMetrics');
 
 function readNumber(path: string): number | undefined {
 	try {
@@ -70,15 +71,14 @@ function cpuLimitCores(): number | undefined {
 	return quota && quota > 0 && period ? quota / period : undefined;
 }
 
-const STARTED = Symbol.for('turfbuilder.runtimeMetrics');
-
 export function startRuntimeMetrics(): void {
 	const g = globalThis as Record<symbol, unknown>;
 	// Dev reloads re-run this module; one timer is enough.
 	if (g[STARTED]) return;
 
 	const parsed = Number(process.env.LOG_METRICS_INTERVAL_MS);
-	const intervalMs = process.env.LOG_METRICS_INTERVAL_MS && Number.isFinite(parsed) ? parsed : DEFAULT_INTERVAL_MS;
+	const intervalMs =
+		process.env.LOG_METRICS_INTERVAL_MS && Number.isFinite(parsed) ? parsed : DEFAULT_INTERVAL_MS;
 	if (intervalMs <= 0) return;
 	g[STARTED] = true;
 

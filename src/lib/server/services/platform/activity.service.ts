@@ -10,6 +10,10 @@ import { clampPage, pageOffset, type Page } from '$lib/shared/utils/pagination.u
 import type { ActivityEntry } from '$lib/shared/types/activity.types';
 import { logger } from '$lib/server/utils/logger.util';
 import type { BackfillReport, RecordEventInput } from '$lib/server/types/activity.types';
+/** Keys of user_activity_day rows already written by this process today. */
+let touchedDay = '';
+
+const touched = new Set<string>();
 
 /**
  * Records one platform activity event. Runs on its own connection after the
@@ -41,10 +45,6 @@ export async function recordEvent(
 		);
 	}
 }
-
-/** Keys of user_activity_day rows already written by this process today. */
-let touchedDay = '';
-const touched = new Set<string>();
 
 /**
  * Marks the user active today, platform-wide and in the org when one is given.

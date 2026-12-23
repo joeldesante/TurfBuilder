@@ -1,4 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({ listMapLayers: vi.fn(), createMapLayer: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { organization_id: ORG };
+
+const signedIn = { user: { id: 'u1' } };
+
+const geojson = { type: 'FeatureCollection', features: [] };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,16 +19,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({ listMapLayers: vi.fn(), createMapLayer: vi.fn() }));
 vi.mock('$lib/server/services/maps/map-layers.service', () => svc);
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { organization_id: ORG };
-const signedIn = { user: { id: 'u1' } };
-const geojson = { type: 'FeatureCollection', features: [] };
 
 function post(body: unknown) {
 	return POST({
@@ -63,12 +65,20 @@ describe('/api/v1/organizations/[organization_id]/map-layers', () => {
 	});
 
 	it('answers 400 for a blank name, a bad color, or something that is not GeoJSON', async () => {
-		await expect(post({ name: ' ', color: '#2f6fed', geojson })).rejects.toMatchObject({ status: 400 });
-		await expect(post({ name: 'a', color: 'blue', geojson })).rejects.toMatchObject({ status: 400 });
-		await expect(post({ name: 'a', color: '#2f6fed', geojson: { type: 'Map' } })).rejects.toMatchObject({
+		await expect(post({ name: ' ', color: '#2f6fed', geojson })).rejects.toMatchObject({
 			status: 400
 		});
-		await expect(post({ name: 'a', color: '#2f6fed', geojson: [] })).rejects.toMatchObject({ status: 400 });
+		await expect(post({ name: 'a', color: 'blue', geojson })).rejects.toMatchObject({
+			status: 400
+		});
+		await expect(
+			post({ name: 'a', color: '#2f6fed', geojson: { type: 'Map' } })
+		).rejects.toMatchObject({
+			status: 400
+		});
+		await expect(post({ name: 'a', color: '#2f6fed', geojson: [] })).rejects.toMatchObject({
+			status: 400
+		});
 		expect(svc.createMapLayer).not.toHaveBeenCalled();
 	});
 });

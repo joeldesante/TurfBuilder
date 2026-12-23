@@ -57,13 +57,6 @@ const IDENTIFIER_MESSAGE =
 const identifierFieldId = z.uuid().nullable();
 
 type Fields = z.infer<typeof contactSchemaFieldsSchema>;
-
-/** Whether `id` is a text field in `fields`; true when there is no identifier. */
-function identifierFits(fields: Fields, id: string | null | undefined): boolean {
-	if (!id) return true;
-	return fields.some((field) => field.id === id && field.type === 'text');
-}
-
 /** Body of `POST /api/v1/organizations/{organization_id}/contact-schemas`. */
 export const createContactSchemaSchema = z
 	.object({
@@ -107,6 +100,12 @@ export const updateContactSchemaSchema = z
 export const contactSchemaOrderSchema = z.object({
 	ids: z.array(z.uuid()).max(1000)
 });
+
+/** Whether `id` is a text field in `fields`; true when there is no identifier. */
+function identifierFits(fields: Fields, id: string | null | undefined): boolean {
+	if (!id) return true;
+	return fields.some((field) => field.id === id && field.type === 'text');
+}
 
 export type CreateContactSchemaInput = z.infer<typeof createContactSchemaSchema>;
 export type UpdateContactSchemaInput = z.infer<typeof updateContactSchemaSchema>;

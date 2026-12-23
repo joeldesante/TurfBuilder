@@ -12,6 +12,27 @@ const svc = vi.hoisted(() => ({
 	resetTwoFactor: vi.fn(async () => undefined),
 	revokeSession: vi.fn(async () => undefined)
 }));
+const ID = '22222222-2222-4222-8222-222222222222';
+
+const signedIn = { user: { id: 'u1' } };
+
+const url = new URL('http://x?page=2');
+
+const byId: [
+	string,
+	(e: never) => Response | Promise<Response>,
+	ReturnType<typeof vi.fn>,
+	unknown[],
+	number
+][] = [
+	['GET memberships', memberships.GET, svc.listUserMemberships, ['u1', ID], 200],
+	['GET activity-events', activity.GET, svc.listUserActivity, ['u1', ID, 2], 200],
+	['GET email-logs', emails.GET, svc.listUserEmails, ['u1', ID, 2], 200],
+	['GET audit-events', auditEvents.GET, svc.listUserAudit, ['u1', ID, 2], 200],
+	['POST password-resets', resets.POST, svc.sendPasswordReset, ['u1', ID], 202],
+	['POST verification-emails', verifications.POST, svc.sendVerificationEmail, ['u1', ID], 202],
+	['DELETE two-factor', twoFactor.DELETE, svc.resetTwoFactor, ['u1', ID], 204]
+];
 vi.mock('$lib/server/services/platform/platform-users.service', () => svc);
 
 import * as memberships from './memberships/+server';
@@ -23,28 +44,22 @@ import * as verifications from './verification-emails/+server';
 import * as twoFactor from './two-factor/+server';
 import * as session from '../../sessions/[session_id]/+server';
 
-const ID = '22222222-2222-4222-8222-222222222222';
-const signedIn = { user: { id: 'u1' } };
-const url = new URL('http://x?page=2');
-
-function call(handler: (e: never) => Response | Promise<Response>, params: Record<string, string>, locals: unknown = signedIn, body?: unknown) {
+function call(
+	handler: (e: never) => Response | Promise<Response>,
+	params: Record<string, string>,
+	locals: unknown = signedIn,
+	body?: unknown
+) {
 	return handler({
 		params,
 		locals,
 		url,
-		request: new Request('http://x', { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) })
+		request: new Request('http://x', {
+			method: 'POST',
+			body: body === undefined ? undefined : JSON.stringify(body)
+		})
 	} as never);
 }
-
-const byId: [string, (e: never) => Response | Promise<Response>, ReturnType<typeof vi.fn>, unknown[], number][] = [
-	['GET memberships', memberships.GET, svc.listUserMemberships, ['u1', ID], 200],
-	['GET activity-events', activity.GET, svc.listUserActivity, ['u1', ID, 2], 200],
-	['GET email-logs', emails.GET, svc.listUserEmails, ['u1', ID, 2], 200],
-	['GET audit-events', auditEvents.GET, svc.listUserAudit, ['u1', ID, 2], 200],
-	['POST password-resets', resets.POST, svc.sendPasswordReset, ['u1', ID], 202],
-	['POST verification-emails', verifications.POST, svc.sendVerificationEmail, ['u1', ID], 202],
-	['DELETE two-factor', twoFactor.DELETE, svc.resetTwoFactor, ['u1', ID], 204]
-];
 
 beforeEach(() => vi.clearAllMocks());
 

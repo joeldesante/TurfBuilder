@@ -14,6 +14,7 @@ export const AUTH_POOL = new Pool({
 
 /** Queries and transactions slower than this are logged. LOG_SLOW_QUERY_MS overrides. */
 const SLOW_MS = Number(process.env.LOG_SLOW_QUERY_MS) || 500;
+const uuidSchema = z.uuid();
 
 /**
  * Logs any query that takes longer than SLOW_MS. Statements are parameterized
@@ -59,7 +60,8 @@ POOL.on('error', (err) => {
 process.on('SIGTERM', async () => {
 	logger.info('SIGTERM received, flushing analytics and closing the database pool');
 	// Imported here so the pool module does not load analytics until shutdown.
-	const { shutdownAnalytics } = await import('$lib/server/services/platform/analytics/analytics.service');
+	const { shutdownAnalytics } =
+		await import('$lib/server/services/platform/analytics/analytics.service');
 	await Promise.allSettled([shutdownAnalytics(), POOL.end()]);
 	process.exit(0);
 });
@@ -89,8 +91,6 @@ async function connect(): Promise<PoolClient> {
  * additional guard — RLS is defense-in-depth, not a replacement.
  */
 import { z } from 'zod';
-
-const uuidSchema = z.uuid();
 
 export async function withOrgTransaction<T>(
 	orgId: string,

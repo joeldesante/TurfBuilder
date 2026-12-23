@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const m = vi.hoisted(() => ({
 	client: { query: vi.fn(async () => ({ rowCount: 0, rows: [] })) }
 }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
@@ -23,8 +24,6 @@ import {
 	approveLocationEdit,
 	rejectLocationEdit
 } from '$lib/server/services/contacts/suggestions.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 beforeEach(() => {
 	vi.clearAllMocks();

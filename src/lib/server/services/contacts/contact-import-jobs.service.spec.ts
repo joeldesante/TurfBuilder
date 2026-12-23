@@ -12,6 +12,41 @@ const mocks = vi.hoisted(() => {
 		error: vi.fn()
 	};
 });
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
+
+const SCHEMA = '3f1c2b9e-0000-4000-8000-000000000002';
+
+const JOB = '3f1c2b9e-0000-4000-8000-000000000003';
+
+const NAME = '3f1c2b9e-0000-4000-8000-0000000000a1';
+
+const PHONE = '3f1c2b9e-0000-4000-8000-0000000000a2';
+
+const fields = [
+	{ id: NAME, name: 'Name', type: 'text', required: true },
+	{ id: PHONE, name: 'Phone', type: 'text', required: false }
+];
+
+const mapping = { [NAME]: 0, 'contact.latitude': 3, 'contact.longitude': 4 };
+
+const input = { schemaId: SCHEMA, mapping };
+
+const jobRow = {
+	id: JOB,
+	file_id: IMPORT,
+	file_name: 'people.csv',
+	status: 'queued',
+	rows_total: 400000,
+	rows_processed: 0,
+	rows_skipped: 0,
+	error: null,
+	created_at: new Date('2026-11-15T18:00:00.000Z'),
+	started_at: null,
+	updated_at: new Date('2026-11-15T18:00:00.000Z'),
+	finished_at: null
+};
 
 vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership,
@@ -34,35 +69,6 @@ import {
 	startContactImportJob
 } from '$lib/server/services/contacts/contact-import-jobs.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
-const SCHEMA = '3f1c2b9e-0000-4000-8000-000000000002';
-const JOB = '3f1c2b9e-0000-4000-8000-000000000003';
-
-const NAME = '3f1c2b9e-0000-4000-8000-0000000000a1';
-const PHONE = '3f1c2b9e-0000-4000-8000-0000000000a2';
-const fields = [
-	{ id: NAME, name: 'Name', type: 'text', required: true },
-	{ id: PHONE, name: 'Phone', type: 'text', required: false }
-];
-const mapping = { [NAME]: 0, 'contact.latitude': 3, 'contact.longitude': 4 };
-const input = { schemaId: SCHEMA, mapping };
-
-const jobRow = {
-	id: JOB,
-	file_id: IMPORT,
-	file_name: 'people.csv',
-	status: 'queued',
-	rows_total: 400000,
-	rows_processed: 0,
-	rows_skipped: 0,
-	error: null,
-	created_at: new Date('2026-11-15T18:00:00.000Z'),
-	started_at: null,
-	updated_at: new Date('2026-11-15T18:00:00.000Z'),
-	finished_at: null
-};
 
 /** The five queries a start makes, in order. Override one to change what it finds. */
 function startQueries(over: { file?: unknown[]; fields?: unknown[]; running?: unknown[] } = {}) {
@@ -196,9 +202,7 @@ describe('startContactImportJob', () => {
 			body: { message: 'Imports are not set up on this server yet.' }
 		});
 	});
-
 });
-
 
 describe('getContactImportJob', () => {
 	it('answers the job', async () => {

@@ -1,11 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const { getOrg } = vi.hoisted(() => ({
+	getOrg: vi.fn()
+}));
+
+const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const createOrganizationApi = vi.hoisted(() => vi.fn());
+
+const input = { name: 'Acme', slug: 'acme' };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -19,18 +30,10 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-const { getOrg } = vi.hoisted(() => ({
-	getOrg: vi.fn()
-}));
 vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ getOrg }));
-
-const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
-vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({ analytics: { capture } }));
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const createOrganizationApi = vi.hoisted(() => vi.fn());
+vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({
+	analytics: { capture }
+}));
 vi.mock('$lib/auth', () => ({
 	getAuth: vi.fn().mockResolvedValue({ api: { createOrganization: createOrganizationApi } })
 }));
@@ -46,14 +49,13 @@ import {
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
 
-const input = { name: 'Acme', slug: 'acme' };
-
 function stub({ role = 'owner' as string | null, creation = 'true', slugTaken = false } = {}) {
 	mockClient.query.mockImplementation((sql: string) => {
 		if (sql.includes('FROM auth.member')) {
 			return Promise.resolve(role ? { rowCount: 1, rows: [{ role }] } : { rowCount: 0, rows: [] });
 		}
-		if (sql.includes('system_setting')) return Promise.resolve({ rows: [{ key: 'organizations.allow_creation', value: creation }] });
+		if (sql.includes('system_setting'))
+			return Promise.resolve({ rows: [{ key: 'organizations.allow_creation', value: creation }] });
 		if (sql.includes('SELECT 1 FROM auth.organization')) {
 			return Promise.resolve({ rowCount: slugTaken ? 1 : 0, rows: [] });
 		}

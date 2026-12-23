@@ -13,6 +13,28 @@ const mocks = vi.hoisted(() => {
 		warn: vi.fn()
 	};
 });
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
+
+const KEY = `orgs/${ORG}/contact-imports/${IMPORT}.csv`;
+
+const input = { fileName: 'people.csv', contentLength: 120_000 };
+
+const row = {
+	id: IMPORT,
+	file_name: 'people.csv',
+	size_bytes: 120_000,
+	row_count: 1500,
+	created_at: new Date('2026-11-15T14:00:00.000Z'),
+	expires_at: new Date('2026-12-15T14:00:00.000Z'),
+	preserved: false
+};
+
+const index = (rowCount: number, offsets: number[]) => ({
+	rowCount,
+	rowIndex: { interval: 1000 as const, offsets }
+});
 
 vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership,
@@ -42,21 +64,6 @@ import {
 } from '$lib/server/services/contacts/contact-imports.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
 
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
-const KEY = `orgs/${ORG}/contact-imports/${IMPORT}.csv`;
-const input = { fileName: 'people.csv', contentLength: 120_000 };
-
-const row = {
-	id: IMPORT,
-	file_name: 'people.csv',
-	size_bytes: 120_000,
-	row_count: 1500,
-	created_at: new Date('2026-11-15T14:00:00.000Z'),
-	expires_at: new Date('2026-12-15T14:00:00.000Z'),
-	preserved: false
-};
-
 beforeEach(() => {
 	vi.clearAllMocks();
 	mocks.requireActiveMembership.mockResolvedValue(undefined);
@@ -84,11 +91,6 @@ describe('ContactImportUploadSchema', () => {
 	])('refuses %s', (_name, body) => {
 		expect(ContactImportUploadSchema.safeParse(body).success).toBe(false);
 	});
-});
-
-const index = (rowCount: number, offsets: number[]) => ({
-	rowCount,
-	rowIndex: { interval: 1000 as const, offsets }
 });
 
 describe('CompleteContactImportSchema', () => {
@@ -204,7 +206,6 @@ describe('completeContactImport', () => {
 			status: 404
 		});
 	});
-
 });
 
 describe('archiveContactImport', () => {
@@ -236,7 +237,6 @@ describe('archiveContactImport', () => {
 
 		await expect(archiveContactImport('u1', IMPORT)).rejects.toMatchObject({ status: 404 });
 	});
-
 });
 
 describe('listContactImports', () => {
@@ -257,7 +257,6 @@ describe('listContactImports', () => {
 
 		expect((await listContactImports('u1', ORG))[0].row_count).toBeNull();
 	});
-
 });
 
 describe('getContactImportDownloadUrl', () => {
@@ -307,7 +306,6 @@ describe('isContactImportAvailable', () => {
 
 		expect(await isContactImportAvailable('u1', ORG)).toBe(false);
 	});
-
 });
 
 describe('access', () => {

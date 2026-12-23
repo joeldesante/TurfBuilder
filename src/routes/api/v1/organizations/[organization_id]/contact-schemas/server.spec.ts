@@ -1,4 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({ listContactSchemas: vi.fn(), createContactSchema: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const F1 = '11111111-1111-4111-8111-111111111111';
+
+const F2 = '22222222-2222-4222-8222-222222222222';
+
+const params = { organization_id: ORG };
+
+const signedIn = { user: { id: 'u1' } };
+
+const title = { id: F1, name: 'Title', type: 'text', required: false };
+
+const size = { id: F2, name: 'Size', type: 'number', required: true };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,20 +25,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({ listContactSchemas: vi.fn(), createContactSchema: vi.fn() }));
 vi.mock('$lib/server/services/contacts/contact-schemas.service', () => svc);
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const F1 = '11111111-1111-4111-8111-111111111111';
-const F2 = '22222222-2222-4222-8222-222222222222';
-const params = { organization_id: ORG };
-const signedIn = { user: { id: 'u1' } };
-
-const title = { id: F1, name: 'Title', type: 'text', required: false };
-const size = { id: F2, name: 'Size', type: 'number', required: true };
 
 function post(body: unknown) {
 	return POST({

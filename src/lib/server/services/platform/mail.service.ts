@@ -7,6 +7,11 @@ import { POOL } from '$lib/server/services/platform/database.service';
 import { fillTemplate } from '$lib/shared/utils/email-template.util';
 import { logger } from '$lib/server/utils/logger.util';
 import type { EmailTemplate, MailSettings, Transport } from '$lib/server/types/mail.types';
+const SENDERS: Record<Transport, typeof sendDirect> = {
+	direct: sendDirect,
+	ses: sendSES,
+	smtp: sendSMTP
+};
 
 async function loadMailSettings(): Promise<MailSettings> {
 	const map = await getMultipleSettings([
@@ -118,12 +123,6 @@ function transportOf(settings: MailSettings): Transport {
 		? settings.transport
 		: 'direct';
 }
-
-const SENDERS: Record<Transport, typeof sendDirect> = {
-	direct: sendDirect,
-	ses: sendSES,
-	smtp: sendSMTP
-};
 
 /** Whether outgoing mail is set up well enough to try sending. */
 export async function isMailConfigured(): Promise<boolean> {

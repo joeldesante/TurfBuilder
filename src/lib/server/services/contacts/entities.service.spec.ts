@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const m = vi.hoisted(() => ({
 	client: { query: vi.fn() }
 }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const ENTITY = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
@@ -13,9 +16,6 @@ vi.mock('$lib/server/services/access/list-access.service', () => ({
 
 import { abacHandle } from '$lib/server/testing/abac.mock';
 import { getEntity } from '$lib/server/services/contacts/entities.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const ENTITY = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 /** The entity is of `type`; every later query finds nothing. */
 function entityOfType(type: string) {

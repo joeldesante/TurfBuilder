@@ -1,20 +1,31 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-
-vi.mock('$lib/server/utils/logger.util', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
-
-import { loadableSource, searchCkanPortal, searchDataGov } from '$lib/server/services/maps/layer-catalogue.service';
-
-afterEach(() => vi.unstubAllGlobals());
-
 const arcgis = {
 	format: 'ArcGIS GeoServices REST API',
 	accessURL: 'https://gis.example.org/arcgis/rest/services/Data/Boundaries/MapServer/5'
 };
-const geojson = { format: 'GeoJSON', mediaType: 'application/vnd.geo+json', downloadURL: 'https://data.example.org/wards.geojson' };
+
+const geojson = {
+	format: 'GeoJSON',
+	mediaType: 'application/vnd.geo+json',
+	downloadURL: 'https://data.example.org/wards.geojson'
+};
+
 const hubDownload = {
 	format: 'GeoJSON',
 	downloadURL: 'https://hub.example.org/api/download/v1/items/abc/geojson?layers=0'
 };
+
+vi.mock('$lib/server/utils/logger.util', () => ({
+	logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
+}));
+
+import {
+	loadableSource,
+	searchCkanPortal,
+	searchDataGov
+} from '$lib/server/services/maps/layer-catalogue.service';
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('loadableSource', () => {
 	it('prefers an ArcGIS layer, loaded by map view', () => {
@@ -34,7 +45,11 @@ describe('loadableSource', () => {
 		expect(
 			loadableSource([{ accessURL: 'https://gis.example.org/arcgis/rest/services/Data/MapServer' }])
 		).toBeNull();
-		expect(loadableSource([{ ...arcgis, accessURL: 'http://gis.example.org/rest/services/X/MapServer/1' }])).toBeNull();
+		expect(
+			loadableSource([
+				{ ...arcgis, accessURL: 'http://gis.example.org/rest/services/X/MapServer/1' }
+			])
+		).toBeNull();
 	});
 });
 
@@ -47,7 +62,13 @@ describe('searchDataGov', () => {
 	it('keeps only datasets that can be loaded, as catalogue entries', async () => {
 		const fetcher = reply({
 			results: [
-				{ identifier: 'a', slug: 'council-districts', title: 'Council Districts', publisher: 'City X', dcat: { distribution: [arcgis] } },
+				{
+					identifier: 'a',
+					slug: 'council-districts',
+					title: 'Council Districts',
+					publisher: 'City X',
+					dcat: { distribution: [arcgis] }
+				},
 				{ identifier: 'b', title: 'A spreadsheet', dcat: { distribution: [{ format: 'CSV' }] } }
 			],
 			after: 'cursor'
@@ -74,9 +95,24 @@ describe('searchDataGov', () => {
 			'fetch',
 			reply({
 				results: [
-					{ identifier: 'a', title: 'A', organization: { organization_type: 'City Government' }, dcat: { distribution: [arcgis] } },
-					{ identifier: 'b', title: 'B', organization: { organization_type: 'Federal Government' }, dcat: { distribution: [arcgis] } },
-					{ identifier: 'c', title: 'C', organization: { organization_type: 'University' }, dcat: { distribution: [arcgis] } },
+					{
+						identifier: 'a',
+						title: 'A',
+						organization: { organization_type: 'City Government' },
+						dcat: { distribution: [arcgis] }
+					},
+					{
+						identifier: 'b',
+						title: 'B',
+						organization: { organization_type: 'Federal Government' },
+						dcat: { distribution: [arcgis] }
+					},
+					{
+						identifier: 'c',
+						title: 'C',
+						organization: { organization_type: 'University' },
+						dcat: { distribution: [arcgis] }
+					},
 					{ identifier: 'd', title: 'D', dcat: { distribution: [arcgis] } }
 				]
 			})
@@ -100,7 +136,11 @@ describe('searchDataGov', () => {
 	});
 
 	it('hands back a cursor when the page was full', async () => {
-		const results = Array.from({ length: 40 }, (_, i) => ({ identifier: `d${i}`, title: `T${i}`, dcat: { distribution: [] } }));
+		const results = Array.from({ length: 40 }, (_, i) => ({
+			identifier: `d${i}`,
+			title: `T${i}`,
+			dcat: { distribution: [] }
+		}));
 		vi.stubGlobal('fetch', reply({ results, after: 'next-cursor' }));
 
 		const page = await searchDataGov('x');
@@ -123,7 +163,10 @@ describe('searchDataGov', () => {
 		vi.stubGlobal('fetch', reply({}, false));
 		await expect(searchDataGov('x')).rejects.toMatchObject({ status: 502 });
 
-		vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('down'))));
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => Promise.reject(new Error('down')))
+		);
 		await expect(searchDataGov('x')).rejects.toMatchObject({ status: 502 });
 	});
 });
@@ -182,7 +225,9 @@ describe('searchCkanPortal', () => {
 		const fetcher = reply({});
 		vi.stubGlobal('fetch', fetcher);
 
-		await expect(searchCkanPortal('https://evil.example', '', 0)).rejects.toMatchObject({ status: 404 });
+		await expect(searchCkanPortal('https://evil.example', '', 0)).rejects.toMatchObject({
+			status: 404
+		});
 		expect(fetcher).not.toHaveBeenCalled();
 	});
 

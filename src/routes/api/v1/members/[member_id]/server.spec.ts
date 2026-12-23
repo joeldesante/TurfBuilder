@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({ removeMember: vi.fn() }));
+
+const MEMBER = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,13 +13,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({ removeMember: vi.fn() }));
 vi.mock('$lib/server/services/organizations/members.service', () => svc);
 
 import { DELETE } from './+server';
-
-const MEMBER = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 beforeEach(() => vi.clearAllMocks());
 

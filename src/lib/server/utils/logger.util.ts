@@ -24,6 +24,51 @@ export { scrubMessage };
 
 // Fields of a Postgres error that describe where it happened, never the data.
 const SAFE_DB_FIELDS = ['code', 'severity', 'schema', 'table', 'column', 'constraint', 'routine'];
+// Keys that identify a person or carry secrets, in case a caller logs them by mistake.
+const REDACTED_KEYS = [
+	'email',
+	'to',
+	'subject',
+	'name',
+	'phone',
+	'address',
+	'password',
+	'token',
+	'secret',
+	'authorization',
+	'cookie',
+	'body',
+	'query',
+	'params'
+];
+
+/**
+ * Which instance wrote the line. POD_NAME and NODE_NAME come from the k8s
+ * downward API (see .k8s/*.yaml). Inside a cluster without them, HOSTNAME is
+ * the pod name. Outside k8s nothing is added: a developer's HOSTNAME is their
+ * machine's name.
+ */
+const inCluster = Boolean(process.env.KUBERNETES_SERVICE_HOST);
+
+const instance = {
+	pod: process.env.POD_NAME || (inCluster ? process.env.HOSTNAME : undefined),
+	node: process.env.NODE_NAME || undefined
+};
+
+export const logger = pino({
+	// Tests run silent unless LOG_LEVEL asks otherwise.
+	level: process.env.LOG_LEVEL || (process.env.VITEST ? 'silent' : 'info'),
+	base: { service: 'turfbuilder', env: process.env.APP_ENV || 'development', ...instance },
+	timestamp: pino.stdTimeFunctions.isoTime,
+	serializers: { err: serializeError },
+	redact: {
+		paths: [...REDACTED_KEYS, ...REDACTED_KEYS.map((k) => `*.${k}`)],
+		censor: '[redacted]'
+	},
+	formatters: {
+		level: (label) => ({ level: label })
+	}
+});
 
 /**
  * Serializes an error without the parts that can carry tenant data: the
@@ -50,48 +95,3 @@ export function serializeError(err: unknown): Record<string, unknown> {
 export function zodIssues(error: { issues: { path: PropertyKey[]; code: string }[] }) {
 	return error.issues.map((i) => ({ path: i.path.map(String).join('.'), code: i.code }));
 }
-
-// Keys that identify a person or carry secrets, in case a caller logs them by mistake.
-const REDACTED_KEYS = [
-	'email',
-	'to',
-	'subject',
-	'name',
-	'phone',
-	'address',
-	'password',
-	'token',
-	'secret',
-	'authorization',
-	'cookie',
-	'body',
-	'query',
-	'params'
-];
-
-/**
- * Which instance wrote the line. POD_NAME and NODE_NAME come from the k8s
- * downward API (see .k8s/*.yaml). Inside a cluster without them, HOSTNAME is
- * the pod name. Outside k8s nothing is added: a developer's HOSTNAME is their
- * machine's name.
- */
-const inCluster = Boolean(process.env.KUBERNETES_SERVICE_HOST);
-const instance = {
-	pod: process.env.POD_NAME || (inCluster ? process.env.HOSTNAME : undefined),
-	node: process.env.NODE_NAME || undefined
-};
-
-export const logger = pino({
-	// Tests run silent unless LOG_LEVEL asks otherwise.
-	level: process.env.LOG_LEVEL || (process.env.VITEST ? 'silent' : 'info'),
-	base: { service: 'turfbuilder', env: process.env.APP_ENV || 'development', ...instance },
-	timestamp: pino.stdTimeFunctions.isoTime,
-	serializers: { err: serializeError },
-	redact: {
-		paths: [...REDACTED_KEYS, ...REDACTED_KEYS.map((k) => `*.${k}`)],
-		censor: '[redacted]'
-	},
-	formatters: {
-		level: (label) => ({ level: label })
-	}
-});

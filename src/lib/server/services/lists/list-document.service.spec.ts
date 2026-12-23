@@ -1,9 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 // renderMap is the shared renderer's render(size, details); closeRenderer its close().
 const {
 	mockClient,
@@ -26,6 +21,50 @@ const {
 		openMapRenderer: vi.fn(async () => ({ render: renderMap, close: closeRenderer }))
 	};
 });
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const job = {
+	orgId: ORG,
+	documentId: 'doc-1',
+	listId: 'list-1',
+	storageKey: `orgs/${ORG}/lists/list-1/documents/doc-1.pdf`
+};
+
+const TURF_BOUNDS = {
+	type: 'Polygon',
+	coordinates: [
+		[
+			[-75.2, 39.9],
+			[-75.1, 39.9],
+			[-75.1, 40],
+			[-75.2, 39.9]
+		]
+	]
+};
+
+const DEFAULT_LIST = {
+	name: 'Downtown',
+	entity_type: 'locations',
+	// Midday UTC, so the date reads Oct 8 in any timezone the tests run in.
+	expires_at: new Date('2026-10-08T12:00:00Z')
+};
+
+const TURF_2_BOUNDS = {
+	...TURF_BOUNDS,
+	coordinates: [
+		[
+			[-75, 39],
+			[-74.9, 39],
+			[-74.9, 39.1],
+			[-75, 39]
+		]
+	]
+};
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
 vi.mock('pg', () => ({
@@ -53,26 +92,6 @@ import {
 import { logger } from '$lib/server/utils/logger.util';
 import type { Row } from '$lib/server/types/list-document.types';
 
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const job = {
-	orgId: ORG,
-	documentId: 'doc-1',
-	listId: 'list-1',
-	storageKey: `orgs/${ORG}/lists/list-1/documents/doc-1.pdf`
-};
-
-const TURF_BOUNDS = {
-	type: 'Polygon',
-	coordinates: [
-		[
-			[-75.2, 39.9],
-			[-75.1, 39.9],
-			[-75.1, 40],
-			[-75.2, 39.9]
-		]
-	]
-};
-
 function location(name: string, address: string, coords = true): Row {
 	return {
 		name,
@@ -84,25 +103,6 @@ function location(name: string, address: string, coords = true): Row {
 		longitude: coords ? -75.15 : null
 	};
 }
-
-const DEFAULT_LIST = {
-	name: 'Downtown',
-	entity_type: 'locations',
-	// Midday UTC, so the date reads Oct 8 in any timezone the tests run in.
-	expires_at: new Date('2026-10-08T12:00:00Z')
-};
-
-const TURF_2_BOUNDS = {
-	...TURF_BOUNDS,
-	coordinates: [
-		[
-			[-75, 39],
-			[-74.9, 39],
-			[-74.9, 39.1],
-			[-75, 39]
-		]
-	]
-};
 
 /** Answers the loader's queries by table; everything else (BEGIN, UPDATE, ...) succeeds. */
 function mockDatabase(

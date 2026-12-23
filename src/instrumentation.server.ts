@@ -6,7 +6,6 @@ import { createAddHookMessageChannel } from 'import-in-the-middle';
 import { register } from 'node:module';
 
 const { registerOptions } = createAddHookMessageChannel();
-register('import-in-the-middle/hook.mjs', import.meta.url, registerOptions);
 
 /**
  * Telemetry is optional and configured in the infra dashboard (the Telemetry
@@ -25,7 +24,7 @@ export interface TelemetryControl {
 	setLogs(url: string | null): void;
 }
 
-class SwitchableSpanProcessor implements tracing.SpanProcessor {
+const SwitchableSpanProcessor = class implements tracing.SpanProcessor {
 	private inner: tracing.SpanProcessor | null = null;
 
 	set(url: string | null) {
@@ -49,9 +48,9 @@ class SwitchableSpanProcessor implements tracing.SpanProcessor {
 	shutdown() {
 		return this.inner?.shutdown() ?? Promise.resolve();
 	}
-}
+};
 
-class SwitchableLogProcessor implements logs.LogRecordProcessor {
+const SwitchableLogProcessor = class implements logs.LogRecordProcessor {
 	private inner: logs.LogRecordProcessor | null = null;
 
 	set(url: string | null) {
@@ -71,7 +70,7 @@ class SwitchableLogProcessor implements logs.LogRecordProcessor {
 	shutdown() {
 		return this.inner?.shutdown() ?? Promise.resolve();
 	}
-}
+};
 
 const spans = new SwitchableSpanProcessor();
 const logRecords = new SwitchableLogProcessor();
@@ -80,24 +79,25 @@ const control: TelemetryControl = {
 	setTraces: (url) => spans.set(url),
 	setLogs: (url) => logRecords.set(url)
 };
+register('import-in-the-middle/hook.mjs', import.meta.url, registerOptions);
 // A global, not a module export: this file and the app are bundled separately.
 (globalThis as Record<symbol, unknown>)[Symbol.for('turfbuilder.telemetry')] = control;
 
-const sdk = new NodeSDK({
+new NodeSDK({
 	serviceName: 'turfbuilder',
 	spanProcessors: [spans],
 	// Pino lines reach these through the pino instrumentation's log sending.
 	logRecordProcessors: [logRecords],
-	instrumentations: [getNodeAutoInstrumentations({
-		'@opentelemetry/instrumentation-http': {
-			requestHook: (span, request) => {
-				if ('method' in request && 'url' in request) {
-					const url = new URL(request.url!, `http://${request.headers?.host ?? 'localhost'}`);
-					span.updateName(`${request.method} ${url.pathname}`);
+	instrumentations: [
+		getNodeAutoInstrumentations({
+			'@opentelemetry/instrumentation-http': {
+				requestHook: (span, request) => {
+					if ('method' in request && 'url' in request) {
+						const url = new URL(request.url!, `http://${request.headers?.host ?? 'localhost'}`);
+						span.updateName(`${request.method} ${url.pathname}`);
+					}
 				}
 			}
-		}
-	})]
-});
-
-sdk.start();
+		})
+	]
+}).start();

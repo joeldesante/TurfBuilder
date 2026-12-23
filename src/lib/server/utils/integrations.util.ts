@@ -1,14 +1,4 @@
 import type { IntegrationDef } from '$lib/server/types/integrations.types';
-
-function svgLogo(abbr: string, bg: string, fg = '#fff'): string {
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-		<rect width="48" height="48" rx="10" fill="${bg}"/>
-		<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle"
-			font-family="system-ui,sans-serif" font-weight="700" font-size="16" fill="${fg}">${abbr}</text>
-	</svg>`;
-	return `data:image/svg+xml;base64,${btoa(svg)}`;
-}
-
 export const INTEGRATIONS: IntegrationDef[] = [
 	{
 		id: 'google_sheets',
@@ -53,12 +43,22 @@ export const INTEGRATIONS: IntegrationDef[] = [
 	{
 		id: 'stata',
 		name: 'Stata',
-		description: 'Export and import data in Stata-compatible formats for statistical analysis and reporting.',
+		description:
+			'Export and import data in Stata-compatible formats for statistical analysis and reporting.',
 		logoUrl: svgLogo('ST', '#1a4e8a'),
 		disabled: true,
 		disabledMessage: 'This integration is coming soon'
 	}
 ];
+
+function svgLogo(abbr: string, bg: string, fg = '#fff'): string {
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+		<rect width="48" height="48" rx="10" fill="${bg}"/>
+		<text x="50%" y="50%" dominant-baseline="central" text-anchor="middle"
+			font-family="system-ui,sans-serif" font-weight="700" font-size="16" fill="${fg}">${abbr}</text>
+	</svg>`;
+	return `data:image/svg+xml;base64,${btoa(svg)}`;
+}
 
 export function settingKey(integrationId: string): string {
 	return `integration.${integrationId}.enabled`;

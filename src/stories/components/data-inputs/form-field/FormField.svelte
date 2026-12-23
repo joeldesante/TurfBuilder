@@ -2,7 +2,6 @@
 	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 	import { setContext } from 'svelte';
-	import { WarningIcon } from 'phosphor-svelte';
 
 	interface Props {
 		label: string;

@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { joinTurfByCode } = vi.hoisted(() => ({ joinTurfByCode: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,13 +13,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const { joinTurfByCode } = vi.hoisted(() => ({ joinTurfByCode: vi.fn() }));
 vi.mock('$lib/server/services/lists/turfs.service', () => ({ joinTurfByCode }));
 
 import { POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 function post(body: unknown, locals: unknown = { user: { id: 'u1' } }) {
 	return POST({

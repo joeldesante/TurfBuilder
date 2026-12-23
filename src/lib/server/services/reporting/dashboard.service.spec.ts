@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { getDashboardPoints, getDashboardProgress } from '$lib/server/services/reporting/dashboard.service';
+import {
+	getDashboardPoints,
+	getDashboardProgress
+} from '$lib/server/services/reporting/dashboard.service';
 import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
@@ -16,13 +19,12 @@ const austin: BucketFilters['locations'] = {
 	operator: 'AND',
 	filters: [{ item: 'city', operation: 'equals', value: 'Austin' }]
 };
+const flat = (sql: unknown) => String(sql).replace(/\s+/g, ' ');
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	client.query.mockResolvedValue({ rows: [{}] });
 });
-
-const flat = (sql: unknown) => String(sql).replace(/\s+/g, ' ');
 
 describe('getDashboardProgress', () => {
 	it('counts every location when no bucket is chosen', async () => {

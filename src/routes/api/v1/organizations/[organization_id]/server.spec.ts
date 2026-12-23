@@ -1,4 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { getOrganization, replaceOrganization, updateOrganization } = vi.hoisted(() => ({
+	getOrganization: vi.fn(),
+	replaceOrganization: vi.fn(),
+	updateOrganization: vi.fn()
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { organization_id: ORG };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,24 +22,16 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { getOrganization, replaceOrganization, updateOrganization } = vi.hoisted(() => ({
-	getOrganization: vi.fn(),
-	replaceOrganization: vi.fn(),
-	updateOrganization: vi.fn()
-}));
-
 vi.mock('$lib/server/services/organizations/organizations.service', () => ({
 	getOrganization,
 	replaceOrganization,
 	updateOrganization
 }));
-vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ deleteOrg: vi.fn() }));
+vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({
+	deleteOrg: vi.fn()
+}));
 
 import { GET, PUT, PATCH } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { organization_id: ORG };
-const signedIn = { user: { id: 'u1' } };
 
 function withBody(handler: typeof PUT, body: unknown, p = params, locals: unknown = signedIn) {
 	return handler({

@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 
 const mocks = vi.hoisted(() => ({ createPhotoUpload: vi.fn() }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const body = { contentType: 'image/webp', contentLength: 120_000 };
 
 vi.mock('$lib/server/services/canvassing/photos.service', () => ({
 	createPhotoUpload: mocks.createPhotoUpload,
@@ -12,9 +15,6 @@ vi.mock('$lib/server/services/canvassing/photos.service', () => ({
 }));
 
 import { POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const body = { contentType: 'image/webp', contentLength: 120_000 };
 
 function call(payload: unknown, locals: unknown = { user: { id: 'u1' } }, id = ORG) {
 	const request = new Request('http://localhost/api/v1/organizations/x/photo-uploads', {

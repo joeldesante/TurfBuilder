@@ -1,4 +1,8 @@
-import { OPENDATAPHILLY, type CatalogueEntry, type CatalogueSource } from '$lib/shared/registries/layer-catalogue.registry';
+import {
+	OPENDATAPHILLY,
+	type CatalogueEntry,
+	type CatalogueSource
+} from '$lib/shared/registries/layer-catalogue.registry';
 import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
 import { plainText } from '$lib/shared/utils/plain-text.util';
 
@@ -22,6 +26,11 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 const SPATIAL = /\((geojson|shp|kml)\)/i;
 
 let indexCache: Promise<IndexItem[]> | null = null;
+const ARCGIS_LAYER =
+	/^(https:\/\/.+\/rest\/services\/.+\/(?:FeatureServer|MapServer)\/\d+)(?:\/query.*)?$/i;
+
+const CARTO_TABLE =
+	/^https:\/\/phl\.carto\.com\/api\/v2\/sql\?.*?\bfrom(?:%20|\+|\s)+([a-z_][a-z0-9_]*)/i;
 
 /** The whole catalogue, fetched once per page load. */
 function loadIndex(fetcher: typeof fetch): Promise<IndexItem[]> {
@@ -75,7 +84,8 @@ export async function searchOpenDataPhilly(
 	const none = { entries: [], hasMore: false, next: null };
 	const b = OPENDATAPHILLY.bounds;
 	// The site only covers Philadelphia.
-	if (area && !(b[0] <= area[2] && b[2] >= area[0] && b[1] <= area[3] && b[3] >= area[1])) return none;
+	if (area && !(b[0] <= area[2] && b[2] >= area[0] && b[1] <= area[3] && b[3] >= area[1]))
+		return none;
 
 	const words = q.toLowerCase().split(/\s+/).filter(Boolean);
 	const scored: { entry: CatalogueEntry; rank: number }[] = [];
@@ -85,12 +95,25 @@ export async function searchOpenDataPhilly(
 		if (!entry || (officialOnly && !entry.official)) continue;
 
 		const title = entry.name.toLowerCase();
-		const haystack = [title, text(item.notes), text(item.tags), (item.category ?? []).join(' '), text(item.resource_names)]
+		const haystack = [
+			title,
+			text(item.notes),
+			text(item.tags),
+			(item.category ?? []).join(' '),
+			text(item.resource_names)
+		]
 			.join(' ')
 			.toLowerCase();
 		if (!words.every((word) => haystack.includes(word))) continue;
 
-		const rank = words.length === 0 ? 2 : title.startsWith(words[0]) ? 0 : words.every((w) => title.includes(w)) ? 1 : 2;
+		const rank =
+			words.length === 0
+				? 2
+				: title.startsWith(words[0])
+					? 0
+					: words.every((w) => title.includes(w))
+						? 1
+						: 2;
 		scored.push({ entry, rank });
 	}
 	scored.sort((a, b2) => a.rank - b2.rank || a.entry.name.localeCompare(b2.entry.name));
@@ -149,9 +172,6 @@ export function parseResources(source: string): Resource[] {
 	if (current) resources.push(current);
 	return resources;
 }
-
-const ARCGIS_LAYER = /^(https:\/\/.+\/rest\/services\/.+\/(?:FeatureServer|MapServer)\/\d+)(?:\/query.*)?$/i;
-const CARTO_TABLE = /^https:\/\/phl\.carto\.com\/api\/v2\/sql\?.*?\bfrom(?:%20|\+|\s)+([a-z_][a-z0-9_]*)/i;
 
 /**
  * The way to load a dataset, from its links: an ArcGIS layer first (it can be read by map

@@ -19,14 +19,13 @@ const { page, browser, launchBrowser, getMapStyle } = vi.hoisted(() => {
 		getMapStyle: vi.fn(async () => ({ version: 8 }))
 	};
 });
+const SIZE = { width: 1400, height: 720 };
 
 vi.mock('$lib/server/services/rendering/browser.service', () => ({ launchBrowser }));
 vi.mock('$lib/map-style', () => ({ getMapStyle }));
 
 import { openMapRenderer } from '$lib/server/services/maps/map-engine.service';
 import type { MapDetails } from '$lib/server/types/map-engine.types';
-
-const SIZE = { width: 1400, height: 720 };
 
 /** Renders one map on a fresh renderer, closing it afterwards like callers do. */
 async function renderMap(size: typeof SIZE, details: MapDetails) {

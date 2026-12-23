@@ -18,6 +18,19 @@ const svc = vi.hoisted(() => ({
 	cancelInvitation: vi.fn(async () => undefined),
 	revokeInviteLink: vi.fn(async () => undefined)
 }));
+const ORG = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
+
+const MEMBER = 'b1b2c3d4-e5f6-4890-abcd-ef1234567890';
+
+const signedIn = { user: { id: 'u1' } };
+
+const byOrgId: [string, Handler, ReturnType<typeof vi.fn>, unknown[], number][] = [
+	['POST restorations', restorations.POST, svc.restoreOrg, ['u1', ORG], 204],
+	['DELETE suspension', suspension.DELETE, svc.unsuspendOrg, ['u1', ORG], 204],
+	['GET invitations', invitations.GET, svc.listOrgInvitations, ['u1', ORG], 200],
+	['GET activity-events', activity.GET, svc.listOrgActivity, ['u1', ORG, 2], 200],
+	['GET audit-events', auditEvents.GET, svc.listOrgAudit, ['u1', ORG, 2], 200]
+];
 vi.mock('$lib/server/services/platform/platform-organizations.service', () => svc);
 // The flat member and invite link endpoints serve staff too; their services
 // hand infra admins on to platform-organizations.service.
@@ -47,10 +60,6 @@ import * as inviteLink from '../../invite-links/[invite_link_id]/+server';
 
 type Handler = (e: never) => Response | Promise<Response>;
 
-const ORG = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
-const MEMBER = 'b1b2c3d4-e5f6-4890-abcd-ef1234567890';
-const signedIn = { user: { id: 'u1' } };
-
 function call(
 	handler: Handler,
 	params: Record<string, string>,
@@ -69,14 +78,6 @@ function call(
 }
 
 beforeEach(() => vi.clearAllMocks());
-
-const byOrgId: [string, Handler, ReturnType<typeof vi.fn>, unknown[], number][] = [
-	['POST restorations', restorations.POST, svc.restoreOrg, ['u1', ORG], 204],
-	['DELETE suspension', suspension.DELETE, svc.unsuspendOrg, ['u1', ORG], 204],
-	['GET invitations', invitations.GET, svc.listOrgInvitations, ['u1', ORG], 200],
-	['GET activity-events', activity.GET, svc.listOrgActivity, ['u1', ORG, 2], 200],
-	['GET audit-events', auditEvents.GET, svc.listOrgAudit, ['u1', ORG, 2], 200]
-];
 
 describe.each(byOrgId)('%s', (_name, handler, service, args, status) => {
 	it('answers 401 when signed out', async () => {

@@ -3,34 +3,24 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
 import { redirect, error, isHttpError, isRedirect, type Handle } from '@sveltejs/kit';
 import { resolveRequestOrganization } from '$lib/server/services/organizations/request-organization.service';
-import { getAllSettings, NotReadyError } from '$lib/server/services/platform/system-settings.service';
+import {
+	getAllSettings,
+	NotReadyError
+} from '$lib/server/services/platform/system-settings.service';
 import { errorPage } from '$lib/server/utils/error-page.util';
 import { touchActiveDay } from '$lib/server/services/platform/activity.service';
 import { audit } from '$lib/server/services/platform/audit.service';
 import { logger } from '$lib/server/utils/logger.util';
 import { startRuntimeMetrics } from '$lib/server/services/platform/runtime-metrics.service';
-import { analytics, configureAnalytics } from '$lib/server/services/platform/analytics/analytics.service';
+import {
+	analytics,
+	configureAnalytics
+} from '$lib/server/services/platform/analytics/analytics.service';
 import { applyTelemetry } from '$lib/server/services/platform/telemetry.service';
 import { isMaintenanceMode } from '$lib/server/utils/maintenance.util';
 import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email.util';
 
 if (!building) startRuntimeMetrics();
-
-export function handleError({ error: err, event, status, message }) {
-	logger.error(
-		{ err, status, method: event.request.method, route: event.route?.id ?? '(unmatched)' },
-		'Unhandled request error'
-	);
-	// Fire and forget; a no-op unless analytics is on. The error is scrubbed first.
-	analytics.captureException(err, event.locals.user?.id ?? 'server', {
-		status,
-		method: event.request.method,
-		route: event.route?.id ?? '(unmatched)'
-	});
-
-	return { message: status === 500 ? 'Internal server error' : message };
-}
-
 const handleRequest: Handle = async ({ event, resolve }) => {
 	const { pathname } = event.url;
 	// The auth pages and better-auth's own endpoints, which those pages call.
@@ -136,6 +126,23 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 // Static build assets are immutable and fetched in bursts; logging them is noise.
 const ACCESS_LOG_SKIP = ['/_app/', '/favicon'];
 
+export const handle: Handle = (input) => withAccessLog(input, handleRequest);
+
+export function handleError({ error: err, event, status, message }) {
+	logger.error(
+		{ err, status, method: event.request.method, route: event.route?.id ?? '(unmatched)' },
+		'Unhandled request error'
+	);
+	// Fire and forget; a no-op unless analytics is on. The error is scrubbed first.
+	analytics.captureException(err, event.locals.user?.id ?? 'server', {
+		status,
+		method: event.request.method,
+		route: event.route?.id ?? '(unmatched)'
+	});
+
+	return { message: status === 500 ? 'Internal server error' : message };
+}
+
 /**
  * One log line per request, written after the response is built. Redirects and
  * errors thrown by the handlers below are read for their status, then rethrown
@@ -178,5 +185,3 @@ async function withAccessLog(input: Parameters<Handle>[0], next: Handle) {
 		throw e;
 	}
 }
-
-export const handle: Handle = (input) => withAccessLog(input, handleRequest);

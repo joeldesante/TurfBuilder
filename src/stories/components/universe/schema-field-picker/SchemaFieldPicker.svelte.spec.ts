@@ -22,6 +22,8 @@ const church = {
 	created_at: '',
 	updated_at: ''
 };
+const at = (fieldId: string, value: unknown = null) =>
+	({ schemaId: CHURCH, fieldId, value }) as never;
 
 function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 	return {
@@ -33,8 +35,6 @@ function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 		...overrides
 	};
 }
-
-const at = (fieldId: string, value: unknown = null) => ({ schemaId: CHURCH, fieldId, value }) as never;
 
 test('starts with only the schema choice', async () => {
 	const { getByRole } = render(SchemaFieldPicker, {
@@ -59,7 +59,11 @@ test('choosing a schema reports it and clears what was below it', async () => {
 
 test('offers only the fields of the chosen schema, by name', async () => {
 	const { getByRole } = render(SchemaFieldPicker, {
-		props: { source: makeSource(), value: { schemaId: CHURCH, fieldId: '', value: null }, onchange: () => {} }
+		props: {
+			source: makeSource(),
+			value: { schemaId: CHURCH, fieldId: '', value: null },
+			onchange: () => {}
+		}
 	});
 
 	await getByRole('button', { name: 'Field' }).click();

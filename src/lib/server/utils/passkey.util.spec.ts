@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+const request = (host: string, headers: Record<string, string> = {}) =>
+	new Request(`https://${host}/api/auth/passkey/list-user-passkeys`, {
+		headers: { host, ...headers }
+	});
 
 // Each fake plugin answers with the relying party it was built for.
 vi.mock('@better-auth/passkey', () => ({
@@ -22,11 +26,6 @@ function listPasskeys(baseURLs: string[]): Routed {
 	const plugin = passkeyForHosts(baseURLs);
 	return (plugin.endpoints as unknown as Record<string, Routed>).listPasskeys;
 }
-
-const request = (host: string, headers: Record<string, string> = {}) =>
-	new Request(`https://${host}/api/auth/passkey/list-user-passkeys`, {
-		headers: { host, ...headers }
-	});
 
 describe('passkeyForHosts', () => {
 	const urls = ['https://example.com', 'https://www.example.com'];

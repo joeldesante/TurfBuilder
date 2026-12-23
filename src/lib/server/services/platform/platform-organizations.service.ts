@@ -36,6 +36,26 @@ const ROW_COLUMNS = `
 	 ORDER BY m.created_at LIMIT 1) AS owner,
 	(SELECT max(d.day) FROM user_activity_day d WHERE d.org_key = o.id::text) AS last_active_day,
 	(SELECT COUNT(*) FROM activity_event e WHERE e.org_id = o.id AND e.occurred_at > now() - interval '30 days') AS events_30d`;
+const RECENTLY_ACTIVE = `EXISTS (SELECT 1 FROM user_activity_day d WHERE d.org_key = o.id::text AND d.day >= current_date - 90)`;
+
+/**
+ * How each sort orders the rows. `key` is computed for every matching org,
+ * since sorting needs it; the list's other columns are computed only for the
+ * page shown.
+ */
+const SORTS: Record<NonNullable<OrgFilters['sort']>, { key: string; order: string }> = {
+	newest: { key: 'NULL', order: 'p.created_at DESC, p.id' },
+	oldest: { key: 'NULL', order: 'p.created_at ASC, p.id' },
+	members: {
+		key: '(SELECT COUNT(*) FROM auth.member m WHERE m.organization_id = o.id)',
+		order: 'p.sort_key DESC, p.created_at DESC, p.id'
+	},
+	recently_active: {
+		key: '(SELECT max(d.day) FROM user_activity_day d WHERE d.org_key = o.id::text)',
+		order: 'p.sort_key DESC NULLS LAST, p.created_at DESC, p.id'
+	},
+	name: { key: 'lower(o.name)', order: 'p.sort_key, p.id' }
+};
 
 function day(value: string | Date | null): string | null {
 	if (!value) return null;
@@ -61,8 +81,6 @@ function toRow(r: OrgRowRecord): PlatformOrgRow {
 function likePattern(term: string): string {
 	return `%${term.toLowerCase().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
-
-const RECENTLY_ACTIVE = `EXISTS (SELECT 1 FROM user_activity_day d WHERE d.org_key = o.id::text AND d.day >= current_date - 90)`;
 
 function filterSql(filters: OrgFilters) {
 	const clauses: string[] = [];
@@ -92,25 +110,6 @@ function filterSql(filters: OrgFilters) {
 
 	return { where: `WHERE ${clauses.join(' AND ')}`, params };
 }
-
-/**
- * How each sort orders the rows. `key` is computed for every matching org,
- * since sorting needs it; the list's other columns are computed only for the
- * page shown.
- */
-const SORTS: Record<NonNullable<OrgFilters['sort']>, { key: string; order: string }> = {
-	newest: { key: 'NULL', order: 'p.created_at DESC, p.id' },
-	oldest: { key: 'NULL', order: 'p.created_at ASC, p.id' },
-	members: {
-		key: '(SELECT COUNT(*) FROM auth.member m WHERE m.organization_id = o.id)',
-		order: 'p.sort_key DESC, p.created_at DESC, p.id'
-	},
-	recently_active: {
-		key: '(SELECT max(d.day) FROM user_activity_day d WHERE d.org_key = o.id::text)',
-		order: 'p.sort_key DESC NULLS LAST, p.created_at DESC, p.id'
-	},
-	name: { key: 'lower(o.name)', order: 'p.sort_key, p.id' }
-};
 
 /** One page of organizations. No access check; callers have made one. */
 export async function queryOrgsPage(

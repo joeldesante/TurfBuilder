@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 	resetAuth: vi.fn(),
 	storageCredentialsPresent: vi.fn(() => ({ accessKeyId: true, secretAccessKey: false }))
 }));
+const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 vi.mock('$env/dynamic/private', () => ({ env: mocks.env }));
 vi.mock('$lib/server/services/platform/database.service', () => ({
@@ -29,8 +30,6 @@ import {
 	updateSystemSettings
 } from '$lib/server/services/platform/system-settings.service';
 import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings.registry';
-
-const ADMIN = '11111111-1111-4111-8111-111111111111';
 
 /** Makes the table hold exactly these rows. */
 function stored(rows: Record<string, string>) {
@@ -70,7 +69,6 @@ describe('getSystemSettings', () => {
 			updatedAt: null
 		});
 	});
-
 });
 
 describe('updateSystemSettings', () => {
@@ -125,7 +123,6 @@ describe('updateSystemSettings', () => {
 		await expect(updateSystemSettings(ADMIN, { nope: 'x' })).rejects.toMatchObject({ status: 400 });
 		expect(mocks.pool.query).not.toHaveBeenCalled();
 	});
-
 });
 
 describe('getExternalLinks', () => {
@@ -184,7 +181,9 @@ describe('getAllSettings when the app is not ready', () => {
 	}
 
 	it('reports a missing table as not migrated', async () => {
-		mocks.pool.query.mockRejectedValue(Object.assign(new Error('relation "system_setting" does not exist'), { code: '42P01' }));
+		mocks.pool.query.mockRejectedValue(
+			Object.assign(new Error('relation "system_setting" does not exist'), { code: '42P01' })
+		);
 
 		const e = await failure();
 		expect(e).toBeInstanceOf(NotReadyError);

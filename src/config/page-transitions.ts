@@ -7,12 +7,6 @@
  * a nested page needs its own line.
  */
 export const FADE_INTO_ROUTES: readonly string[] = ['/orgs'];
-
-/** Whether navigating to the route with this id should fade. */
-export function fadesInto(routeId: string | null | undefined): boolean {
-	return routeId != null && FADE_INTO_ROUTES.includes(routeId);
-}
-
 /**
  * Pages that take over a loader raised before the navigation and put it away themselves, once
  * their own data has arrived. For every other page the root layout puts the loader away as soon
@@ -21,11 +15,6 @@ export function fadesInto(routeId: string | null | undefined): boolean {
  */
 export const LOADER_HANDOFF_ROUTES: readonly string[] = ['/orgs'];
 
-/** Whether the page at this route id hides a loader raised before it, rather than the layout. */
-export function hidesLoaderItself(routeId: string | null | undefined): boolean {
-	return routeId != null && LOADER_HANDOFF_ROUTES.includes(routeId);
-}
-
 /**
  * Parts of the app that take a moment to load, so the root layout raises the TurfBuilder loading
  * cover whenever a navigation enters one: from outside it, or from another instance of it (another
@@ -33,7 +22,9 @@ export function hidesLoaderItself(routeId: string | null | undefined): boolean {
  *
  * Entries are route id prefixes. Their [params] tell instances apart.
  */
-export const LOADER_INTO_ROUTE_PREFIXES: readonly string[] = ['/o/[org_slug]/s/universe/buckets/[slug]'];
+export const LOADER_INTO_ROUTE_PREFIXES: readonly string[] = [
+	'/o/[org_slug]/s/universe/buckets/[slug]'
+];
 
 /**
  * Single pages that take a moment to load, so the root layout raises the loading cover whenever a
@@ -43,10 +34,23 @@ export const LOADER_INTO_ROUTE_PREFIXES: readonly string[] = ['/o/[org_slug]/s/u
  */
 export const LOADER_INTO_ROUTES: readonly string[] = ['/o/[org_slug]/s'];
 
+/** Whether navigating to the route with this id should fade. */
+export function fadesInto(routeId: string | null | undefined): boolean {
+	return routeId != null && FADE_INTO_ROUTES.includes(routeId);
+}
+
+/** Whether the page at this route id hides a loader raised before it, rather than the layout. */
+export function hidesLoaderItself(routeId: string | null | undefined): boolean {
+	return routeId != null && LOADER_HANDOFF_ROUTES.includes(routeId);
+}
+
 type NavigationEnd = { route: { id: string | null }; params: Record<string, string> | null } | null;
 
 /** Whether a navigation from `from` to `to` enters a page of LOADER_INTO_ROUTES or LOADER_INTO_ROUTE_PREFIXES. */
-export function entersLoaderRoute(from: NavigationEnd | undefined, to: NavigationEnd | undefined): boolean {
+export function entersLoaderRoute(
+	from: NavigationEnd | undefined,
+	to: NavigationEnd | undefined
+): boolean {
 	const toId = to?.route.id;
 	if (!toId) return false;
 	if (LOADER_INTO_ROUTES.includes(toId)) return from?.route.id !== toId;

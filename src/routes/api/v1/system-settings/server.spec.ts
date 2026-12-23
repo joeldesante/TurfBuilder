@@ -1,18 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({
-	getSystemSettings: vi.fn(async () => [{ key: 'application_name', value: 'TurfBuilder', updatedAt: null }]),
+	getSystemSettings: vi.fn(async () => [
+		{ key: 'application_name', value: 'TurfBuilder', updatedAt: null }
+	]),
 	updateSystemSettings: vi.fn(async () => ({ saved: ['application_name'], restartRequired: false }))
 }));
+const signedIn = { user: { id: 'u1' } };
 vi.mock('$lib/server/services/platform/system-settings.service', () => svc);
 
 import { GET, PATCH } from './+server';
 
 type Handler = (e: never) => Response | Promise<Response>;
-const signedIn = { user: { id: 'u1' } };
 
 function patch(body: unknown, locals: unknown = signedIn) {
-	return (PATCH as Handler)({ locals, request: new Request('http://x', { method: 'PATCH', body: JSON.stringify(body) }) } as never);
+	return (PATCH as Handler)({
+		locals,
+		request: new Request('http://x', { method: 'PATCH', body: JSON.stringify(body) })
+	} as never);
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -43,11 +48,19 @@ describe('PATCH /system-settings', () => {
 	});
 
 	it('answers 400 with a message per bad key and saves nothing', async () => {
-		const res = await patch({ application_name: '', unknown_key: 'x', 'links.tracing_url': 'ftp://x' });
+		const res = await patch({
+			application_name: '',
+			unknown_key: 'x',
+			'links.tracing_url': 'ftp://x'
+		});
 		const body = await res.json();
 
 		expect(res.status).toBe(400);
-		expect(Object.keys(body.errors).sort()).toEqual(['application_name', 'links.tracing_url', 'unknown_key']);
+		expect(Object.keys(body.errors).sort()).toEqual([
+			'application_name',
+			'links.tracing_url',
+			'unknown_key'
+		]);
 		expect(typeof body.message).toBe('string');
 		expect(svc.updateSystemSettings).not.toHaveBeenCalled();
 	});

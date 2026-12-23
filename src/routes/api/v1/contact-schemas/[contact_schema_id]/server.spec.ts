@@ -1,4 +1,23 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({
+	getContactSchema: vi.fn(),
+	updateContactSchema: vi.fn(),
+	deleteContactSchema: vi.fn()
+}));
+
+const ID = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const F1 = '11111111-1111-4111-8111-111111111111';
+
+const F2 = '22222222-2222-4222-8222-222222222222';
+
+const params = { contact_schema_id: ID };
+
+const signedIn = { user: { id: 'u1' } };
+
+const title = { id: F1, name: 'Title', type: 'text', required: false };
+
+const size = { id: F2, name: 'Size', type: 'number', required: true };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,24 +29,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({
-	getContactSchema: vi.fn(),
-	updateContactSchema: vi.fn(),
-	deleteContactSchema: vi.fn()
-}));
 vi.mock('$lib/server/services/contacts/contact-schemas.service', () => svc);
 
 import { GET, PATCH, DELETE } from './+server';
-
-const ID = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const F1 = '11111111-1111-4111-8111-111111111111';
-const F2 = '22222222-2222-4222-8222-222222222222';
-const params = { contact_schema_id: ID };
-const signedIn = { user: { id: 'u1' } };
-
-const title = { id: F1, name: 'Title', type: 'text', required: false };
-const size = { id: F2, name: 'Size', type: 'number', required: true };
 
 function patch(body: unknown) {
 	return PATCH({

@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const { mockClient, platformRevoke } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
 	platformRevoke: vi.fn(async () => undefined)
+}));
+
+const { recordEvent } = vi.hoisted(() => ({ recordEvent: vi.fn(async () => undefined) }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -24,11 +27,7 @@ vi.mock('pg', () => ({
 vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({
 	revokeInviteLink: platformRevoke
 }));
-
-const { recordEvent } = vi.hoisted(() => ({ recordEvent: vi.fn(async () => undefined) }));
 vi.mock('$lib/server/services/platform/activity.service', () => ({ recordEvent }));
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 import {
 	listInviteLinks,
@@ -65,7 +64,6 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	stub();
 });
-
 
 describe('listInviteLinks', () => {
 	it("returns the org's links and treats a missing slug row as off", async () => {

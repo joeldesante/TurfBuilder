@@ -1,11 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { pool } = vi.hoisted(() => ({
+	pool: { query: vi.fn() }
+}));
+
+const row = {
+	id: 7,
+	actor_id: 'u1',
+	actor_name: 'Ada',
+	actor_email: 'ada@example.com',
+	action: 'user.suspend',
+	target_type: 'user',
+	target_id: 'u2',
+	metadata: { reason: 'spam' },
+	ip: '203.0.113.9',
+	user_agent: 'Spec Browser',
+	created_at: new Date('2026-10-01T12:00:00Z')
+};
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { pool } = vi.hoisted(() => ({
-	pool: { query: vi.fn() },
 }));
 
 vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: pool }));
@@ -21,20 +34,6 @@ import { audit, queryAuditPage } from '$lib/server/services/platform/audit.servi
 function flat(sql: unknown) {
 	return String(sql).replace(/\s+/g, ' ');
 }
-
-const row = {
-	id: 7,
-	actor_id: 'u1',
-	actor_name: 'Ada',
-	actor_email: 'ada@example.com',
-	action: 'user.suspend',
-	target_type: 'user',
-	target_id: 'u2',
-	metadata: { reason: 'spam' },
-	ip: '203.0.113.9',
-	user_agent: 'Spec Browser',
-	created_at: new Date('2026-10-01T12:00:00Z')
-};
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -96,4 +95,3 @@ describe('queryAuditPage', () => {
 		expect(params).toEqual(["x'; DROP TABLE x; --", 'user', '2026-01-01']);
 	});
 });
-

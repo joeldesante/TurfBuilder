@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const found = { rowCount: 1, rows: [{ id: BUCKET }] };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -20,12 +25,13 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const found = { rowCount: 1, rows: [{ id: BUCKET }] };
-
 import { abacHandle } from '$lib/server/testing/abac.mock';
-import { createBucketList, createList, listBucketLists, listListEntries } from '$lib/server/services/lists/lists.service';
+import {
+	createBucketList,
+	createList,
+	listBucketLists,
+	listListEntries
+} from '$lib/server/services/lists/lists.service';
 import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
 import type { BucketFilters } from '$lib/shared/types/filters.types';
 
@@ -86,7 +92,6 @@ describe('listBucketLists', () => {
 
 		await expect(listBucketLists('u1', BUCKET)).rejects.toMatchObject({ status: 404 });
 	});
-
 });
 
 describe('listListEntries', () => {

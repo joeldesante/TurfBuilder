@@ -30,41 +30,6 @@ const DAY_MS = 86_400_000;
 
 /** Charts computed at once for the metrics page. */
 const METRIC_CONCURRENCY = 3;
-
-/**
- * The dates a range covers. "All time" starts at the first account. A long
- * range is bucketed more coarsely than asked, so no chart has thousands of bars.
- */
-export async function resolveWindow(
-	range: DashboardRange,
-	granularity: Granularity,
-	now = new Date()
-): Promise<Window> {
-	const start =
-		rangeStart(range, now) ??
-		(await earliest(POOL, 'users')) ??
-		new Date(now.getTime() - 29 * DAY_MS);
-	const days = (now.getTime() - start.getTime()) / DAY_MS;
-	let effective = granularity;
-	if (effective === 'day' && days > 400) effective = 'week';
-	if (effective === 'week' && days > 1500) effective = 'month';
-	return { from: start, to: now, granularity: effective };
-}
-
-function windowOut(range: DashboardRange, w: Window): MetricsWindow {
-	return { range, granularity: w.granularity, from: w.from.toISOString(), to: w.to.toISOString() };
-}
-
-function events(w: Window, type: string, extra: Record<string, string> = {}) {
-	return timeSeries(POOL, {
-		source: 'activity_events',
-		from: w.from,
-		to: w.to,
-		granularity: w.granularity,
-		where: { type, ...extra }
-	});
-}
-
 /** Each chart, computed on its own so the API can serve one at a time. */
 const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> = {
 	signups: async (w) => ({
@@ -313,6 +278,40 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 		return { kind: 'matrix', title: 'Weekly retention', format: 'percent', cells, rows, cols };
 	}
 };
+
+/**
+ * The dates a range covers. "All time" starts at the first account. A long
+ * range is bucketed more coarsely than asked, so no chart has thousands of bars.
+ */
+export async function resolveWindow(
+	range: DashboardRange,
+	granularity: Granularity,
+	now = new Date()
+): Promise<Window> {
+	const start =
+		rangeStart(range, now) ??
+		(await earliest(POOL, 'users')) ??
+		new Date(now.getTime() - 29 * DAY_MS);
+	const days = (now.getTime() - start.getTime()) / DAY_MS;
+	let effective = granularity;
+	if (effective === 'day' && days > 400) effective = 'week';
+	if (effective === 'week' && days > 1500) effective = 'month';
+	return { from: start, to: now, granularity: effective };
+}
+
+function windowOut(range: DashboardRange, w: Window): MetricsWindow {
+	return { range, granularity: w.granularity, from: w.from.toISOString(), to: w.to.toISOString() };
+}
+
+function events(w: Window, type: string, extra: Record<string, string> = {}) {
+	return timeSeries(POOL, {
+		source: 'activity_events',
+		from: w.from,
+		to: w.to,
+		granularity: w.granularity,
+		where: { type, ...extra }
+	});
+}
 
 /** Orgs grouped by how many members they have. */
 async function orgSizes(): Promise<CategoryDatum[]> {

@@ -1,13 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const mocks = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	audit: vi.fn(),
 	infraImpersonateUser: vi.fn()
+}));
+
+const ADMIN = '11111111-1111-4111-8111-111111111111';
+
+const TARGET = '22222222-2222-4222-8222-222222222222';
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: mocks.pool }));
@@ -17,9 +20,6 @@ vi.mock('$lib/auth', () => ({
 }));
 
 import { startImpersonation } from '$lib/server/services/access/impersonation.service';
-
-const ADMIN = '11111111-1111-4111-8111-111111111111';
-const TARGET = '22222222-2222-4222-8222-222222222222';
 
 beforeEach(() => {
 	vi.clearAllMocks();

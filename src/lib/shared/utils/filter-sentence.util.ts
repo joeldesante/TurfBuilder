@@ -55,14 +55,13 @@ const missing = (label: string): SentencePart => badge(label, { incomplete: true
 // Every location is a contact now, so the editor calls them contacts. The data
 // model still keys them as `locations`.
 const ENTITY_NAMES: Record<FilterEntity, string> = { people: 'People', locations: 'Contacts' };
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null;
 
 /** The kind of record as the editor names it: "People", "Contacts", or "Records" when not known. */
 export function entityName(entity?: FilterEntity): string {
 	return entity ? ENTITY_NAMES[entity] : 'Records';
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-	typeof value === 'object' && value !== null;
 
 /** "2026-01-05" as "Jan 5, 2026". Read in UTC so the day never shifts with the viewer's time zone. */
 export function formatDate(iso: string): string {
@@ -134,9 +133,7 @@ function radiusParts(filter: Filter): Parts {
 	const area = v as unknown as RadiusValue;
 	return {
 		radius: [badge(plural(area.radius, 'mile'))],
-		point: [
-			badge(`${area.latitude.toFixed(4)}, ${area.longitude.toFixed(4)}`, { view: 'radius' })
-		]
+		point: [badge(`${area.latitude.toFixed(4)}, ${area.longitude.toFixed(4)}`, { view: 'radius' })]
 	};
 }
 
@@ -155,7 +152,9 @@ function surveyParts(filter: Filter, names: SentenceNames): Parts {
 			? [badge(v.response)]
 			: [missing('no response chosen')];
 	return {
-		question: v.questionId ? [badge(names.question ?? 'a question')] : [missing('no question chosen')],
+		question: v.questionId
+			? [badge(names.question ?? 'a question')]
+			: [missing('no question chosen')],
 		survey: v.surveyId ? [badge(names.survey ?? 'a survey')] : [missing('no survey chosen')],
 		response
 	};
@@ -164,9 +163,10 @@ function surveyParts(filter: Filter, names: SentenceNames): Parts {
 function contactSchemaParts(filter: Filter, names: SentenceNames): Parts {
 	const v = isObject(filter.value) ? filter.value : {};
 	return {
-		schema: typeof v.schemaId === 'string' && v.schemaId
-			? [badge(names.schema ?? 'a schema that no longer exists')]
-			: [missing('no schema chosen')]
+		schema:
+			typeof v.schemaId === 'string' && v.schemaId
+				? [badge(names.schema ?? 'a schema that no longer exists')]
+				: [missing('no schema chosen')]
 	};
 }
 

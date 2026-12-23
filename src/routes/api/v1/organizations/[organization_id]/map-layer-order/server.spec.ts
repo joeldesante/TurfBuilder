@@ -1,4 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({ reorderMapLayers: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const A = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const B = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,15 +17,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({ reorderMapLayers: vi.fn() }));
 vi.mock('$lib/server/services/maps/map-layers.service', () => svc);
 
 import { PUT } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const A = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const B = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 function put(body: unknown, locals: unknown = { user: { id: 'u1' } }) {
 	return PUT({

@@ -1,10 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-// Mock pg and env before importing database-dependent modules
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 // Hoisted so the mock factory, which vitest lifts above this file's consts,
 // can still reach it.
 const { mockClient } = vi.hoisted(() => ({
@@ -12,6 +6,13 @@ const { mockClient } = vi.hoisted(() => ({
 		query: vi.fn(),
 		release: vi.fn()
 	}
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+// Mock pg and env before importing database-dependent modules
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('pg', () => ({
@@ -32,8 +33,6 @@ vi.mock('$plugins/registry', () => ({
 }));
 
 import { getActivePlugins } from './plugins.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 beforeEach(() => {
 	vi.clearAllMocks();

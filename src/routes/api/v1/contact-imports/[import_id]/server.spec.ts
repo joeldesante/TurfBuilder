@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 
 const mocks = vi.hoisted(() => ({ completeContactImport: vi.fn(), archiveContactImport: vi.fn() }));
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
+
+const index = (rowCount: number) => ({ rowCount, rowIndex: { interval: 1000, offsets: [40] } });
 
 vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 	completeContactImport: mocks.completeContactImport,
@@ -13,9 +16,6 @@ vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 }));
 
 import { DELETE, PATCH } from './+server';
-
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
-const index = (rowCount: number) => ({ rowCount, rowIndex: { interval: 1000, offsets: [40] } });
 
 function call(payload: unknown, locals: unknown = { user: { id: 'u1' } }, id = IMPORT) {
 	const request = new Request('http://localhost/api/v1/contact-imports/x', {

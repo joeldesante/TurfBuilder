@@ -1,14 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const { info } = vi.hoisted(() => ({ info: vi.fn() }));
+const STARTED = Symbol.for('turfbuilder.runtimeMetrics');
 
 vi.mock('$lib/server/utils/logger.util', () => ({ logger: { info, fatal: vi.fn() } }));
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: { totalCount: 4, idleCount: 1, waitingCount: 2 },
 	AUTH_POOL: { totalCount: 1, idleCount: 1, waitingCount: 0 }
 }));
-
-const STARTED = Symbol.for('turfbuilder.runtimeMetrics');
 
 beforeEach(() => {
 	vi.useFakeTimers();

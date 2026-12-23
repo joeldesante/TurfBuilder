@@ -6,6 +6,10 @@ import { writable } from 'svelte/store';
 const { useListOrganizationsMock } = vi.hoisted(() => ({
 	useListOrganizationsMock: vi.fn()
 }));
+const sampleOrgs = [
+	{ id: '1', name: 'North West Philly Alliance', slug: 'north-west-philly-alliance' },
+	{ id: '2', name: 'South Side Organizers', slug: 'south-side-organizers' }
+];
 
 vi.mock('$lib/client', () => ({
 	authClient: {
@@ -15,11 +19,6 @@ vi.mock('$lib/client', () => ({
 
 import OrgPicker from './OrgPicker.svelte';
 import { pageLoader } from '$lib/client/page-loader.svelte';
-
-const sampleOrgs = [
-	{ id: '1', name: 'North West Philly Alliance', slug: 'north-west-philly-alliance' },
-	{ id: '2', name: 'South Side Organizers', slug: 'south-side-organizers' }
-];
 
 function mockOrganizations(data: typeof sampleOrgs, isPending = false) {
 	useListOrganizationsMock.mockReturnValue(writable({ data, isPending }));
@@ -115,7 +114,9 @@ describe('OrgPicker', () => {
 				page.getByText('Your organizations failed to load. Reload the page or try again later.')
 			)
 			.toBeVisible();
-		await expect.element(page.getByText('You are not yet in an organization.')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByText('You are not yet in an organization.'))
+			.not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('link', { name: "I'm here to canvass" }))
 			.not.toBeInTheDocument();
@@ -210,9 +211,10 @@ describe('OrgPicker', () => {
 		await page.getByRole('button', { name: 'Create or join an organization' }).click();
 		await expect.element(join).toBeVisible();
 		// Pressing inside the options leaves it open.
-		await page.getByRole('link', { name: 'Create an organization' }).element().dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true })
-		);
+		await page
+			.getByRole('link', { name: 'Create an organization' })
+			.element()
+			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await expect.element(join).toBeVisible();
 		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await expect.element(join).not.toBeInTheDocument();

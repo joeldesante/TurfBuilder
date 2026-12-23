@@ -8,16 +8,6 @@ export const userFiltersSchema = z.object({
 		.catch(undefined),
 	sort: z.enum(['newest', 'oldest', 'recently_active', 'name']).optional().catch(undefined)
 });
-
-/** The users list's query string. Malformed values fall back to the defaults. */
-export function userFiltersFromUrl(url: URL) {
-	return userFiltersSchema.parse({
-		q: url.searchParams.get('q') || undefined,
-		status: url.searchParams.get('status') || undefined,
-		sort: url.searchParams.get('sort') || undefined
-	});
-}
-
 const username = z
 	.string()
 	.trim()
@@ -36,20 +26,23 @@ export const updateUserSchema = z
 	.partial()
 	.refine((value) => Object.keys(value).length > 0, 'Nothing to change.');
 
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-
 /** PUT /api/v1/users/[user_id]/suspension. */
 export const suspendUserSchema = z.object({
-	reason: z.string().trim().min(1, 'Give a reason; the user sees it when they try to sign in.').max(500),
+	reason: z
+		.string()
+		.trim()
+		.min(1, 'Give a reason; the user sees it when they try to sign in.')
+		.max(500),
 	/** ISO date-time the suspension ends; null or absent for no end. */
 	expiresAt: z.iso
 		.datetime({ offset: true, message: 'Enter a valid end date.' })
 		.nullable()
 		.optional()
-		.refine((value) => !value || new Date(value) > new Date(), 'The end date must be in the future.')
+		.refine(
+			(value) => !value || new Date(value) > new Date(),
+			'The end date must be in the future.'
+		)
 });
-
-export type SuspendUserInput = z.infer<typeof suspendUserSchema>;
 
 /** DELETE /api/v1/users/[user_id]: the email typed back as confirmation. */
 export const deleteUserSchema = z.object({
@@ -66,3 +59,16 @@ export const editUserFormSchema = z.object({
 	username,
 	emailVerified: z.boolean()
 });
+
+/** The users list's query string. Malformed values fall back to the defaults. */
+export function userFiltersFromUrl(url: URL) {
+	return userFiltersSchema.parse({
+		q: url.searchParams.get('q') || undefined,
+		status: url.searchParams.get('status') || undefined,
+		sort: url.searchParams.get('sort') || undefined
+	});
+}
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export type SuspendUserInput = z.infer<typeof suspendUserSchema>;

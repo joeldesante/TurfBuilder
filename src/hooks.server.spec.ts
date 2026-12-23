@@ -9,6 +9,16 @@ const mocks = vi.hoisted(() => ({
 	audit: vi.fn(async () => undefined),
 	getAllSettings: vi.fn()
 }));
+const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
+
+const ADMIN = 'admin-1';
+
+const ORG = {
+	id: 'org-1',
+	name: 'Riverside',
+	slug: 'riverside',
+	suspended_at: null as Date | null
+};
 
 vi.mock('$app/environment', () => ({ building: false }));
 vi.mock('$lib/auth', () => ({ getAuth: async () => ({ api: { getSession: mocks.getSession } }) }));
@@ -33,23 +43,18 @@ vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({
 	configureAnalytics: vi.fn(async () => {})
 }));
 vi.mock('$lib/server/services/platform/telemetry.service', () => ({ applyTelemetry: vi.fn() }));
-vi.mock('$lib/server/services/platform/activity.service', () => ({ touchActiveDay: mocks.touchActiveDay }));
+vi.mock('$lib/server/services/platform/activity.service', () => ({
+	touchActiveDay: mocks.touchActiveDay
+}));
 vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
-vi.mock('$lib/server/services/platform/runtime-metrics.service', () => ({ startRuntimeMetrics: vi.fn() }));
+vi.mock('$lib/server/services/platform/runtime-metrics.service', () => ({
+	startRuntimeMetrics: vi.fn()
+}));
 // Off, whatever a developer's .env says; maintenance mode has its own spec.
 vi.mock('$lib/server/utils/maintenance.util', () => ({ isMaintenanceMode: () => false }));
 
 import { handle } from './hooks.server';
 import { logger } from '$lib/server/utils/logger.util';
-
-const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
-const ADMIN = 'admin-1';
-const ORG = {
-	id: 'org-1',
-	name: 'Riverside',
-	slug: 'riverside',
-	suspended_at: null as Date | null
-};
 
 function signedIn(impersonatedBy: string | null = null) {
 	mocks.getSession.mockResolvedValue({ user: USER, session: { id: 's1', impersonatedBy } });
@@ -211,7 +216,10 @@ describe('an account with a placeholder email', () => {
 	});
 
 	it('is sent to set a real address from any app page', async () => {
-		await expect(call('/orgs').run).rejects.toMatchObject({ status: 303, location: '/auth/update-email' });
+		await expect(call('/orgs').run).rejects.toMatchObject({
+			status: 303,
+			location: '/auth/update-email'
+		});
 	});
 
 	it("can still reach the auth pages and better-auth's endpoints, which set the new address", async () => {

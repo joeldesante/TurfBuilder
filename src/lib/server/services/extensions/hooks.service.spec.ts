@@ -1,4 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const mockGetActivePlugins = vi.mocked(getActivePlugins);
+
+const orgId = 'org-123';
+
+const userId = 'user-456';
+
+const attempt = { id: 'attempt-1', surveyId: 'survey-1' };
 
 // Mock the database and plugins modules before importing hooks
 vi.mock('$lib/server/services/platform/database.service', () => ({
@@ -14,12 +21,6 @@ vi.mock('$lib/server/services/extensions/plugins.service', () => ({
 import { fireHook } from './hooks.service';
 import { getActivePlugins } from './plugins.service';
 
-const mockGetActivePlugins = vi.mocked(getActivePlugins);
-
-const orgId = 'org-123';
-const userId = 'user-456';
-const attempt = { id: 'attempt-1', surveyId: 'survey-1' };
-
 beforeEach(() => {
 	vi.clearAllMocks();
 });
@@ -27,9 +28,7 @@ beforeEach(() => {
 describe('fireHook', () => {
 	it('does nothing when no plugins are active', async () => {
 		mockGetActivePlugins.mockResolvedValue([]);
-		await expect(
-			fireHook('onSurveySubmitted', orgId, userId, attempt)
-		).resolves.toBeUndefined();
+		await expect(fireHook('onSurveySubmitted', orgId, userId, attempt)).resolves.toBeUndefined();
 	});
 
 	it('calls the matching hook on each active plugin', async () => {
@@ -96,9 +95,7 @@ describe('fireHook', () => {
 		]);
 
 		// Should not throw even though one plugin failed
-		await expect(
-			fireHook('onSurveySubmitted', orgId, userId, attempt)
-		).resolves.toBeUndefined();
+		await expect(fireHook('onSurveySubmitted', orgId, userId, attempt)).resolves.toBeUndefined();
 		expect(passingHook).toHaveBeenCalled();
 	});
 

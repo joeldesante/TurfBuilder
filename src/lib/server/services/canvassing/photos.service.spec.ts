@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => {
 		warn: vi.fn()
 	};
 });
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const KEY = `orgs/${ORG}/locations/3f1c2b9e-0000-4000-8000-000000000001.webp`;
+
+const input = { contentType: 'image/webp' as const, contentLength: 120_000 };
 
 vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireActiveMembership: mocks.requireActiveMembership
@@ -22,11 +27,11 @@ vi.mock('$lib/server/services/platform/storage.service', () => ({
 }));
 vi.mock('$lib/server/utils/logger.util', () => ({ logger: { warn: mocks.warn } }));
 
-import { createPhotoUpload, getPhotoUrl, PhotoUploadSchema } from '$lib/server/services/canvassing/photos.service';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const KEY = `orgs/${ORG}/locations/3f1c2b9e-0000-4000-8000-000000000001.webp`;
-const input = { contentType: 'image/webp' as const, contentLength: 120_000 };
+import {
+	createPhotoUpload,
+	getPhotoUrl,
+	PhotoUploadSchema
+} from '$lib/server/services/canvassing/photos.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();

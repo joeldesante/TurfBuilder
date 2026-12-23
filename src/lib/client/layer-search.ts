@@ -9,7 +9,10 @@ import {
 	type CatalogueProvider,
 	type CataloguePage
 } from '$lib/shared/registries/layer-catalogue.registry';
-import type { CkanSearchResult, DataGovSearchResult } from '$lib/shared/types/layer-catalogue.types';
+import type {
+	CkanSearchResult,
+	DataGovSearchResult
+} from '$lib/shared/types/layer-catalogue.types';
 import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
 import type { GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 
@@ -38,14 +41,12 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 
 /** A JSON reply whose shape is checked field by field where it is read. */
 type Json = { [key: string]: any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-const clip = (value: string) => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-
-async function getJson(url: string, fetcher: typeof fetch): Promise<Json> {
-	const response = await fetcher(url);
-	if (!response.ok) throw new Error(`Search failed with ${response.status}`);
-	return response.json();
-}
-
+const clip = (value: string) =>
+	value
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
+		.slice(0, 300);
 const ESRI_GEOMETRY: Record<string, GeometryKind> = {
 	esriGeometryPolygon: 'polygon',
 	esriGeometryEnvelope: 'polygon',
@@ -53,7 +54,37 @@ const ESRI_GEOMETRY: Record<string, GeometryKind> = {
 	esriGeometryPoint: 'point',
 	esriGeometryMultipoint: 'point'
 };
+
 const ARCGIS_LAYER = /\/rest\/services\/.+\/(FeatureServer|MapServer)\/\d+\/?$/i;
+
+const SOCRATA_GEOMETRY: Record<string, GeometryKind> = {
+	Point: 'point',
+	'Multi Point': 'point',
+	Location: 'point',
+	Line: 'line',
+	'Multi Line': 'line',
+	Polygon: 'polygon',
+	'Multi Polygon': 'polygon',
+	MultiPolygon: 'polygon'
+};
+
+/** The Socrata city portals whose area meets the map view. All of them when searching everywhere. */
+export const portalsNear = (area: Bounds | null) => portalsMeeting(SOCRATA_PORTALS, area);
+
+export const PROVIDERS: CatalogueProvider[] = [
+	'opendataphilly',
+	'hub',
+	'socrata',
+	'ckan',
+	'datagov',
+	'census'
+];
+
+async function getJson(url: string, fetcher: typeof fetch): Promise<Json> {
+	const response = await fetcher(url);
+	if (!response.ok) throw new Error(`Search failed with ${response.status}`);
+	return response.json();
+}
 
 /** ArcGIS Hub: every city and agency that publishes through ArcGIS, searched at once and by map view. */
 export async function searchHub(
@@ -70,7 +101,8 @@ export async function searchHub(
 		'page[number]': String(page)
 	});
 	if (area) params.set('bbox', area.join(','));
-	if (officialOnly) params.set('filter[orgId]', OFFICIAL_HUB_ORGS.map((org) => org.orgId).join(','));
+	if (officialOnly)
+		params.set('filter[orgId]', OFFICIAL_HUB_ORGS.map((org) => org.orgId).join(','));
 	const body = await getJson(`https://hub.arcgis.com/api/v3/datasets?${params}`, fetcher);
 
 	const entries: CatalogueEntry[] = [];
@@ -80,7 +112,9 @@ export async function searchHub(
 		const url = text(a.url).split('?')[0];
 		if (!geometry || !ARCGIS_LAYER.test(url)) continue;
 		const count = typeof a.recordCount === 'number' ? a.recordCount : null;
-		const fields: string[] = Array.isArray(a.fields) ? a.fields.map((f: { name?: string }) => text(f?.name)) : [];
+		const fields: string[] = Array.isArray(a.fields)
+			? a.fields.map((f: { name?: string }) => text(f?.name))
+			: [];
 		entries.push({
 			id: `hub-${text(item.id)}`,
 			provider: 'hub',
@@ -106,27 +140,20 @@ export async function searchHub(
 	return { entries, hasMore, next: hasMore ? page + 1 : null };
 }
 
-const SOCRATA_GEOMETRY: Record<string, GeometryKind> = {
-	Point: 'point',
-	'Multi Point': 'point',
-	Location: 'point',
-	Line: 'line',
-	'Multi Line': 'line',
-	Polygon: 'polygon',
-	'Multi Polygon': 'polygon',
-	MultiPolygon: 'polygon'
-};
-
 /** The portals whose area meets `area`. All of them (null) when searching everywhere. */
-function portalsMeeting<T extends { bounds: Bounds }>(portals: readonly T[], area: Bounds | null): T[] | null {
+function portalsMeeting<T extends { bounds: Bounds }>(
+	portals: readonly T[],
+	area: Bounds | null
+): T[] | null {
 	if (!area) return null;
 	return portals.filter(
-		(p) => p.bounds[0] <= area[2] && p.bounds[2] >= area[0] && p.bounds[1] <= area[3] && p.bounds[3] >= area[1]
+		(p) =>
+			p.bounds[0] <= area[2] &&
+			p.bounds[2] >= area[0] &&
+			p.bounds[1] <= area[3] &&
+			p.bounds[3] >= area[1]
 	);
 }
-
-/** The Socrata city portals whose area meets the map view. All of them when searching everywhere. */
-export const portalsNear = (area: Bounds | null) => portalsMeeting(SOCRATA_PORTALS, area);
 
 /** Socrata city portals, searched through its catalogue. Only datasets with a shape column are kept. */
 export async function searchSocrata(
@@ -139,7 +166,11 @@ export async function searchSocrata(
 	if (near && near.length === 0) return { entries: [], hasMore: false, next: null };
 
 	const pageSize = 100;
-	const params = new URLSearchParams({ only: 'datasets', limit: String(pageSize), offset: String(offset) });
+	const params = new URLSearchParams({
+		only: 'datasets',
+		limit: String(pageSize),
+		offset: String(offset)
+	});
 	if (q.trim()) params.set('q', q.trim());
 	else params.set('order', 'page_views_total');
 	if (near) params.set('domains', near.map((p) => p.domain).join(','));
@@ -197,7 +228,10 @@ export async function searchDataGovPage(
  * Official city CKAN portals, searched through the server. Each portal near the area is asked
  * for the same page and the results are joined.
  */
-export async function searchCkanPage({ q, area }: SearchParams, start: number): Promise<ProviderPage> {
+export async function searchCkanPage(
+	{ q, area }: SearchParams,
+	start: number
+): Promise<ProviderPage> {
 	const portals = portalsMeeting(CKAN_PORTALS, area) ?? CKAN_PORTALS;
 	if (portals.length === 0) return { entries: [], hasMore: false, next: null };
 
@@ -229,8 +263,6 @@ export function searchCensus({ q }: SearchParams): ProviderPage {
 	});
 	return { entries: [...entries], hasMore: false, next: null };
 }
-
-export const PROVIDERS: CatalogueProvider[] = ['opendataphilly', 'hub', 'socrata', 'ckan', 'datagov', 'census'];
 
 /** One page from one provider. `cursor` is where that provider's last page ended (null for the first). */
 export function searchProvider(

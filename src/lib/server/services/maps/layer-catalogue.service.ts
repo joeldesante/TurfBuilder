@@ -27,6 +27,8 @@ export const GOVERNMENT_ORG_TYPES = [
 	'Tribal'
 ] as const;
 const ARCGIS_LAYER = /\/rest\/services\/.+\/(FeatureServer|MapServer)\/\d+\/?$/i;
+/** Datasets asked for per page of a CKAN portal. */
+const CKAN_PAGE_SIZE = 20;
 
 function isHttps(value: string | null | undefined): value is string {
 	return typeof value === 'string' && value.startsWith('https://');
@@ -116,9 +118,6 @@ export async function searchDataGov(
 	const next = results.length === PAGE_SIZE && body.after ? body.after : null;
 	return { entries, hasMore: next !== null, next };
 }
-
-/** Datasets asked for per page of a CKAN portal. */
-const CKAN_PAGE_SIZE = 20;
 
 /**
  * One page of a city's own CKAN portal, limited to datasets with a GeoJSON file or an ArcGIS

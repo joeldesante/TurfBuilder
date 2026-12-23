@@ -1,14 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 // Hoisted so the mock factories, which vitest lifts above this file's consts,
 // can still reach them.
 const { mockClient, generateListDocument } = vi.hoisted(() => ({
 	mockClient: { query: vi.fn(), release: vi.fn() },
 	generateListDocument: vi.fn()
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { list_id: LIST };
+
+const staff = { user: { id: 'u1' } };
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -27,12 +34,6 @@ vi.mock('pg', () => ({
 vi.mock('$lib/server/services/lists/list-document.service', () => ({ generateListDocument }));
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const params = { list_id: LIST };
-const staff = { user: { id: 'u1' } };
 
 function call(p: Record<string, string>, locals: object, body?: unknown) {
 	const request = new Request('http://localhost/documents', {

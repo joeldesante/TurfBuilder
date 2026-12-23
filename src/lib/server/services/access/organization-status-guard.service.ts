@@ -17,6 +17,45 @@ const UNSCOPED = new Set([
 	'/organization/reject-invitation',
 	'/organization/leave'
 ]);
+/**
+ * Stops better-auth's organization endpoints from acting on a suspended or
+ * deleted organization, the way hooks.server.ts stops its pages and the
+ * /api/v1 services stop their routes. A deleted org answers as not found.
+ */
+/**
+ * Closes better-auth's organization endpoints for suspended (403) and deleted
+ * (404) organizations, as the app's own routes are.
+ */
+export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
+	// The one before-hook better-auth runs; the change-email rule rides along.
+	if (ctx.path === '/change-email') {
+		const session = await getSessionFromCtx(ctx).catch(() => null);
+		checkChangeEmail(ctx.path, session?.user.email);
+		return;
+	}
+
+	if (!ctx.path.startsWith('/organization/') || UNSCOPED.has(ctx.path)) return;
+
+	const session = await getSessionFromCtx(ctx).catch(() => null);
+	const active =
+		(session?.session as { activeOrganizationId?: string | null } | undefined)
+			?.activeOrganizationId ?? null;
+
+	const status = await organizationStatusFor(
+		{
+			path: ctx.path,
+			body: ctx.body as Record<string, unknown> | null,
+			query: ctx.query as Record<string, unknown> | null
+		},
+		active
+	);
+	if (status === 'suspended') {
+		throw new APIError('FORBIDDEN', { message: 'This organization has been suspended.' });
+	}
+	if (status === 'deleted') {
+		throw new APIError('NOT_FOUND', { message: 'Organization not found.' });
+	}
+});
 
 function text(value: unknown): string | null {
 	return typeof value === 'string' && value.trim() ? value : null;
@@ -62,43 +101,3 @@ export async function organizationStatusFor(
 	if (row.suspended) return 'suspended';
 	return 'active';
 }
-
-/**
- * Stops better-auth's organization endpoints from acting on a suspended or
- * deleted organization, the way hooks.server.ts stops its pages and the
- * /api/v1 services stop their routes. A deleted org answers as not found.
- */
-/**
- * Closes better-auth's organization endpoints for suspended (403) and deleted
- * (404) organizations, as the app's own routes are.
- */
-export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
-	// The one before-hook better-auth runs; the change-email rule rides along.
-	if (ctx.path === '/change-email') {
-		const session = await getSessionFromCtx(ctx).catch(() => null);
-		checkChangeEmail(ctx.path, session?.user.email);
-		return;
-	}
-
-	if (!ctx.path.startsWith('/organization/') || UNSCOPED.has(ctx.path)) return;
-
-	const session = await getSessionFromCtx(ctx).catch(() => null);
-	const active =
-		(session?.session as { activeOrganizationId?: string | null } | undefined)
-			?.activeOrganizationId ?? null;
-
-	const status = await organizationStatusFor(
-		{
-			path: ctx.path,
-			body: ctx.body as Record<string, unknown> | null,
-			query: ctx.query as Record<string, unknown> | null
-		},
-		active
-	);
-	if (status === 'suspended') {
-		throw new APIError('FORBIDDEN', { message: 'This organization has been suspended.' });
-	}
-	if (status === 'deleted') {
-		throw new APIError('NOT_FOUND', { message: 'Organization not found.' });
-	}
-});

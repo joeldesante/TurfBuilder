@@ -1,16 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient, request } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() },
+	// The current request's locals, or null for "no request" (getRequestEvent throws).
+	request: { locals: null as Record<string, unknown> | null }
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const USER = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const ROLE = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const SURVEY = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const TURF = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const surveys = abacResource('survey');
+
+const turfs = abacResource<'canvass'>('turf');
+
+const lists = abacResource('list');
+
+const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 // vitest.setup.server.ts replaces this module for every other spec.
 vi.unmock('$lib/server/services/access/abac.service');
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient, request } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
-	// The current request's locals, or null for "no request" (getRequestEvent throws).
-	request: { locals: null as Record<string, unknown> | null }
 }));
 
 vi.mock('pg', () => ({
@@ -33,18 +50,6 @@ vi.mock('$app/server', () => ({
 
 import { abacResource } from '$lib/server/services/access/abac.service';
 import type { Grant } from '$lib/server/types/abac.types';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const USER = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const ROLE = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const SURVEY = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const TURF = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const surveys = abacResource('survey');
-const turfs = abacResource<'canvass'>('turf');
-const lists = abacResource('list');
-const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 /**
  * Answers the grant query with `grants`, the role query with `roleIds`, and
@@ -253,7 +258,11 @@ describe('expired list', () => {
 	});
 
 	it('does not accept the turf exemption for a list', async () => {
-		stub([reader, { grantee_type: 'user', grantee_id: USER, actions: ['turf:access_expired'] }], [], true);
+		stub(
+			[reader, { grantee_type: 'user', grantee_id: USER, actions: ['turf:access_expired'] }],
+			[],
+			true
+		);
 		await expect(lists.require(USER, ORG, LIST, 'read')).rejects.toMatchObject({ status: 404 });
 	});
 });

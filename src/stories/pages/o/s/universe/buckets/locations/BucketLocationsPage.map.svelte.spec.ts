@@ -1,21 +1,23 @@
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { beforeEach, expect, test, vi } from 'vitest';
-
-vi.mock('maplibre-gl', async () =>
-	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
-);
-vi.mock('$lib/map-style', () => ({ getMapStyle: vi.fn().mockResolvedValue({}) }));
-vi.mock('$lib/theme.svelte', () => ({
-	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
-}));
-
-import { fireMapEvent, loadMockMap, mapState, resetMapState } from '$components/__tests__/maplibre-mock';
-import BucketLocationsPage from './BucketLocationsPage.svelte';
-
 const markers = [
-	{ id: '1', name: 'City Hall', address_line_1: '100 Main St', city: 'Springfield', latitude: 39.8, longitude: -89.6 },
-	{ id: '2', name: null, address_line_1: '42 Oak Ave', city: 'Springfield', latitude: 39.81, longitude: -89.61 }
+	{
+		id: '1',
+		name: 'City Hall',
+		address_line_1: '100 Main St',
+		city: 'Springfield',
+		latitude: 39.8,
+		longitude: -89.6
+	},
+	{
+		id: '2',
+		name: null,
+		address_line_1: '42 Oak Ave',
+		city: 'Springfield',
+		latitude: 39.81,
+		longitude: -89.61
+	}
 ];
 
 const props = {
@@ -26,6 +28,22 @@ const props = {
 	view: 'map' as const,
 	markers
 };
+
+vi.mock('maplibre-gl', async () =>
+	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
+);
+vi.mock('$lib/map-style', () => ({ getMapStyle: vi.fn().mockResolvedValue({}) }));
+vi.mock('$lib/theme.svelte', () => ({
+	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
+}));
+
+import {
+	fireMapEvent,
+	loadMockMap,
+	mapState,
+	resetMapState
+} from '$components/__tests__/maplibre-mock';
+import BucketLocationsPage from './BucketLocationsPage.svelte';
 
 beforeEach(() => {
 	resetMapState();
@@ -44,8 +62,12 @@ test('fills the screen with a map of the bucket points', async () => {
 test('keeps the tabs on the map, with Map current, to get back to the list', async () => {
 	render(BucketLocationsPage, { props });
 
-	await expect.element(page.getByRole('link', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
-	await expect.element(page.getByRole('link', { name: 'List' })).toHaveAttribute('href', '/b/locations');
+	await expect
+		.element(page.getByRole('link', { name: 'Map' }))
+		.toHaveAttribute('aria-current', 'page');
+	await expect
+		.element(page.getByRole('link', { name: 'List' }))
+		.toHaveAttribute('href', '/b/locations');
 });
 
 test('names the bucket and counts every located match, not just the ones on screen', async () => {
@@ -61,11 +83,16 @@ test('opens on the bucket bounds and loads only what is on screen, with the zoom
 		clusters: [{ id: '12:1:1', latitude: 39.9, longitude: -89.7, count: 500 }]
 	});
 	const bounds = { west: -90, south: 39, east: -89, north: 40 };
-	render(BucketLocationsPage, { props: { ...props, markers: [], mapBounds: bounds, onViewportLoad } });
+	render(BucketLocationsPage, {
+		props: { ...props, markers: [], mapBounds: bounds, onViewportLoad }
+	});
 
 	await loadMockMap();
 
-	expect(onViewportLoad).toHaveBeenCalledWith({ west: -75.3, south: 39.9, east: -75.1, north: 40.1 }, 12);
+	expect(onViewportLoad).toHaveBeenCalledWith(
+		{ west: -75.3, south: 39.9, east: -75.1, north: 40.1 },
+		12
+	);
 	await vi.waitFor(() => {
 		expect(mapState.sources['mv-points']?.features).toHaveLength(1);
 		expect(mapState.sources['mv-server-clusters']?.features).toHaveLength(1);

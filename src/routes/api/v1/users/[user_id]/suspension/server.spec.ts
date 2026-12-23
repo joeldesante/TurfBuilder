@@ -1,11 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const { suspendUser, unsuspendUser } = vi.hoisted(() => ({ suspendUser: vi.fn(), unsuspendUser: vi.fn() }));
-vi.mock('$lib/server/services/platform/platform-users.service', () => ({ suspendUser, unsuspendUser }));
+const { suspendUser, unsuspendUser } = vi.hoisted(() => ({
+	suspendUser: vi.fn(),
+	unsuspendUser: vi.fn()
+}));
+const ID = '22222222-2222-4222-8222-222222222222';
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({
+	suspendUser,
+	unsuspendUser
+}));
 
 import { PUT, DELETE } from './+server';
-
-const ID = '22222222-2222-4222-8222-222222222222';
 
 function put(body: unknown, locals: unknown = { user: { id: 'u1' } }) {
 	return PUT({
@@ -27,7 +32,9 @@ describe('PUT /api/v1/users/[user_id]/suspension', () => {
 	});
 
 	it('refuses an end date in the past', async () => {
-		await expect(put({ reason: 'Spam', expiresAt: '2001-01-01T00:00:00Z' })).rejects.toMatchObject({ status: 400 });
+		await expect(put({ reason: 'Spam', expiresAt: '2001-01-01T00:00:00Z' })).rejects.toMatchObject({
+			status: 400
+		});
 	});
 
 	it('suspends with an optional end', async () => {

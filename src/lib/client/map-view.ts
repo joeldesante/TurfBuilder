@@ -1,8 +1,4 @@
-import type {
-	FilterSpecification,
-	LayerSpecification,
-	SourceSpecification
-} from 'maplibre-gl';
+import type { FilterSpecification, LayerSpecification, SourceSpecification } from 'maplibre-gl';
 import type { LayerGeoJSON } from '$lib/shared/types/map-layers.types';
 
 /**
@@ -59,6 +55,15 @@ export const DOT_LAYER = 'mv-dots';
 export const CLUSTER_RADIUS = 50;
 /** Past this zoom nothing clusters, so every point shows on its own. */
 export const CLUSTER_MAX_ZOOM = 15;
+const IS_CLUSTER: FilterSpecification = ['has', 'point_count'];
+
+const NOT_CLUSTER: FilterSpecification = ['!', ['has', 'point_count']];
+
+export const SERVER_CLUSTER_SOURCE = 'mv-server-clusters';
+
+export const SERVER_CLUSTER_LAYER = 'mv-server-clusters';
+
+export const SERVER_CLUSTER_COUNT_LAYER = 'mv-server-cluster-count';
 
 /** The points as a FeatureCollection, each carrying its id and marker variant. */
 export function pointFeatures<T extends MapPoint>(
@@ -92,9 +97,6 @@ export function pointSource(
 		clusterMaxZoom: CLUSTER_MAX_ZOOM
 	};
 }
-
-const IS_CLUSTER: FilterSpecification = ['has', 'point_count'];
-const NOT_CLUSTER: FilterSpecification = ['!', ['has', 'point_count']];
 
 /**
  * The cluster bubbles and their counts. Bubbles grow with the number of points
@@ -134,10 +136,6 @@ export function clusterLayers(
 		}
 	];
 }
-
-export const SERVER_CLUSTER_SOURCE = 'mv-server-clusters';
-export const SERVER_CLUSTER_LAYER = 'mv-server-clusters';
-export const SERVER_CLUSTER_COUNT_LAYER = 'mv-server-cluster-count';
 
 /** Locations the server merged into one bubble, for maps that load per viewport. */
 export interface MapCluster {

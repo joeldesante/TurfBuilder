@@ -1,10 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const m = vi.hoisted(() => ({
 	client: { query: vi.fn() },
 	requireActiveMembership: vi.fn(async () => undefined),
@@ -13,11 +8,23 @@ const m = vi.hoisted(() => ({
 	handler: vi.fn(async () => new Response('ok'))
 }));
 
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const event = {} as never;
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
+
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
-vi.mock('$lib/server/services/access/list-access.service', () => ({ requireActiveMembership: m.requireActiveMembership }));
-vi.mock('$lib/server/services/extensions/plugins.service', () => ({ getActivePlugins: m.getActivePlugins }));
+vi.mock('$lib/server/services/access/list-access.service', () => ({
+	requireActiveMembership: m.requireActiveMembership
+}));
+vi.mock('$lib/server/services/extensions/plugins.service', () => ({
+	getActivePlugins: m.getActivePlugins
+}));
 vi.mock('$lib/server/services/organizations/request-organization.service', () => ({
 	requireRequestOrganization: m.requireRequestOrganization
 }));
@@ -40,9 +47,6 @@ import {
 	runPluginApi
 } from '$lib/server/services/organizations/plugin-installations.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const event = {} as never;
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -139,7 +143,11 @@ describe('access', () => {
 	it.each([
 		['installPlugin', () => installPlugin('u1', ORG, 'feed'), 'create'],
 		['uninstallPlugin', () => uninstallPlugin('u1', ORG, 'feed'), 'delete'],
-		['replacePluginConfig', () => replacePluginConfig('u1', ORG, 'feed', { url: 'https://y' }), 'update'],
+		[
+			'replacePluginConfig',
+			() => replacePluginConfig('u1', ORG, 'feed', { url: 'https://y' }),
+			'update'
+		],
 		['runPluginApi', () => runPluginApi('u1', ORG, 'feed', 'GET', 'status', event), 'run']
 	])('%s checks plugin %s on the type', async (_name, run, verb) => {
 		await run().catch(() => {});

@@ -1,10 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({ env: { DATABASE_URL: 'postgresql://test:test@localhost/test' } }));
-
 const mocks = vi.hoisted(() => ({
 	deleteSessionCookie: vi.fn(),
 	setSessionCookie: vi.fn()
+}));
+
+const ADMIN = '11111111-1111-4111-8111-111111111111';
+
+const TARGET = '22222222-2222-4222-8222-222222222222';
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('better-auth/cookies', () => ({
@@ -14,24 +19,33 @@ vi.mock('better-auth/cookies', () => ({
 
 import { impersonateHandler, IMPERSONATION_SECONDS } from './infra-impersonation-plugin.service';
 
-const ADMIN = '11111111-1111-4111-8111-111111111111';
-const TARGET = '22222222-2222-4222-8222-222222222222';
-
-function context(overrides: { impersonatedBy?: string | null; userId?: string; target?: object | null } = {}) {
-	const createSession = vi.fn(async (_userId: string, _dont: boolean, extra: { expiresAt: Date }) => ({
-		id: 'new-session',
-		token: 'new-token',
-		expiresAt: extra.expiresAt
-	}));
+function context(
+	overrides: { impersonatedBy?: string | null; userId?: string; target?: object | null } = {}
+) {
+	const createSession = vi.fn(
+		async (_userId: string, _dont: boolean, extra: { expiresAt: Date }) => ({
+			id: 'new-session',
+			token: 'new-token',
+			expiresAt: extra.expiresAt
+		})
+	);
 	const ctx = {
 		body: { userId: overrides.userId ?? TARGET },
 		context: {
-			session: { user: { id: ADMIN }, session: { token: 'admin-token', impersonatedBy: overrides.impersonatedBy ?? null } },
+			session: {
+				user: { id: ADMIN },
+				session: { token: 'admin-token', impersonatedBy: overrides.impersonatedBy ?? null }
+			},
 			internalAdapter: {
-				findUserById: vi.fn(async () => (overrides.target === undefined ? { id: TARGET, name: 'Grace' } : overrides.target)),
+				findUserById: vi.fn(async () =>
+					overrides.target === undefined ? { id: TARGET, name: 'Grace' } : overrides.target
+				),
 				createSession
 			},
-			authCookies: { dontRememberToken: { name: 'dont_remember' }, sessionToken: { attributes: { httpOnly: true } } },
+			authCookies: {
+				dontRememberToken: { name: 'dont_remember' },
+				sessionToken: { attributes: { httpOnly: true } }
+			},
 			createAuthCookie: vi.fn((name: string) => ({ name: `ba.${name}` })),
 			secret: 'secret'
 		},
@@ -64,9 +78,15 @@ describe('impersonateHandler', () => {
 		expect(lasts).toBeGreaterThan((IMPERSONATION_SECONDS - 5) * 1000);
 		expect(lasts).toBeLessThanOrEqual(IMPERSONATION_SECONDS * 1000 + 1000);
 
-		expect(ctx.setSignedCookie).toHaveBeenCalledWith('ba.admin_session', 'admin-token:', 'secret', { httpOnly: true });
+		expect(ctx.setSignedCookie).toHaveBeenCalledWith('ba.admin_session', 'admin-token:', 'secret', {
+			httpOnly: true
+		});
 		expect(mocks.deleteSessionCookie).toHaveBeenCalled();
-		expect(mocks.setSessionCookie).toHaveBeenCalledWith(ctx, expect.objectContaining({ user: { id: TARGET, name: 'Grace' } }), true);
+		expect(mocks.setSessionCookie).toHaveBeenCalledWith(
+			ctx,
+			expect.objectContaining({ user: { id: TARGET, name: 'Grace' } }),
+			true
+		);
 	});
 
 	it('refuses to start while already impersonating', async () => {
@@ -89,5 +109,4 @@ describe('impersonateHandler', () => {
 		await expect(run(ctx)).rejects.toMatchObject({ statusCode: 404 });
 		expect(createSession).not.toHaveBeenCalled();
 	});
-
 });

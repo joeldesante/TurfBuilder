@@ -7,6 +7,13 @@ const posthog = vi.hoisted(() => ({
 	on: vi.fn(),
 	constructed: vi.fn()
 }));
+const OFF = { provider: 'none' as const, posthogHost: '', posthogToken: '' };
+
+const ON = {
+	provider: 'posthog' as const,
+	posthogHost: 'https://us.i.posthog.com',
+	posthogToken: 'phc_abc'
+};
 
 vi.mock('posthog-node', () => ({
 	PostHog: vi.fn(function (this: unknown, token: string, options: unknown) {
@@ -16,9 +23,6 @@ vi.mock('posthog-node', () => ({
 }));
 
 import { analytics, configureAnalytics, shutdownAnalytics } from './analytics.service';
-
-const OFF = { provider: 'none' as const, posthogHost: '', posthogToken: '' };
-const ON = { provider: 'posthog' as const, posthogHost: 'https://us.i.posthog.com', posthogToken: 'phc_abc' };
 
 beforeEach(async () => {
 	await shutdownAnalytics();
@@ -39,7 +43,10 @@ describe('analytics', () => {
 
 		expect(posthog.constructed).toHaveBeenCalledWith(
 			'phc_abc',
-			expect.objectContaining({ host: 'https://us.i.posthog.com', enableExceptionAutocapture: false })
+			expect.objectContaining({
+				host: 'https://us.i.posthog.com',
+				enableExceptionAutocapture: false
+			})
 		);
 		expect(posthog.capture).toHaveBeenCalledWith({
 			distinctId: 'u1',
@@ -72,7 +79,10 @@ describe('analytics', () => {
 
 	it('scrubs exceptions before they leave', async () => {
 		await configureAnalytics(ON);
-		analytics.captureException(new Error('Invalid recipient jane@example.org for "Riverside"'), 'u1');
+		analytics.captureException(
+			new Error('Invalid recipient jane@example.org for "Riverside"'),
+			'u1'
+		);
 
 		const [sent] = posthog.captureException.mock.calls[0];
 		expect(sent.message).toBe('Invalid recipient [email] for "?"');

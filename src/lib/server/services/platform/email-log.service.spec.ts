@@ -1,15 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const m = vi.hoisted(() => ({
-	pool: { query: vi.fn() },
+	pool: { query: vi.fn() }
 }));
-
-vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: m.pool }));
-import {
-	emailLogTotals,
-	queryEmailLogPage
-} from '$lib/server/services/platform/email-log.service';
-
 const row = {
 	id: 7,
 	recipient: 'ada@example.org',
@@ -19,6 +12,9 @@ const row = {
 	error: null,
 	created_at: new Date('2026-11-01T12:00:00Z')
 };
+
+vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: m.pool }));
+import { emailLogTotals, queryEmailLogPage } from '$lib/server/services/platform/email-log.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -61,7 +57,6 @@ describe('queryEmailLogPage', () => {
 		expect((await queryEmailLogPage({}, 99)).page).toBe(3);
 	});
 });
-
 
 describe('emailLogTotals', () => {
 	it('counts each status over the period, with zero for those missing', async () => {

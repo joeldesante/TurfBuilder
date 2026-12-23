@@ -1,11 +1,47 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const stored: BucketFilters = {
+	v: 2,
+	people: null,
+	locations: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Austin' }] }
+};
+
+const found = { rowCount: 1, rows: [{ id: BUCKET, filters: stored }] };
+
+/** Saved filters that no longer pass the schema. */
+const invalidFilters = { v: 2, people: 'nope', locations: null };
+
+const input = { name: 'Voters', slug: 'voters', filters: stored };
+
+const off = { enabled: false, matchType: 'ONE_OR_MORE' as const, conditions: [] };
+
+const legacyAustin = convertBucketFilter({
+	people: off,
+	locations: {
+		enabled: true,
+		matchType: 'ALL',
+		conditions: [{ filterId: 'city', qualifierId: 'is', value: 'Austin' }]
+	}
+});
+
+const legacyBroken = convertBucketFilter({
+	people: off,
+	locations: {
+		enabled: true,
+		matchType: 'ALL',
+		conditions: [{ filterId: 'city', qualifierId: 'contains', value: '50%' }]
+	}
+});
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -19,17 +55,6 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const stored: BucketFilters = {
-	v: 2,
-	people: null,
-	locations: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Austin' }] }
-};
-const found = { rowCount: 1, rows: [{ id: BUCKET, filters: stored }] };
-/** Saved filters that no longer pass the schema. */
-const invalidFilters = { v: 2, people: 'nope', locations: null };
 
 import type { BucketFilters } from '$lib/shared/types/filters.types';
 import { convertBucketFilter } from '$lib/server/services/lists/filter-converter.service';
@@ -60,8 +85,6 @@ import {
 	UnconvertibleBucketError
 } from '$lib/server/services/contacts/buckets.service';
 import { abacHandle } from '$lib/server/testing/abac.mock';
-
-const input = { name: 'Voters', slug: 'voters', filters: stored };
 
 /** Answers membership, the bucket-in-org lookup, and everything else with `rest`. */
 function stub(rest: (sql: string, values?: unknown[]) => unknown = () => found, member = true) {
@@ -260,24 +283,6 @@ describe('replaceBucket and updateBucket', () => {
 			status: 409
 		});
 	});
-});
-
-const off = { enabled: false, matchType: 'ONE_OR_MORE' as const, conditions: [] };
-const legacyAustin = convertBucketFilter({
-	people: off,
-	locations: {
-		enabled: true,
-		matchType: 'ALL',
-		conditions: [{ filterId: 'city', qualifierId: 'is', value: 'Austin' }]
-	}
-});
-const legacyBroken = convertBucketFilter({
-	people: off,
-	locations: {
-		enabled: true,
-		matchType: 'ALL',
-		conditions: [{ filterId: 'city', qualifierId: 'contains', value: '50%' }]
-	}
 });
 
 describe('buckets made before the filter editor', () => {

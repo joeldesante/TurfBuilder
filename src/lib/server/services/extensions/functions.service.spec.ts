@@ -1,6 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { env } = vi.hoisted(() => ({ env: {} as Record<string, string | undefined> }));
+const json = (body: unknown, status = 200) =>
+	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const JOB_ID = '79f863fe-c99e-4102-b210-01db3c779976';
+
+const k8s = {
+	namespace: 'turfbuilder',
+	image: 'ghcr.io/example/turfbuilder-import:staging',
+	secretName: 'turfbuilder-secrets-staging',
+	environment: 'staging'
+};
 vi.mock('$env/dynamic/private', () => ({ env }));
 
 import {
@@ -27,9 +38,6 @@ function provider(response: Response | Error) {
 		})
 	};
 }
-
-const json = (body: unknown, status = 200) =>
-	new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('createDigitalOceanProvider', () => {
 	it('starts a run without waiting, with the key and the args', async () => {
@@ -156,14 +164,6 @@ describe('invokeFunction', () => {
 		expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toContain('blocking=true');
 	});
 });
-
-const JOB_ID = '79f863fe-c99e-4102-b210-01db3c779976';
-const k8s = {
-	namespace: 'turfbuilder',
-	image: 'ghcr.io/example/turfbuilder-import:staging',
-	secretName: 'turfbuilder-secrets-staging',
-	environment: 'staging'
-};
 
 describe('buildJob', () => {
 	it('names the job after the import job and passes the arguments as environment', () => {

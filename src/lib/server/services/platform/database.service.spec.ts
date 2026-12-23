@@ -1,9 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 // Hoisted so the mock factory, which vitest lifts above this file's consts,
 // can still reach it.
 const { mockClient } = vi.hoisted(() => ({
@@ -11,6 +6,12 @@ const { mockClient } = vi.hoisted(() => ({
 		query: vi.fn(),
 		release: vi.fn()
 	}
+}));
+
+const validOrgId = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
 }));
 
 vi.mock('pg', () => ({
@@ -24,8 +25,6 @@ vi.mock('pg', () => ({
 }));
 
 import { withOrgTransaction } from './database.service';
-
-const validOrgId = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 beforeEach(() => {
 	vi.clearAllMocks();

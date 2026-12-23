@@ -11,7 +11,6 @@ import { getSetting } from '$lib/server/services/platform/system-settings.servic
 import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activity.service';
 import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin.service';
 import { organizationStatusGuard } from '$lib/server/services/access/organization-status-guard.service';
-import { logger } from '$lib/server/utils/logger.util';
 import { passkeyForHosts } from '$lib/server/utils/passkey.util';
 
 // Derived from buildAuth's own inferred return type rather than
@@ -29,7 +28,10 @@ async function buildAuth() {
 	let baseURLs: string[];
 	try {
 		const raw = (await getSetting('base_url')) ?? env.BETTER_AUTH_URL ?? 'http://localhost:5173';
-		baseURLs = raw.split('\n').map((s) => s.trim()).filter(Boolean);
+		baseURLs = raw
+			.split('\n')
+			.map((s) => s.trim())
+			.filter(Boolean);
 	} catch {
 		baseURLs = [env.BETTER_AUTH_URL ?? 'http://localhost:5173'];
 	}
@@ -41,13 +43,15 @@ async function buildAuth() {
 		// Before the settings table exists the default name is used.
 	}
 
-	const baseURL = (baseURLs.length === 1
-		? baseURLs[0]
-		: {
-			allowedHosts: baseURLs.map((u) => new URL(u).host),
-			protocol: 'https',
-			fallback: baseURLs[0]
-		}) as string;
+	const baseURL = (
+		baseURLs.length === 1
+			? baseURLs[0]
+			: {
+					allowedHosts: baseURLs.map((u) => new URL(u).host),
+					protocol: 'https',
+					fallback: baseURLs[0]
+				}
+	) as string;
 
 	const instance = betterAuth({
 		baseURL,
@@ -80,7 +84,8 @@ async function buildAuth() {
 					after: async (session) => {
 						// An admin signing in as someone is not that person signing in.
 						if ((session as { impersonatedBy?: string | null }).impersonatedBy) return;
-						const orgId = (session as { activeOrganizationId?: string | null }).activeOrganizationId;
+						const orgId = (session as { activeOrganizationId?: string | null })
+							.activeOrganizationId;
 						await recordEvent('user.signed_in', {
 							userId: session.userId,
 							orgId: orgId ?? null,

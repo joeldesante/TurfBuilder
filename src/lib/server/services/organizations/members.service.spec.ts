@@ -1,11 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { mockClient } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() }
+}));
+
+const { recordEvent } = vi.hoisted(() => ({
+	recordEvent: vi.fn(async () => undefined)
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const rows = [{ id: 'r1' }];
+
+// ---------------------------------------------------------------------------
+// Changing one member
+// ---------------------------------------------------------------------------
+
+const MEMBER = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() }
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -19,14 +32,7 @@ vi.mock('pg', () => ({
 		};
 	})
 }));
-
-const { recordEvent } = vi.hoisted(() => ({
-	recordEvent: vi.fn(async () => undefined)
-}));
 vi.mock('$lib/server/services/platform/activity.service', () => ({ recordEvent }));
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const rows = [{ id: 'r1' }];
 
 /**
  * Answers membership, the in-org lookups, the COUNT with `total`, and
@@ -146,12 +152,6 @@ describe('listMembers', () => {
 		expect(flat(sqlRun('LIMIT $3 OFFSET $4')![0])).toContain('ORDER BY lower(u.name), u.id LIMIT');
 	});
 });
-
-// ---------------------------------------------------------------------------
-// Changing one member
-// ---------------------------------------------------------------------------
-
-const MEMBER = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 /**
  * Answers the member lookup (requireMemberOrg) with a member of ORG, the

@@ -4,6 +4,12 @@ const m = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	client: { query: vi.fn() }
 }));
+const ORG = {
+	id: 'org-1',
+	name: 'Riverside',
+	slug: 'riverside',
+	suspended_at: null as Date | null
+};
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: m.pool,
@@ -14,13 +20,6 @@ import {
 	resolveRequestOrganization,
 	requireRequestOrganization
 } from '$lib/server/services/organizations/request-organization.service';
-
-const ORG = {
-	id: 'org-1',
-	name: 'Riverside',
-	slug: 'riverside',
-	suspended_at: null as Date | null
-};
 
 /** The member check answers `member`. */
 function membership(member = true) {

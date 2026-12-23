@@ -55,15 +55,31 @@ const SELECT = `
 	       (SELECT count(*)::int FROM universe.org_contact c
 	        WHERE c.schema_id = cs.id AND c.org_id = cs.org_id) AS contact_count
 	FROM universe.contact_schema cs`;
+const NAME_TAKEN = 'A schema with that name already exists.';
+
+const BAD_IDENTIFIER =
+	"The identifier must be one of the schema's text fields. Choose another field, or use the default.";
+
+const FIELD_NAME_TAKEN = 'Field names must be different, whatever their capital letters.';
+
+/** Longest search text used; more is cut off rather than refused. */
+export const MAX_SEARCH_LENGTH = 200;
+
+/** The joins every contact list reads, so search can see the identifier and the address. */
+const CONTACT_FROM = `
+	FROM universe.org_contact c
+	LEFT JOIN universe.contact_schema cs ON cs.id = c.schema_id AND cs.org_id = c.org_id
+	${currentAddressLeftJoin('c', 'a')}`;
+
+/**
+ * Ceiling on pins for one map. Past this the map shows the newest contacts, so
+ * a large import cannot be serialized into the browser at once.
+ */
+export const MAX_CONTACT_MARKERS = 5000;
 
 function isCode(e: unknown, code: string): boolean {
 	return (e as { code?: string })?.code === code;
 }
-
-const NAME_TAKEN = 'A schema with that name already exists.';
-const BAD_IDENTIFIER =
-	"The identifier must be one of the schema's text fields. Choose another field, or use the default.";
-const FIELD_NAME_TAKEN = 'Field names must be different, whatever their capital letters.';
 
 /** Writes a schema's fields, in the given order. */
 async function insertFields(
@@ -373,15 +389,6 @@ export async function deleteContactSchema(userId: string, schemaId: string): Pro
 	}
 }
 
-/** Longest search text used; more is cut off rather than refused. */
-export const MAX_SEARCH_LENGTH = 200;
-
-/** The joins every contact list reads, so search can see the identifier and the address. */
-const CONTACT_FROM = `
-	FROM universe.org_contact c
-	LEFT JOIN universe.contact_schema cs ON cs.id = c.schema_id AND cs.org_id = c.org_id
-	${currentAddressLeftJoin('c', 'a')}`;
-
 /** Makes LIKE wildcards in typed text match literally. */
 function escapeLike(text: string): string {
 	return text.replace(/[\\%_]/g, (ch) => '\\' + ch);
@@ -540,12 +547,6 @@ export async function listAllContacts(
 		return { items: rows.rows, totalCount, page, pageSize: PAGE_SIZE };
 	});
 }
-
-/**
- * Ceiling on pins for one map. Past this the map shows the newest contacts, so
- * a large import cannot be serialized into the browser at once.
- */
-export const MAX_CONTACT_MARKERS = 5000;
 
 /**
  * Pins for the org's current contacts that have a position, newest first, for

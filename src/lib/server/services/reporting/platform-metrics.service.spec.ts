@@ -1,9 +1,4 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
 const m = vi.hoisted(() => ({
 	pool: { query: vi.fn() },
 	timeSeries: vi.fn(),
@@ -14,17 +9,36 @@ const m = vi.hoisted(() => ({
 	emailLogTotals: vi.fn()
 }));
 
+const now = new Date('2026-10-20T12:00:00Z');
+
+const points = [
+	{ date: '2026-10-19', value: 2 },
+	{ date: '2026-10-20', value: 3 }
+];
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
+
 vi.mock('$lib/server/services/platform/database.service', () => ({ POOL: m.pool }));
-vi.mock('$lib/server/services/platform/mail.service', () => ({ isMailConfigured: vi.fn(async () => true) }));
-vi.mock('$lib/server/services/platform/storage.service', () => ({ isStorageConfigured: vi.fn(async () => false) }));
+vi.mock('$lib/server/services/platform/mail.service', () => ({
+	isMailConfigured: vi.fn(async () => true)
+}));
+vi.mock('$lib/server/services/platform/storage.service', () => ({
+	isStorageConfigured: vi.fn(async () => false)
+}));
 vi.mock('$lib/server/services/reporting/time-series.service', () => ({
 	timeSeries: m.timeSeries,
 	rollingActiveUsers: m.rollingActiveUsers,
 	countBefore: m.countBefore,
 	earliest: m.earliest
 }));
-vi.mock('$lib/server/services/platform/audit.service', () => ({ queryAuditPage: m.queryAuditPage }));
-vi.mock('$lib/server/services/platform/email-log.service', () => ({ emailLogTotals: m.emailLogTotals }));
+vi.mock('$lib/server/services/platform/audit.service', () => ({
+	queryAuditPage: m.queryAuditPage
+}));
+vi.mock('$lib/server/services/platform/email-log.service', () => ({
+	emailLogTotals: m.emailLogTotals
+}));
 vi.mock('$lib/server/services/platform/system-settings.service', () => ({
 	getExternalLinks: vi.fn(async () => [{ label: 'Analytics', url: 'https://a' }])
 }));
@@ -35,12 +49,6 @@ import {
 	getPlatformOverview,
 	resolveWindow
 } from '$lib/server/services/reporting/platform-metrics.service';
-
-const now = new Date('2026-10-20T12:00:00Z');
-const points = [
-	{ date: '2026-10-19', value: 2 },
-	{ date: '2026-10-20', value: 3 }
-];
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -154,5 +162,4 @@ describe('getPlatformOverview', () => {
 		});
 		expect(overview.externalLinks).toHaveLength(1);
 	});
-
 });

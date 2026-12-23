@@ -1,5 +1,4 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-import storybook from 'eslint-plugin-storybook';
 import checkFile from 'eslint-plugin-check-file';
 import abac from './eslint-rules/abac.js';
 
@@ -92,8 +91,7 @@ export default defineConfig(
 				MODULE_VARIABLES_AT_TOP,
 				{
 					selector: 'TSInterfaceDeclaration, TSTypeAliasDeclaration',
-					message:
-						'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
+					message: 'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
 				}
 			]
 		}

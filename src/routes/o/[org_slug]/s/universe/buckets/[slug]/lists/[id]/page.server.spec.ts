@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { getListDetail } = vi.hoisted(() => ({ getListDetail: vi.fn() }));
+const LIST = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$lib/server/services/lists/lists.service', () => ({ getListDetail }));
 
 import { load } from './+page.server';
-
-const LIST = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 function event(id = LIST, page?: string) {
 	const url = new URL(`https://x/o/acme/s/universe/buckets/b/lists/${id}`);

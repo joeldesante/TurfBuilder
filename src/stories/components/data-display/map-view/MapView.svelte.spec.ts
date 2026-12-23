@@ -53,6 +53,32 @@ const { mapHandlers, markerInstances, mapApi, popups, sourceData } = vi.hoisted(
 		}
 	};
 });
+const locations = [
+	{
+		id: 'loc-1',
+		name: 'Community Center',
+		address_line_1: '100 Main St',
+		city: 'Philadelphia',
+		latitude: 40.0259,
+		longitude: -75.2238
+	},
+	{
+		id: 'loc-2',
+		name: 'Public Library',
+		address_line_1: '250 Market St',
+		city: 'Philadelphia',
+		latitude: 40.031,
+		longitude: -75.218
+	}
+];
+
+const wards = {
+	id: 'layer-1',
+	name: 'Wards',
+	color: '#2f6fed',
+	labelField: null,
+	geojson: { type: 'FeatureCollection', features: [] }
+};
 
 vi.mock('maplibre-gl', () => {
 	// Constructor mocks use function expressions because arrow functions cannot
@@ -106,7 +132,11 @@ vi.mock('maplibre-gl', () => {
 	});
 
 	const Popup = vi.fn(function () {
-		const record = { content: null as HTMLElement | null, text: null as string | null, lngLat: null as unknown };
+		const record = {
+			content: null as HTMLElement | null,
+			text: null as string | null,
+			lngLat: null as unknown
+		};
 		popups.push(record);
 		const instance = {
 			setLngLat: (c: unknown) => {
@@ -148,33 +178,6 @@ vi.mock('$lib/theme.svelte', () => ({
 
 import maplibregl from 'maplibre-gl';
 import MapView from './MapView.svelte';
-
-const locations = [
-	{
-		id: 'loc-1',
-		name: 'Community Center',
-		address_line_1: '100 Main St',
-		city: 'Philadelphia',
-		latitude: 40.0259,
-		longitude: -75.2238
-	},
-	{
-		id: 'loc-2',
-		name: 'Public Library',
-		address_line_1: '250 Market St',
-		city: 'Philadelphia',
-		latitude: 40.031,
-		longitude: -75.218
-	}
-];
-
-const wards = {
-	id: 'layer-1',
-	name: 'Wards',
-	color: '#2f6fed',
-	labelField: null,
-	geojson: { type: 'FeatureCollection', features: [] }
-};
 
 function fireMapEvent(event: string, payload?: unknown) {
 	for (const handler of mapHandlers[event] ?? []) handler(payload);
@@ -314,7 +317,11 @@ test('draws dots on the canvas instead of pins when markerStyle is dot', async (
 });
 
 test('each pin is a named button that Enter selects', async () => {
-	const props = $state({ locations, selectedLocationId: null as string | null, class: 'w-96 h-96' });
+	const props = $state({
+		locations,
+		selectedLocationId: null as string | null,
+		class: 'w-96 h-96'
+	});
 	render(MapView, { props });
 
 	await loadMap();
@@ -329,7 +336,11 @@ test('each pin is a named button that Enter selects', async () => {
 });
 
 test('selects a clicked pin and opens its default popup', async () => {
-	const props = $state({ locations, selectedLocationId: null as string | null, class: 'w-96 h-96' });
+	const props = $state({
+		locations,
+		selectedLocationId: null as string | null,
+		class: 'w-96 h-96'
+	});
 	render(MapView, { props });
 
 	await loadMap();
@@ -400,9 +411,9 @@ test('colours each pin through variantFor', async () => {
 	expect(pins()[0].element.querySelector('.fill-location-contacted')).not.toBeNull();
 	expect(pins()[1].element.querySelector('.fill-location-no-contact')).not.toBeNull();
 	const [, spec] = mapApi.addSource.mock.calls.find((c) => c[0] === 'mv-points')!;
-	const variants = (spec as { data: { features: { properties: { variant: string } }[] } }).data.features.map(
-		(f) => f.properties.variant
-	);
+	const variants = (
+		spec as { data: { features: { properties: { variant: string } }[] } }
+	).data.features.map((f) => f.properties.variant);
 	expect(variants).toEqual(['contacted', 'no-contact']);
 });
 
@@ -412,7 +423,8 @@ test('reports a map click as a pin drop when pinDropMode is on', async () => {
 
 	await loadMap();
 	await vi.waitFor(() => {
-		if ((mapHandlers['click'] ?? []).length < 2) throw new Error('pin drop handler not registered yet');
+		if ((mapHandlers['click'] ?? []).length < 2)
+			throw new Error('pin drop handler not registered yet');
 	});
 	fireMapEvent('click', { point: { x: 1, y: 1 }, lngLat: { lat: 40.5, lng: -75.5 } });
 
@@ -464,7 +476,10 @@ test('draws each layer from its own source, top of the list on top', async () =>
 	await loadMap();
 
 	await vi.waitFor(() =>
-		expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.objectContaining({ type: 'geojson' }))
+		expect(mapApi.addSource).toHaveBeenCalledWith(
+			'mv-geo-layer-1',
+			expect.objectContaining({ type: 'geojson' })
+		)
 	);
 	expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-2', expect.anything());
 	// Moved from the bottom up, so the first layer is moved last and ends on top.
@@ -484,19 +499,27 @@ test('hides a layer that is not visible', async () => {
 	const props = $state({ layers: [{ ...wards, visible: true }], class: 'w-96 h-96' });
 	render(MapView, { props });
 	await loadMap();
-	await vi.waitFor(() => expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything()));
+	await vi.waitFor(() =>
+		expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything())
+	);
 
 	props.layers[0].visible = false;
 
 	await vi.waitFor(() =>
-		expect(mapApi.setLayoutProperty).toHaveBeenCalledWith('mv-geo-layer-1-fill', 'visibility', 'none')
+		expect(mapApi.setLayoutProperty).toHaveBeenCalledWith(
+			'mv-geo-layer-1-fill',
+			'visibility',
+			'none'
+		)
 	);
 });
 
 test('shows the properties of a clicked layer shape', async () => {
 	render(MapView, { props: { layers: [wards], class: 'w-96 h-96' } });
 	await loadMap();
-	await vi.waitFor(() => expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything()));
+	await vi.waitFor(() =>
+		expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything())
+	);
 
 	// Nothing at the point among the locations; a ward shape under it.
 	mapApi.queryRenderedFeatures.mockImplementation((...args: unknown[]) => {
@@ -523,7 +546,12 @@ test('adds the geolocate control only when asked', async () => {
 test('draws a draft pin for a location that does not exist yet and reports where it is dragged', async () => {
 	const onDraftMove = vi.fn();
 	render(MapView, {
-		props: { locations, draftPin: { latitude: 40.5, longitude: -75.5 }, onDraftMove, class: 'w-96 h-96' }
+		props: {
+			locations,
+			draftPin: { latitude: 40.5, longitude: -75.5 },
+			onDraftMove,
+			class: 'w-96 h-96'
+		}
 	});
 
 	await loadMap();
@@ -544,7 +572,12 @@ test('draws a draft pin for a location that does not exist yet and reports where
 test('reports the handle position continuously while it is dragged', async () => {
 	const onHandleDrag = vi.fn();
 	render(MapView, {
-		props: { locations, handle: { latitude: 40.5, longitude: -75.5 }, onHandleDrag, class: 'w-96 h-96' }
+		props: {
+			locations,
+			handle: { latitude: 40.5, longitude: -75.5 },
+			onHandleDrag,
+			class: 'w-96 h-96'
+		}
 	});
 
 	await loadMap();
@@ -576,7 +609,10 @@ test('reports the opening viewport, and again once the map settles', async () =>
 	render(MapView, { props: { locations, onViewportChange, class: 'w-96 h-96' } });
 
 	await loadMap();
-	expect(onViewportChange).toHaveBeenCalledWith({ west: -75.3, south: 39.9, east: -75.1, north: 40.1 }, 12);
+	expect(onViewportChange).toHaveBeenCalledWith(
+		{ west: -75.3, south: 39.9, east: -75.1, north: 40.1 },
+		12
+	);
 
 	onViewportChange.mockClear();
 	mapApi.getBounds.mockReturnValue({
@@ -616,7 +652,9 @@ test('opens on initialBounds rather than fitting to the locations', async () => 
 test('draws everything again after the map style is replaced', async () => {
 	render(MapView, { props: { locations, layers: [wards], class: 'w-96 h-96' } });
 	await loadMap();
-	await vi.waitFor(() => expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything()));
+	await vi.waitFor(() =>
+		expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything())
+	);
 	mapApi.addSource.mockClear();
 
 	fireMapEvent('style.load');
@@ -647,25 +685,38 @@ test('opens a list of the layers when layerToggles is on', async () => {
 test('hides a layer the viewer unchecks and shows it again when checked', async () => {
 	render(MapView, { props: { layers: [wards], layerToggles: true, class: 'w-96 h-96' } });
 	await loadMap();
-	await vi.waitFor(() => expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything()));
+	await vi.waitFor(() =>
+		expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-1', expect.anything())
+	);
 
 	await page.getByRole('button', { name: 'Layers' }).click();
 	await page.getByRole('checkbox', { name: 'Wards' }).click();
 
 	await vi.waitFor(() =>
-		expect(mapApi.setLayoutProperty).toHaveBeenCalledWith('mv-geo-layer-1-fill', 'visibility', 'none')
+		expect(mapApi.setLayoutProperty).toHaveBeenCalledWith(
+			'mv-geo-layer-1-fill',
+			'visibility',
+			'none'
+		)
 	);
 
 	await page.getByRole('checkbox', { name: 'Wards' }).click();
 
 	await vi.waitFor(() =>
-		expect(mapApi.setLayoutProperty).toHaveBeenLastCalledWith('mv-geo-layer-1-label', 'visibility', 'visible')
+		expect(mapApi.setLayoutProperty).toHaveBeenLastCalledWith(
+			'mv-geo-layer-1-label',
+			'visibility',
+			'visible'
+		)
 	);
 });
 
 test('draws server bubbles in their own source and zooms in two levels on a clicked one', async () => {
 	render(MapView, {
-		props: { clusters: [{ id: 'c1', latitude: 40, longitude: -75.2, count: 1200 }], class: 'w-96 h-96' }
+		props: {
+			clusters: [{ id: 'c1', latitude: 40, longitude: -75.2, count: 1200 }],
+			class: 'w-96 h-96'
+		}
 	});
 	await vi.waitFor(() => {
 		if (!mapHandlers['load']) throw new Error('map not initialized yet');
@@ -673,17 +724,28 @@ test('draws server bubbles in their own source and zooms in two levels on a clic
 	fireMapEvent('load');
 
 	await vi.waitFor(() =>
-		expect(mapApi.addSource).toHaveBeenCalledWith('mv-server-clusters', expect.objectContaining({ type: 'geojson' }))
+		expect(mapApi.addSource).toHaveBeenCalledWith(
+			'mv-server-clusters',
+			expect.objectContaining({ type: 'geojson' })
+		)
 	);
 	const [, spec] = mapApi.addSource.mock.calls.find((c) => c[0] === 'mv-server-clusters')!;
-	expect((spec as { data: { features: { properties: { point_count_abbreviated: string } }[] } }).data.features[0].properties.point_count_abbreviated).toBe('1.2k');
+	expect(
+		(spec as { data: { features: { properties: { point_count_abbreviated: string } }[] } }).data
+			.features[0].properties.point_count_abbreviated
+	).toBe('1.2k');
 
 	mapApi.queryRenderedFeatures.mockReturnValue([
-		{ properties: { server_cluster: true, id: 'c1' }, geometry: { type: 'Point', coordinates: [-75.2, 40] } }
+		{
+			properties: { server_cluster: true, id: 'c1' },
+			geometry: { type: 'Point', coordinates: [-75.2, 40] }
+		}
 	]);
 	fireMapEvent('click', { point: { x: 1, y: 1 }, lngLat: { lat: 40, lng: -75.2 } });
 
-	await vi.waitFor(() => expect(mapApi.easeTo).toHaveBeenCalledWith({ center: [-75.2, 40], zoom: 14 }));
+	await vi.waitFor(() =>
+		expect(mapApi.easeTo).toHaveBeenCalledWith({ center: [-75.2, 40], zoom: 14 })
+	);
 });
 
 describe('layers passed without their shapes', () => {
@@ -692,7 +754,9 @@ describe('layers passed without their shapes', () => {
 
 	test('start off and fetch nothing', async () => {
 		const loadLayer = vi.fn().mockResolvedValue(shapes);
-		render(MapView, { props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' } });
+		render(MapView, {
+			props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' }
+		});
 		await loadMap();
 
 		await page.getByRole('button', { name: 'Layers' }).click();
@@ -704,14 +768,19 @@ describe('layers passed without their shapes', () => {
 
 	test('are fetched once when turned on, then drawn', async () => {
 		const loadLayer = vi.fn().mockResolvedValue(shapes);
-		render(MapView, { props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' } });
+		render(MapView, {
+			props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' }
+		});
 		await loadMap();
 		await page.getByRole('button', { name: 'Layers' }).click();
 
 		await page.getByRole('checkbox', { name: 'Census' }).click();
 
 		await vi.waitFor(() =>
-			expect(mapApi.addSource).toHaveBeenCalledWith('mv-geo-layer-9', expect.objectContaining({ data: shapes }))
+			expect(mapApi.addSource).toHaveBeenCalledWith(
+				'mv-geo-layer-9',
+				expect.objectContaining({ data: shapes })
+			)
 		);
 		await page.getByRole('checkbox', { name: 'Census' }).click();
 		await page.getByRole('checkbox', { name: 'Census' }).click();
@@ -721,7 +790,9 @@ describe('layers passed without their shapes', () => {
 
 	test('turn back off when they cannot be fetched', async () => {
 		const loadLayer = vi.fn().mockRejectedValue(new Error('offline'));
-		render(MapView, { props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' } });
+		render(MapView, {
+			props: { layers: [summary], layerToggles: true, loadLayer, class: 'w-96 h-96' }
+		});
 		await loadMap();
 		await page.getByRole('button', { name: 'Layers' }).click();
 

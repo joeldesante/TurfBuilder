@@ -1,4 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const mocks = vi.hoisted(() => ({
+	updateSuggestedLocation: vi.fn(),
+	withdrawSuggestedLocation: vi.fn()
+}));
+
+const params = {
+	turf_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890',
+	entity_id: 'd1b2c3d4-e5f6-7890-abcd-ef1234567890'
+};
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,20 +22,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const mocks = vi.hoisted(() => ({
-	updateSuggestedLocation: vi.fn(),
-	withdrawSuggestedLocation: vi.fn()
-}));
-
 vi.mock('$lib/server/services/canvassing/canvass.service', () => mocks);
 
 import { DELETE, PATCH } from './+server';
-
-const params = {
-	turf_id: 'c1b2c3d4-e5f6-7890-abcd-ef1234567890',
-	entity_id: 'd1b2c3d4-e5f6-7890-abcd-ef1234567890'
-};
-const signedIn = { user: { id: 'u1' } };
 
 function call(
 	handler: (event: never) => Response | Promise<Response>,
