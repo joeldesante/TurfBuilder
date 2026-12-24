@@ -132,7 +132,7 @@ async function buildAuth() {
 				accountId: 'account_id',
 				providerId: 'provider_id',
 				accessToken: 'access_token',
-				refresh_token: 'refresh_token',
+				refreshToken: 'refresh_token',
 				accessTokenExpiresAt: 'access_token_expires_at',
 				refreshTokenExpiresAt: 'refresh_token_expires_at',
 				idToken: 'id_token',
@@ -165,7 +165,9 @@ async function buildAuth() {
 						modelName: 'two_factor',
 						fields: {
 							userId: 'user_id',
-							backupCodes: 'backup_codes'
+							backupCodes: 'backup_codes',
+							failedVerificationCount: 'failed_verification_count',
+							lockedUntil: 'locked_until'
 						}
 					},
 					user: {
