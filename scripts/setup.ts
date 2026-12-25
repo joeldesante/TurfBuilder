@@ -35,6 +35,7 @@ const cli = meow({
 	  --mail-transport <kind>     direct or ses (left as it is when not given)
 	  --mail-domain <domain>      Domain outgoing mail is sent from
 	  --ses-region <region>       AWS region for SES
+	  --grant-system <email>      Give an existing user system-wide access, and do nothing else
 	  --no-input                  Never ask questions; fail if a value is missing
 	  --debug                     Show the full error when something fails
 	  -h, --help                  Show this help
@@ -53,6 +54,9 @@ const cli = meow({
 	    $ echo "$ADMIN_PASSWORD" | npm run setup -- --no-input --password-stdin \\
 	        --base-url https://turf.example.org --admin-name "Ada Lovelace" \\
 	        --admin-username ada --admin-email ada@example.org
+
+	  Let another user manage the infrastructure settings:
+	    $ npm run setup -- --grant-system grace@example.org
 `,
 	allowUnknownFlags: false,
 	flags: {
@@ -66,6 +70,7 @@ const cli = meow({
 		mailTransport: { type: 'string' },
 		mailDomain: { type: 'string' },
 		sesRegion: { type: 'string' },
+		grantSystem: { type: 'string' },
 		input: { type: 'boolean', default: true },
 		debug: { type: 'boolean', default: false }
 	}
@@ -209,6 +214,17 @@ async function readStdin(): Promise<string> {
 
 const step = (text: string) => console.error(`${ui.green('✓')} ${text}`);
 
+/** Gives a user every action on every platform resource, which is what /infra checks. Safe to repeat. */
+async function grantSystemAccess(db: pg.Pool | pg.PoolClient, userId: string): Promise<void> {
+	await db.query(
+		`INSERT INTO public.abac_grant (organization_id, resource_type, grantee_type, grantee_id, actions)
+		 VALUES (NULL, '*', 'user', $1, ARRAY['*'])
+		 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+		 DO UPDATE SET actions = EXCLUDED.actions`,
+		[userId]
+	);
+}
+
 async function main() {
 	// Check what was typed before anything else, so a typo costs nothing.
 	const given = {
@@ -217,7 +233,8 @@ async function main() {
 		adminName: fromFlag('admin-name', flags.adminName, fields.name),
 		adminUsername: fromFlag('admin-username', flags.adminUsername, fields.username),
 		adminEmail: fromFlag('admin-email', flags.adminEmail, fields.email),
-		mailTransport: fromFlag('mail-transport', flags.mailTransport, fields.mailTransport)
+		mailTransport: fromFlag('mail-transport', flags.mailTransport, fields.mailTransport),
+		grantSystem: fromFlag('grant-system', flags.grantSystem, fields.email)
 	};
 	let stdinPassword: string | undefined;
 	if (flags.passwordStdin) {
@@ -241,6 +258,20 @@ async function main() {
 		);
 		if (!schema.rows[0].ok) throw notMigrated;
 		step('Database is migrated');
+
+		if (given.grantSystem !== undefined) {
+			const email = given.grantSystem.toLowerCase();
+			const user = await pool.query<{ id: string }>(
+				`SELECT id FROM auth."user" WHERE lower(email) = $1 AND deleted_at IS NULL`,
+				[email]
+			);
+			if (user.rows.length === 0) {
+				throw new SetupError(`No user has the email ${email}.`, 'They need an account before they can be given access.');
+			}
+			await grantSystemAccess(pool, user.rows[0].id);
+			console.log(`${email} now has system-wide access.`);
+			return;
+		}
 
 		const existing = await pool.query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM auth."user"`);
 		const adminNeeded = existing.rows[0].n === 0;
@@ -354,6 +385,9 @@ async function main() {
 					 VALUES ($1::uuid, $1::text, 'credential', $2)`,
 					[userId, admin.passwordHash]
 				);
+
+				// A system-wide grant of everything, so the first admin can use /infra.
+				await grantSystemAccess(client, userId);
 
 				// The app records this when someone signs up, so the dashboards count the admin too.
 				await client.query(

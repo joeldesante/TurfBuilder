@@ -112,4 +112,24 @@ export interface AbacHandle<Verb extends string> {
 	): Promise<void>;
 }
 
+/**
+ * The access check for a platform resource type that belongs to no org, made
+ * with `abacSystemResource`. Only system-wide grants count: being an admin of
+ * an org gives nothing here.
+ */
+export interface AbacSystemHandle<Verb extends string> {
+	/** The resource type, such as `system_setting`. */
+	readonly type: string;
+	/** Throws 403 unless the user may perform `verb` on the type. */
+	require(userId: string, verb: Verb): Promise<void>;
+	/** Whether `require` would pass, for showing only what the user may see. */
+	can(userId: string, verb: Verb): Promise<boolean>;
+	/**
+	 * Grants `verbs` on the type to a user, adding to any they already have.
+	 * `client` must come from `withTransaction`: row-level security refuses a
+	 * system grant while an org is set. The caller checks who may do this.
+	 */
+	grant(client: PoolClient, userId: string, verbs: Verb[]): Promise<void>;
+}
+
 export type Grant = { grantee_type: 'user' | 'role'; grantee_id: string; actions: string[] };

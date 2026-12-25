@@ -1,4 +1,3 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import type { PoolClient } from 'pg';
@@ -19,6 +18,10 @@ import type { UpdateUserInput, SuspendUserInput } from '$lib/shared/schemas/plat
 import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
 import type { AuditEntry } from '$lib/shared/types/audit.types';
 import type { UserRowRecord } from '$lib/server/types/platform-users.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const users = abacSystemResource('platform_user');
+const emailLog = abacSystemResource('email_log');
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -107,7 +110,11 @@ function filterSql(filters: UserFilters) {
 	return { where: `WHERE ${clauses.join(' AND ')}`, params };
 }
 
-/** One page of users. No access check; callers have made one. */
+/**
+ * One page of users. No access check; callers have made one.
+ *
+ * @abac-public internal: the calling service checked access
+ */
 export async function queryUsersPage(
 	filters: UserFilters,
 	requested: number,
@@ -140,12 +147,13 @@ export async function queryUsersPage(
 	return { items: result.rows.map(toRow), totalCount, page, pageSize };
 }
 
-/** The users list. 403 without `access`. */
+/** The users list. 403 without a system grant. */
 export async function listUsers(
 	userId: string,
 	filters: UserFilters,
 	page: number
 ): Promise<Page<PlatformUserRow>> {
+	await users.require(userId, 'read');
 	return queryUsersPage(filters, page);
 }
 
@@ -186,8 +194,9 @@ async function findUser(targetId: string): Promise<PlatformUserDetail> {
 	};
 }
 
-/** One user's detail page. 403 without `access`, 404 for an unknown user. */
+/** One user's detail page. 403 without a system grant, 404 for an unknown user. */
 export async function getUser(userId: string, targetId: string): Promise<PlatformUserDetail> {
+	await users.require(userId, 'read');
 	return findUser(targetId);
 }
 
@@ -199,6 +208,7 @@ export async function listUserMemberships(
 	userId: string,
 	targetId: string
 ): Promise<UserMembership[]> {
+	await users.require(userId, 'read');
 	const result = await POOL.query<{
 		member_id: string;
 		organization_id: string;
@@ -237,8 +247,9 @@ export async function listUserMemberships(
 	);
 }
 
-/** The user's sessions that have not expired, newest first. 403 without `access`. */
+/** The user's sessions that have not expired, newest first. 403 without a system grant. */
 export async function listUserSessions(userId: string, targetId: string): Promise<UserSession[]> {
+	await users.require(userId, 'read');
 	await findUser(targetId);
 
 	const result = await POOL.query<{
@@ -278,6 +289,7 @@ export async function listUserActivity(
 	targetId: string,
 	page: number
 ): Promise<Page<ActivityEntry>> {
+	await users.require(userId, 'read');
 	return queryActivityPage({ userId: targetId }, page);
 }
 
@@ -286,6 +298,8 @@ export async function listUserEmails(
 	targetId: string,
 	page: number
 ): Promise<Page<EmailLogEntry>> {
+	await users.require(userId, 'read');
+	await emailLog.require(userId, 'read');
 	const user = await findUser(targetId);
 	return queryEmailLogPage({ recipient: user.email }, page, 25);
 }
@@ -295,6 +309,7 @@ export async function listUserAudit(
 	targetId: string,
 	page: number
 ): Promise<Page<AuditEntry>> {
+	await users.require(userId, 'read');
 	return listAuditEventsFor(userId, { type: 'user', id: targetId }, page);
 }
 
@@ -311,6 +326,7 @@ export async function revokeUserSessions(
 	targetId: string,
 	keepSessionId?: string
 ): Promise<number> {
+	await users.require(userId, 'update');
 	await findUser(targetId);
 	return withTransaction(async (client) => {
 		const result = await client.query(
@@ -330,6 +346,7 @@ export async function revokeUserSessions(
 
 /** Ends one session. 404 for an unknown session. */
 export async function revokeSession(userId: string, sessionId: string): Promise<void> {
+	await users.require(userId, 'update');
 	const owner = await POOL.query<{ user_id: string }>(
 		`SELECT user_id FROM auth.session WHERE id = $1`,
 		[sessionId]
@@ -361,6 +378,7 @@ export async function updateUser(
 	targetId: string,
 	input: UpdateUserInput
 ): Promise<PlatformUserDetail> {
+	await users.require(userId, 'update');
 	const before = await findChangeable(targetId);
 	const sets: string[] = [];
 	const params: unknown[] = [];
@@ -422,6 +440,7 @@ async function requireMail(): Promise<void> {
 
 /** Emails the user a password reset link through the normal reset flow. */
 export async function sendPasswordReset(userId: string, targetId: string): Promise<void> {
+	await users.require(userId, 'update');
 	const user = await findChangeable(targetId);
 	await requireMail();
 
@@ -439,6 +458,7 @@ export async function sendPasswordReset(userId: string, targetId: string): Promi
 
 /** Emails the user a new verification link. 409 when already verified. */
 export async function sendVerificationEmail(userId: string, targetId: string): Promise<void> {
+	await users.require(userId, 'update');
 	const user = await findChangeable(targetId);
 	if (user.emailVerified) throw error(409, 'This email is already verified.');
 	await requireMail();
@@ -455,6 +475,7 @@ export async function sendVerificationEmail(userId: string, targetId: string): P
 
 /** Turns two-factor sign-in off, for someone locked out of their authenticator. */
 export async function resetTwoFactor(userId: string, targetId: string): Promise<void> {
+	await users.require(userId, 'update');
 	const user = await findChangeable(targetId);
 	if (!user.twoFactorEnabled) throw error(409, 'Two-factor sign-in is not on for this user.');
 
@@ -484,6 +505,7 @@ export async function suspendUser(
 	targetId: string,
 	input: SuspendUserInput
 ): Promise<PlatformUserDetail> {
+	await users.require(userId, 'update');
 	if (userId === targetId) throw error(400, 'You cannot suspend yourself.');
 	await findChangeable(targetId);
 
@@ -515,6 +537,7 @@ export async function suspendUser(
 
 /** Lifts a suspension. */
 export async function unsuspendUser(userId: string, targetId: string): Promise<PlatformUserDetail> {
+	await users.require(userId, 'update');
 	const user = await findChangeable(targetId);
 	if (!user.suspended) throw error(409, 'This user is not suspended.');
 
@@ -571,6 +594,7 @@ export async function deleteUser(
 	targetId: string,
 	confirmEmail: string
 ): Promise<void> {
+	await users.require(userId, 'delete');
 	if (userId === targetId) throw error(400, 'You cannot delete your own account here.');
 	const user = await findChangeable(targetId);
 	if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {

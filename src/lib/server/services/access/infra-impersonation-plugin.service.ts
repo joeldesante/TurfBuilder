@@ -1,9 +1,11 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
 import type { ImpersonateContext } from '$lib/server/types/infra-impersonation-plugin.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const users = abacSystemResource<'impersonate'>('platform_user');
 
 /** How long an impersonation session lasts before the admin has to start again. */
 export const IMPERSONATION_SECONDS = 60 * 60;
@@ -17,6 +19,10 @@ export async function impersonateHandler(ctx: ImpersonateContext) {
 	if (!admin) throw new APIError('UNAUTHORIZED', { message: 'Sign in first.' });
 	if ((admin.session as { impersonatedBy?: string | null }).impersonatedBy) {
 		throw new APIError('FORBIDDEN', { message: 'Stop impersonating before starting again.' });
+	}
+	// better-auth also serves this endpoint under /api/auth, past startImpersonation.
+	if (!(await users.can(admin.user.id, 'impersonate'))) {
+		throw new APIError('FORBIDDEN', { message: 'You do not have permission to do this.' });
 	}
 	if (ctx.body.userId === admin.user.id) {
 		throw new APIError('BAD_REQUEST', { message: 'You cannot impersonate yourself.' });
@@ -56,13 +62,15 @@ export async function impersonateHandler(ctx: ImpersonateContext) {
 }
 
 /**
- * Lets an infra admin with `users.impersonate` sign in as another user.
+ * Lets someone with a system grant of `platform_user:impersonate` sign in as another user.
  *
- * It does what the admin plugin's impersonateUser does, but checks our infra
- * permissions instead of better-auth roles, which this app does not use. The
+ * It does what the admin plugin's impersonateUser does, but checks system
+ * grants instead of better-auth roles, which this app does not use. The
  * session it creates carries `impersonatedBy` and the admin's own session is
  * kept in the admin plugin's `admin_session` cookie, so the admin plugin's
  * stopImpersonating restores it unchanged.
+ *
+ * @abac-public builds the plugin; impersonateHandler checks each request
  */
 export function infraImpersonation() {
 	return {

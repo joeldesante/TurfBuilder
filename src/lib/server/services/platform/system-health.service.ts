@@ -1,10 +1,12 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { env } from '$env/dynamic/private';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { isStorageConfigured } from '$lib/server/services/platform/storage.service';
 import { emailLogTotals } from '$lib/server/services/platform/email-log.service';
 import type { SystemHealth } from '$lib/shared/types/system-health.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const systemHealth = abacSystemResource('system_health');
 
 /** "PostgreSQL 16.2 on x86_64..." as "16.2". */
 function shortVersion(full: string): string {
@@ -15,9 +17,10 @@ function shortVersion(full: string): string {
  * How the running instance is doing: runtime, database size and pool, and
  * whether the things the app depends on are set up. Each probe that can fail
  * degrades to an "unknown" value so one broken dependency does not hide the
- * rest. 403 without `access`.
+ * rest. 403 without a system grant.
  */
 export async function getSystemHealth(userId: string): Promise<SystemHealth> {
+	await systemHealth.require(userId, 'read');
 
 	const [version, postgis, size, tables, documents, mailConfigured, storageConfigured, emails] = await Promise.all([
 		POOL.query<{ v: string }>(`SELECT version() AS v`),

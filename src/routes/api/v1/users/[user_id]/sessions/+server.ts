@@ -6,8 +6,8 @@ import { listUserSessions, revokeUserSessions } from '$lib/server/services/platf
 /**
  * The user's sessions that have not expired, newest first.
  *
- * @auth infra access
- * @returns `UserSession[]`. 400 for an invalid id, 401 when signed out, 403 without infra access, 404 for an unknown user
+ * @auth system grant of `platform_user:read`
+ * @returns `UserSession[]`. 400 for an invalid id, 401 when signed out, 403 without the grant, 404 for an unknown user
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);
@@ -17,8 +17,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 /**
  * Signs the user out everywhere. Revoking your own sessions keeps the one making the request.
  *
- * @auth infra users.manage
- * @returns `{ revoked: number }`. 403 without users.manage, 404 for an unknown user
+ * @auth system grant of `platform_user:update`
+ * @returns `{ revoked: number }`. 403 without the grant, 404 for an unknown user
  */
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

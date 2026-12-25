@@ -6,8 +6,8 @@ import { listOrgInvitations } from '$lib/server/services/platform/platform-organ
 /**
  * Pending email invitations and open invite links.
  *
- * @auth infra access
- * @returns `{ invitations: OrgInvitation[], links: OrgInviteLink[] }`. 400 for an invalid id, 403 without infra access, 404 for an unknown org
+ * @auth system grant of `platform_organization:read`
+ * @returns `{ invitations: OrgInvitation[], links: OrgInviteLink[] }`. 400 for an invalid id, 403 without the grant, 404 for an unknown org
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

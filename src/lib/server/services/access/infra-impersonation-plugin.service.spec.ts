@@ -17,6 +17,7 @@ vi.mock('better-auth/cookies', () => ({
 	setSessionCookie: mocks.setSessionCookie
 }));
 
+import { abacSystemHandle } from '$lib/server/testing/abac.mock';
 import { impersonateHandler, IMPERSONATION_SECONDS } from './infra-impersonation-plugin.service';
 
 function context(
@@ -93,6 +94,15 @@ describe('impersonateHandler', () => {
 		const { ctx, createSession } = context({ impersonatedBy: 'someone' });
 
 		await expect(run(ctx)).rejects.toMatchObject({ statusCode: 403 });
+		expect(createSession).not.toHaveBeenCalled();
+	});
+
+	it('refuses someone without the impersonate grant, even when called through better-auth', async () => {
+		const { ctx, createSession } = context();
+		abacSystemHandle('platform_user').can.mockResolvedValueOnce(false);
+
+		await expect(run(ctx)).rejects.toMatchObject({ statusCode: 403 });
+		expect(abacSystemHandle('platform_user').can).toHaveBeenCalledWith(ADMIN, 'impersonate');
 		expect(createSession).not.toHaveBeenCalled();
 	});
 

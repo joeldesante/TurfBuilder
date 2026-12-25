@@ -7,8 +7,8 @@ import { getSystemSettings, updateSystemSettings } from '$lib/server/services/pl
 /**
  * Every registered system setting with its stored value, or its default when it has never been saved.
  *
- * @auth infra settings.manage
- * @returns `SystemSettingValue[]`. 401 when signed out, 403 without settings.manage
+ * @auth system grant of `system_setting:read`
+ * @returns `SystemSettingValue[]`. 401 when signed out, 403 without the grant
  */
 export const GET: RequestHandler = async ({ locals }) => {
 	return json(await getSystemSettings(requireUser(locals)));
@@ -17,9 +17,9 @@ export const GET: RequestHandler = async ({ locals }) => {
 /**
  * Saves any subset of settings. Each value is checked against its own definition, and nothing is saved if any is invalid.
  *
- * @auth infra settings.manage
+ * @auth system grant of `system_setting:update`
  * @body {object} - Setting keys mapped to their new text values
- * @returns `{ saved: string[], restartRequired: boolean }`. 400 with `errors` mapping each bad key to a message, 403 without settings.manage
+ * @returns `{ saved: string[], restartRequired: boolean }`. 400 with `errors` mapping each bad key to a message, 403 without the grant
  */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
 	const userId = requireUser(locals);

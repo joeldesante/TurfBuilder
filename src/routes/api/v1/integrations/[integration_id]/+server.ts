@@ -11,9 +11,9 @@ const patchSchema = z.object({ enabled: z.boolean() });
 /**
  * Turns an integration on or off for every organization on the instance.
  *
- * @auth infra settings.manage
+ * @auth system grant of `system_setting:update`
  * @body enabled {boolean}
- * @returns `{ enabled }`. 400 for an invalid id or body, 401 when signed out, 403 without `settings.manage`, 404 for an unknown integration
+ * @returns `{ enabled }`. 400 for an invalid id or body, 401 when signed out, 403 without the grant, 404 for an unknown integration
  */
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

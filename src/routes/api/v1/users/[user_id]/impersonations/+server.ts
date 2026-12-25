@@ -9,8 +9,8 @@ import { analytics } from '$lib/server/services/platform/analytics/analytics.ser
  * session cookie; the caller's own session is restored by
  * DELETE /api/v1/impersonations/current.
  *
- * @auth infra users.impersonate
- * @returns `{ userId, expiresAt }`. 400 for an invalid id or yourself, 403 without users.impersonate or for an infra admin, 404 for an unknown user, 409 for a deleted account
+ * @auth system grant of `platform_user:impersonate`
+ * @returns `{ userId, expiresAt }`. 400 for an invalid id or yourself, 403 without the grant or for an infra admin, 404 for an unknown user, 409 for a deleted account
  */
 export const POST: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

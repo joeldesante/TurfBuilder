@@ -1,10 +1,7 @@
-import { buildInfraNav } from '$lib/shared/utils/infra-nav.util';
-import { getExternalLinks } from '$lib/server/services/platform/system-settings.service';
+import { getInfraMenu } from '$lib/server/services/platform/infra-menu.service';
 
 export async function load({ locals }) {
-	const infraMenu = locals.user
-		? { groups: buildInfraNav(await getExternalLinks().catch(() => [])) }
-		: null;
+	const infraMenu = locals.user ? await getInfraMenu(locals.user.id) : null;
 
 	return {
 		config: locals.config ?? null,

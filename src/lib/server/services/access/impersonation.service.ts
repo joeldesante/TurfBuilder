@@ -1,8 +1,10 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { audit } from '$lib/server/services/platform/audit.service';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const users = abacSystemResource<'impersonate'>('platform_user');
 
 function statusOf(e: unknown): number | undefined {
 	const err = e as { statusCode?: number; status?: number | string };
@@ -14,13 +16,15 @@ function statusOf(e: unknown): number | undefined {
 /**
  * Signs the admin in as the user for an hour. better-auth swaps the session
  * cookie through the request's cookies (sveltekitCookies), keeping the admin's
- * own session to restore when they stop. 403 without `users.impersonate`.
+ * own session to restore when they stop. 403 without a system
+ * grant of `platform_user:impersonate`.
  */
 export async function startImpersonation(
 	userId: string,
 	targetId: string,
 	headers: Headers
 ): Promise<{ userId: string; expiresAt: string }> {
+	await users.require(userId, 'impersonate');
 
 	const target = await POOL.query<{ name: string; email: string; deleted_at: Date | null }>(
 		`SELECT name, email, deleted_at FROM auth.user WHERE id = $1`,
@@ -59,6 +63,8 @@ export async function startImpersonation(
  * Ends the impersonation and restores the admin's own session. Answers 409
  * when the caller is not impersonating anyone. Returns who was impersonated,
  * so the client can go back to their page.
+ *
+ * @abac-public the impersonating session is the check: it names the admin it came from
  */
 export async function stopImpersonation(
 	locals: App.Locals,

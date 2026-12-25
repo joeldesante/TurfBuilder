@@ -8,8 +8,8 @@ import { getEmailTemplate, updateEmailTemplate } from '$lib/server/services/plat
 /**
  * One email template with its subject, body, variables, and sample values.
  *
- * @auth infra settings.manage
- * @returns `EmailTemplateDetail`. 400 for a malformed key, 403 without settings.manage, 404 for an unknown template
+ * @auth system grant of `email_template:read`
+ * @returns `EmailTemplateDetail`. 400 for a malformed key, 403 without the grant, 404 for an unknown template
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);
@@ -19,10 +19,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 /**
  * Replaces a template's subject and body.
  *
- * @auth infra settings.manage
+ * @auth system grant of `email_template:update`
  * @body subject {string} - The subject line, with optional {{variables}}
  * @body htmlBody {string} - The HTML body, with optional {{variables}}
- * @returns the saved `EmailTemplateDetail`. 400 for an invalid body, 403 without settings.manage, 404 for an unknown template
+ * @returns the saved `EmailTemplateDetail`. 400 for an invalid body, 403 without the grant, 404 for an unknown template
  */
 export const PUT: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

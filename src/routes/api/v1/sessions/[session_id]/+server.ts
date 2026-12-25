@@ -5,8 +5,8 @@ import { revokeSession } from '$lib/server/services/platform/platform-users.serv
 /**
  * Ends one session.
  *
- * @auth infra users.manage
- * @returns 204. 400 for an invalid id, 401 when signed out, 403 without users.manage, 404 for an unknown session
+ * @auth system grant of `platform_user:update`
+ * @returns 204. 400 for an invalid id, 401 when signed out, 403 without the grant, 404 for an unknown session
  */
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

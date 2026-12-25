@@ -1,4 +1,4 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
+// @abac-public-file records activity; its one reader, queryActivityPage, is for services that already checked access
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import type { PoolClient } from 'pg';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';

@@ -14,7 +14,7 @@ const tester = new RuleTester({ languageOptions: { parser: ts.parser } });
 const HANDLE = `const surveys = abacResource('survey');`;
 
 tester.run('handle-declaration', abac.rules['handle-declaration'], {
-	valid: [HANDLE, `const turfs = abacResource<'canvass'>('turf');`],
+	valid: [HANDLE, `const turfs = abacResource<'canvass'>('turf');`, `const settings = abacSystemResource('system_setting');`],
 	invalid: [
 		{ code: `let surveys = abacResource('survey');`, errors: 1 },
 		{ code: `function f() { const surveys = abacResource('survey'); }`, errors: 1 },
@@ -33,6 +33,8 @@ tester.run('require-guard', abac.rules['require-guard'], {
 		export const readSurvey = async (userId, orgId, id) => {
 			await withOrgTransaction(orgId, async () => surveys.require(userId, orgId, id, 'read'));
 		};`,
+		`const settings = abacSystemResource('system_setting');
+		export async function readSettings(userId) { await settings.require(userId, 'read'); }`,
 		`/** Builds a link. @abac-public returns no org data */
 		export function surveyUrl(id) { return '/s/' + id; }`,
 		`// @abac-public-file mail has no org data

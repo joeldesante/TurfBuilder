@@ -1,9 +1,15 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { POOL } from '$lib/server/services/platform/database.service';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
 
-/** One page of the email log, newest first. No access check; callers have made one. */
+const emailLog = abacSystemResource('email_log');
+
+/**
+ * One page of the email log, newest first. No access check; callers have made one.
+ *
+ * @abac-public internal: the calling service checked access
+ */
 export async function queryEmailLogPage(
 	filters: EmailLogFilters,
 	requested: number,
@@ -61,17 +67,19 @@ export async function queryEmailLogPage(
 	};
 }
 
-/** The email log page. 403 without `settings.manage`. */
+/** The email log page. 403 without a system grant. */
 export async function listEmailLog(
 	userId: string,
 	filters: EmailLogFilters,
 	page: number
 ): Promise<Page<EmailLogEntry>> {
+	await emailLog.require(userId, 'read');
 	return queryEmailLogPage(filters, page);
 }
 
 /** Templates that appear in the log, for the template filter. */
 export async function emailLogTemplates(userId: string): Promise<string[]> {
+	await emailLog.require(userId, 'read');
 	const result = await POOL.query<{ template: string }>(
 		`SELECT key AS template FROM email_template
 		 UNION
@@ -81,7 +89,11 @@ export async function emailLogTemplates(userId: string): Promise<string[]> {
 	return result.rows.map((r) => r.template);
 }
 
-/** How many emails were sent, skipped, and failed in the last `days` days. */
+/**
+ * How many emails were sent, skipped, and failed in the last `days` days.
+ *
+ * @abac-public internal: counts for services that checked access
+ */
 export async function emailLogTotals(days: number): Promise<Record<EmailLogEntry['status'], number>> {
 	const result = await POOL.query<{ status: EmailLogEntry['status']; count: string }>(
 		`SELECT status, COUNT(*) AS count FROM email_log

@@ -1,4 +1,3 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { env } from '$env/dynamic/private';
 import { z } from 'zod';
@@ -21,13 +20,20 @@ import type {
 } from '$lib/shared/types/system-settings.types';
 import type { ExternalLink } from '$lib/shared/types/infra.types';
 import type { ErrorCode } from '$lib/shared/registries/error-codes.registry';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const systemSettings = abacSystemResource('system_setting');
 
 /** Settings the app cannot serve without; `npm run setup` saves them. */
 const REQUIRED: (keyof PublicSettings)[] = ['base_url', 'application_name'];
 
 const settingsCache = new Cache<Map<string, StoredSetting>>(5000);
 
-/** Forgets the cached settings so the next read goes to the database. */
+/**
+ * Forgets the cached settings so the next read goes to the database.
+ *
+ * @abac-public returns nothing; the next read is only slower
+ */
 export function clearSettingsCache(): void {
 	settingsCache.clear();
 }
@@ -45,10 +51,20 @@ function valueOrDefault(stored: Map<string, StoredSetting>, key: string): string
 	return stored.get(key)?.value ?? SETTINGS_BY_KEY.get(key)?.defaultValue ?? '';
 }
 
+/**
+ * One stored setting, for server code.
+ *
+ * @abac-public the app reads its own configuration; callers never return it to a user unchecked
+ */
 export async function getSetting(key: string): Promise<string | undefined> {
 	return (await loadStoredSettings()).get(key)?.value;
 }
 
+/**
+ * Several stored settings, for server code.
+ *
+ * @abac-public the app reads its own configuration; callers never return it to a user unchecked
+ */
 export async function getMultipleSettings(keys: string[]): Promise<Record<string, string>> {
 	const settings = await loadStoredSettings();
 	return Object.fromEntries(
@@ -73,7 +89,10 @@ export async function saveSettings(
 	);
 }
 
+/** Every registered setting with its value. 403 without a system grant of `system_setting:read`. */
 export async function getSystemSettings(userId: string): Promise<SystemSettingValue[]> {
+	await systemSettings.require(userId, 'read');
+
 	const stored = await loadStoredSettings();
 	return SYSTEM_SETTINGS.map(({ key }) => ({
 		key,
@@ -86,12 +105,14 @@ export async function getSystemSettings(userId: string): Promise<SystemSettingVa
  * Saves already validated settings (see parseSettingsUpdate) and records the
  * change. Keys missing from the table are created with the registry's
  * description. Changing base_url rebuilds the auth instance on this process;
- * other pods pick it up when they restart.
+ * other pods pick it up when they restart. 403 without a system grant of
+ * `system_setting:update`.
  */
 export async function updateSystemSettings(
 	userId: string,
 	values: Record<string, string>
 ): Promise<{ saved: string[]; restartRequired: boolean }> {
+	await systemSettings.require(userId, 'update');
 
 	const keys = Object.keys(values);
 	for (const key of keys) {
@@ -139,9 +160,11 @@ export async function updateSystemSettings(
 /**
  * The external tool links for the infra sidebar and quick menu, in order:
  * analytics, tracing, then the custom ones. Empty or malformed values are
- * skipped. No access check: callers only show these to infra admins.
+ * skipped. Someone who may not read system settings gets none.
  */
-export async function getExternalLinks(): Promise<ExternalLink[]> {
+export async function getExternalLinks(userId: string): Promise<ExternalLink[]> {
+	if (!(await systemSettings.can(userId, 'read'))) return [];
+
 	const stored = await loadStoredSettings();
 	const links: ExternalLink[] = [];
 
@@ -161,13 +184,16 @@ export async function getExternalLinks(): Promise<ExternalLink[]> {
 
 /**
  * Which credentials the environment provides, so the settings page can say
- * what is missing. Values are never returned. 403 without `settings.manage`.
+ * what is missing. Values are never returned. 403 without a
+ * system grant of `system_setting:read`.
  */
 export async function getCredentialStatus(userId: string): Promise<{
 	aws: boolean;
 	storageAccessKey: boolean;
 	storageSecretKey: boolean;
 }> {
+	await systemSettings.require(userId, 'read');
+
 	const storage = storageCredentialsPresent();
 	return {
 		aws: Boolean(env.AWS_ACCESS_KEY_ID && env.AWS_SECRET_ACCESS_KEY),
@@ -176,7 +202,11 @@ export async function getCredentialStatus(userId: string): Promise<{
 	};
 }
 
-/** App and observability settings from one read of system_setting. */
+/**
+ * App and observability settings from one read of system_setting.
+ *
+ * @abac-public hooks load these on every request, before anyone is signed in
+ */
 export async function getAllSettings(): Promise<{ app: PublicSettings; observability: ObservabilitySettings }> {
 	let stored: Map<string, StoredSetting>;
 

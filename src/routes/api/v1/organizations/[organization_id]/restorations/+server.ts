@@ -5,8 +5,8 @@ import { restoreOrg } from '$lib/server/services/platform/platform-organizations
 /**
  * Restores a deleted organization.
  *
- * @auth infra orgs.manage
- * @returns 204. 400 for an invalid id, 403 without orgs.manage, 404 for an unknown org, 409 when not deleted
+ * @auth system grant of `platform_organization:update`
+ * @returns 204. 400 for an invalid id, 403 without the grant, 404 for an unknown org, 409 when not deleted
  */
 export const POST: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

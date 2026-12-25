@@ -29,6 +29,7 @@ import {
 	getSystemSettings,
 	updateSystemSettings
 } from '$lib/server/services/platform/system-settings.service';
+import { abacSystemHandle } from '$lib/server/testing/abac.mock';
 import { SYSTEM_SETTINGS } from '$lib/shared/registries/system-settings.registry';
 
 /** Makes the table hold exactly these rows. */
@@ -51,6 +52,33 @@ beforeEach(() => {
 	clearSettingsCache();
 	vi.clearAllMocks();
 	stored({});
+});
+
+describe('access', () => {
+	const denied = { status: 403 };
+
+	it('refuses to show settings or credentials without a system read grant', async () => {
+		abacSystemHandle('system_setting').require.mockRejectedValueOnce(denied).mockRejectedValueOnce(denied);
+
+		await expect(getSystemSettings(ADMIN)).rejects.toBe(denied);
+		await expect(getCredentialStatus(ADMIN)).rejects.toBe(denied);
+		expect(abacSystemHandle('system_setting').require).toHaveBeenCalledWith(ADMIN, 'read');
+	});
+
+	it('refuses to save without a system update grant, and touches nothing', async () => {
+		abacSystemHandle('system_setting').require.mockRejectedValueOnce(denied);
+
+		await expect(updateSystemSettings(ADMIN, { application_name: 'New' })).rejects.toBe(denied);
+		expect(abacSystemHandle('system_setting').require).toHaveBeenCalledWith(ADMIN, 'update');
+		expect(mocks.pool.query).not.toHaveBeenCalled();
+	});
+
+	it('hides external links from someone who may not read settings', async () => {
+		stored({ 'links.analytics_url': 'https://analytics.example.com' });
+		abacSystemHandle('system_setting').can.mockResolvedValueOnce(false);
+
+		expect(await getExternalLinks(ADMIN)).toEqual([]);
+	});
 });
 
 describe('getSystemSettings', () => {
@@ -133,7 +161,7 @@ describe('getExternalLinks', () => {
 			'links.custom': JSON.stringify([{ label: 'Grafana', url: 'https://grafana.example.com' }])
 		});
 
-		expect(await getExternalLinks()).toEqual([
+		expect(await getExternalLinks(ADMIN)).toEqual([
 			{ label: 'Analytics', url: 'https://analytics.example.com' },
 			{ label: 'Grafana', url: 'https://grafana.example.com' }
 		]);
@@ -142,7 +170,7 @@ describe('getExternalLinks', () => {
 	it('treats a malformed custom list as no links', async () => {
 		stored({ 'links.analytics_url': '', 'links.custom': '{not json' });
 
-		expect(await getExternalLinks()).toEqual([]);
+		expect(await getExternalLinks(ADMIN)).toEqual([]);
 	});
 });
 

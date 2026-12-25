@@ -7,9 +7,9 @@ import { suspendOrg, unsuspendOrg } from '$lib/server/services/platform/platform
 /**
  * Suspends the organization: its members see a suspended page instead of it. Nothing is deleted.
  *
- * @auth infra orgs.manage
+ * @auth system grant of `platform_organization:update`
  * @body reason {string} - Why, for the audit log
- * @returns 204. 400 for an invalid body, 403 without orgs.manage, 404 for an unknown org, 409 when already suspended or deleted
+ * @returns 204. 400 for an invalid body, 403 without the grant, 404 for an unknown org, 409 when already suspended or deleted
  */
 export const PUT: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);
@@ -22,8 +22,8 @@ export const PUT: RequestHandler = async ({ params, locals, request }) => {
 /**
  * Lifts the suspension.
  *
- * @auth infra orgs.manage
- * @returns 204. 400 for an invalid id, 403 without orgs.manage, 404 for an unknown org, 409 when not suspended
+ * @auth system grant of `platform_organization:update`
+ * @returns 204. 400 for an invalid id, 403 without the grant, 404 for an unknown org, 409 when not suspended
  */
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

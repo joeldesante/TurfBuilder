@@ -8,11 +8,11 @@ import type { MetricResult } from '$lib/shared/types/metrics.types';
 /**
  * One platform metric over a time range, as chart data or CSV.
  *
- * @auth infra access
+ * @auth system grant of `platform_metric:read`
  * @query range {string} - Optional. 7d, 30d, 90d, 1y, all, or any dashboard range. Default 30d
  * @query granularity {'day'|'week'|'month'} - Optional. Coarsened for long ranges
  * @query format {'json'|'csv'} - Optional. Default json
- * @returns `{ window, metric }`, or a CSV file. 400 for an unknown metric, 401 when signed out, 403 without infra access
+ * @returns `{ window, metric }`, or a CSV file. 400 for an unknown metric, 401 when signed out, 403 without the grant
  */
 export const GET: RequestHandler = async ({ params, locals, url }) => {
 	const userId = requireUser(locals);

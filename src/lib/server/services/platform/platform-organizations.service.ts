@@ -1,4 +1,3 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import {
 	POOL,
@@ -21,6 +20,9 @@ import type {
 import type { ActivityEntry } from '$lib/shared/types/activity.types';
 import type { AuditEntry } from '$lib/shared/types/audit.types';
 import type { OrgRowRecord } from '$lib/server/types/platform-organizations.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const organizations = abacSystemResource('platform_organization');
 
 /** Whether the member role column (comma-separated) includes owner. */
 const isOwner = (alias: string) =>
@@ -111,7 +113,11 @@ function filterSql(filters: OrgFilters) {
 	return { where: `WHERE ${clauses.join(' AND ')}`, params };
 }
 
-/** One page of organizations. No access check; callers have made one. */
+/**
+ * One page of organizations. No access check; callers have made one.
+ *
+ * @abac-public internal: the calling service checked access
+ */
 export async function queryOrgsPage(
 	filters: OrgFilters,
 	requested: number,
@@ -144,12 +150,13 @@ export async function queryOrgsPage(
 	return { items: result.rows.map(toRow), totalCount, page, pageSize };
 }
 
-/** The organizations list. 403 without `access`. */
+/** The organizations list. 403 without a system grant. */
 export async function listOrgs(
 	userId: string,
 	filters: OrgFilters,
 	page: number
 ): Promise<Page<PlatformOrgRow>> {
+	await organizations.require(userId, 'read');
 	return queryOrgsPage(filters, page);
 }
 
@@ -162,8 +169,9 @@ async function findOrg(orgId: string): Promise<OrgRowRecord & { suspended_reason
 	return result.rows[0];
 }
 
-/** One organization: who runs it, how big and how active it is. 403 without `access`. */
+/** One organization: who runs it, how big and how active it is. 403 without a system grant. */
 export async function getOrg(userId: string, orgId: string): Promise<PlatformOrgDetail> {
+	await organizations.require(userId, 'read');
 	const org = await findOrg(orgId);
 
 	const platform = await POOL.query<{
@@ -266,12 +274,13 @@ export async function getOrg(userId: string, orgId: string): Promise<PlatformOrg
 	};
 }
 
-/** The org's members, by name, with their role and last activity there. 403 without `access`. */
+/** The org's members, by name, with their role and last activity there. 403 without a system grant. */
 export async function listOrgMembers(
 	userId: string,
 	orgId: string,
 	requested: number
 ): Promise<Page<OrgMember>> {
+	await organizations.require(userId, 'read');
 	await findOrg(orgId);
 
 	// The same query the staff members page and GET /api/v1/organizations/[id]/members use.
@@ -292,11 +301,12 @@ export async function listOrgMembers(
 	};
 }
 
-/** Pending invitations and open invite links. 403 without `access`. */
+/** Pending invitations and open invite links. 403 without a system grant. */
 export async function listOrgInvitations(
 	userId: string,
 	orgId: string
 ): Promise<{ invitations: OrgInvitation[]; links: OrgInviteLink[] }> {
+	await organizations.require(userId, 'read');
 	await findOrg(orgId);
 
 	const [invitations, links] = await Promise.all([
@@ -355,6 +365,7 @@ export async function listOrgActivity(
 	orgId: string,
 	page: number
 ): Promise<Page<ActivityEntry>> {
+	await organizations.require(userId, 'read');
 	return queryActivityPage({ orgId }, page);
 }
 
@@ -363,11 +374,13 @@ export async function listOrgAudit(
 	orgId: string,
 	page: number
 ): Promise<Page<AuditEntry>> {
+	await organizations.require(userId, 'read');
 	return listAuditEventsFor(userId, { type: 'organization', id: orgId }, page);
 }
 
 /** Members of a suspended org get a "suspended" page instead of the org. */
 export async function suspendOrg(userId: string, orgId: string, reason: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization was deleted. Restore it first.');
 	if (org.suspended_at) throw error(409, 'This organization is already suspended.');
@@ -388,6 +401,7 @@ export async function suspendOrg(userId: string, orgId: string, reason: string):
 }
 
 export async function unsuspendOrg(userId: string, orgId: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	const org = await findOrg(orgId);
 	if (!org.suspended_at) throw error(409, 'This organization is not suspended.');
 
@@ -411,6 +425,7 @@ export async function unsuspendOrg(userId: string, orgId: string): Promise<void>
  * admin can restore it. `confirmSlug` must match the org's slug.
  */
 export async function deleteOrg(userId: string, orgId: string, confirmSlug: string): Promise<void> {
+	await organizations.require(userId, 'delete');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization is already deleted.');
 	if (confirmSlug.trim().toLowerCase() !== org.slug.toLowerCase()) {
@@ -430,6 +445,7 @@ export async function deleteOrg(userId: string, orgId: string, confirmSlug: stri
 }
 
 export async function restoreOrg(userId: string, orgId: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	const org = await findOrg(orgId);
 	if (!org.deleted_at) throw error(409, 'This organization is not deleted.');
 
@@ -455,6 +471,7 @@ export async function transferOwnership(
 	orgId: string,
 	memberId: string
 ): Promise<void> {
+	await organizations.require(userId, 'update');
 	const org = await findOrg(orgId);
 	if (org.deleted_at) throw error(409, 'This organization was deleted. Restore it first.');
 
@@ -492,6 +509,7 @@ export async function transferOwnership(
 
 /** Removes someone from an org. 409 when they are its only owner. */
 export async function removeMember(userId: string, memberId: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	const found = await POOL.query<{
 		organization_id: string;
 		user_id: string;
@@ -544,6 +562,7 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 
 /** Cancels a pending invitation. */
 export async function cancelInvitation(userId: string, invitationId: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	await withTransaction(async (client) => {
 		const result = await client.query<{ organization_id: string; email: string }>(
 			`UPDATE auth.invitation SET status = 'canceled', updated_at = now()
@@ -565,6 +584,7 @@ export async function cancelInvitation(userId: string, invitationId: string): Pr
 
 /** Closes an invite link so it can no longer be used to join. */
 export async function revokeInviteLink(userId: string, linkId: string): Promise<void> {
+	await organizations.require(userId, 'update');
 	await withTransaction(async (client) => {
 		const result = await client.query<{ org_id: string }>(
 			`UPDATE org_invite_link SET expires_at = now()

@@ -1,4 +1,3 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
 import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
@@ -12,6 +11,9 @@ import type {
 } from '$lib/shared/types/email-templates.types';
 import { logger } from '$lib/server/utils/logger.util';
 import type { TemplateRow } from '$lib/server/types/email-templates.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const emailTemplates = abacSystemResource('email_template');
 
 function toDetail(row: TemplateRow): EmailTemplateDetail {
 	const fallback = EMAIL_TEMPLATES_BY_KEY.get(row.key);
@@ -40,8 +42,9 @@ async function findTemplate(key: string): Promise<EmailTemplateDetail> {
 	return toDetail(result.rows[0]);
 }
 
-/** Every template, for the list page. 403 without `settings.manage`. */
+/** Every template, for the list page. 403 without a system grant. */
 export async function listEmailTemplates(userId: string): Promise<EmailTemplateSummary[]> {
+	await emailTemplates.require(userId, 'read');
 	const result = await POOL.query<TemplateRow>(
 		`SELECT key, subject, html_body, variables, updated_at FROM email_template ORDER BY key`
 	);
@@ -51,8 +54,9 @@ export async function listEmailTemplates(userId: string): Promise<EmailTemplateS
 	});
 }
 
-/** One template with its body. 403 without `settings.manage`, 404 for an unknown key. */
+/** One template with its body. 403 without a system grant, 404 for an unknown key. */
 export async function getEmailTemplate(userId: string, key: string): Promise<EmailTemplateDetail> {
+	await emailTemplates.require(userId, 'read');
 	return findTemplate(key);
 }
 
@@ -62,6 +66,7 @@ export async function updateEmailTemplate(
 	key: string,
 	body: EmailTemplateBody
 ): Promise<EmailTemplateDetail> {
+	await emailTemplates.require(userId, 'update');
 	return withTransaction(async (client) => {
 		const result = await client.query<TemplateRow>(
 			`UPDATE email_template SET subject = $2, html_body = $3, updated_at = now()
@@ -80,6 +85,7 @@ export async function resetEmailTemplate(
 	userId: string,
 	key: string
 ): Promise<EmailTemplateDetail> {
+	await emailTemplates.require(userId, 'update');
 	const fallback = EMAIL_TEMPLATES_BY_KEY.get(key);
 	if (!fallback) throw error(404, 'This template has no default to go back to.');
 
@@ -106,6 +112,7 @@ export async function sendTemplateTest(
 	key: string,
 	body: Partial<EmailTemplateBody> = {}
 ): Promise<{ to: string }> {
+	await emailTemplates.require(userId, 'update');
 	const template = await findTemplate(key);
 	if (!(await isMailConfigured()))
 		throw error(409, 'Mail is not set up. Set a sending domain in Settings first.');

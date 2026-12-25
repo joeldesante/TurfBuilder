@@ -21,6 +21,8 @@ const turfs = abacResource<'canvass'>('turf');
 
 const lists = abacResource('list');
 
+const settings = abacSystemResource('system_setting');
+
 const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 // vitest.setup.server.ts replaces this module for every other spec.
@@ -48,7 +50,7 @@ vi.mock('$app/server', () => ({
 	}
 }));
 
-import { abacResource } from '$lib/server/services/access/abac.service';
+import { abacResource, abacSystemResource } from '$lib/server/services/access/abac.service';
 import type { Grant } from '$lib/server/types/abac.types';
 
 /**
@@ -264,5 +266,64 @@ describe('expired list', () => {
 			true
 		);
 		await expect(lists.require(USER, ORG, LIST, 'read')).rejects.toMatchObject({ status: 404 });
+	});
+});
+
+describe('system resources', () => {
+	const all = { resource_type: '*', grantee_type: 'user', grantee_id: USER, actions: ['*'] } as Grant;
+
+	it('allows a user holding a system grant of the action', async () => {
+		stub([{ resource_type: 'system_setting', grantee_type: 'user', grantee_id: USER, actions: ['system_setting:read'] } as Grant]);
+		await expect(settings.require(USER, 'read')).resolves.toBeUndefined();
+		await expect(settings.require(USER, 'update')).rejects.toMatchObject({ status: 403 });
+	});
+
+	it('allows a system grant of every action', async () => {
+		stub([all]);
+		await expect(settings.require(USER, 'update')).resolves.toBeUndefined();
+	});
+
+	it('denies a user with no system grant, answering 403 for a read too', async () => {
+		await expect(settings.require(USER, 'read')).rejects.toMatchObject({ status: 403 });
+		expect(await settings.can(USER, 'read')).toBe(false);
+	});
+
+	it('reads only grants with no org, and never sets an org', async () => {
+		stub([all]);
+		await settings.require(USER, 'read');
+
+		const [sql, values] = queriesOf('FROM public.abac_grant')[0];
+		expect(sql).toContain('organization_id IS NULL');
+		expect(values).toEqual([USER]);
+		expect(queriesOf('app.current_org_id')).toHaveLength(0);
+	});
+
+	it('ignores a grant on another type', async () => {
+		stub([{ resource_type: 'email_log', grantee_type: 'user', grantee_id: USER, actions: ['*'] } as Grant]);
+		expect(await settings.can(USER, 'read')).toBe(false);
+	});
+
+	it('does not share loaded grants with a check inside an org', async () => {
+		request.locals = {};
+		stub([all]);
+		await settings.require(USER, 'read');
+
+		stub([]);
+		await expect(surveys.require(USER, ORG, SURVEY, 'update')).rejects.toMatchObject({
+			status: 403
+		});
+	});
+
+	it('writes a grant with no org and forgets this request’s loads', async () => {
+		request.locals = {};
+		await settings.can(USER, 'read');
+		await settings.grant(mockClient as never, USER, ['read', 'update']);
+
+		const [sql, values] = queriesOf('INSERT INTO public.abac_grant')[0];
+		expect(sql).toContain('VALUES (NULL, $1, NULL');
+		expect(values).toEqual(['system_setting', USER, ['system_setting:read', 'system_setting:update']]);
+
+		await settings.can(USER, 'read');
+		expect(queriesOf('FROM public.abac_grant')).toHaveLength(2);
 	});
 });

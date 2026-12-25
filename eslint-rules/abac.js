@@ -9,12 +9,15 @@
  *     await surveys.require(userId, orgId, surveyId, 'delete');
  *   }
  *
+ * Platform resources that belong to no org use abacSystemResource instead.
+ *
  * A function that is open on purpose says so with `@abac-public <reason>` in
  * its doc comment. A module with no org data at all (mail, storage, rendering)
  * says so once, anywhere in the file, with `@abac-public-file <reason>`.
  */
 
 const RESOURCE_TYPE = /^[a-z][a-z0-9_]*$/;
+const HANDLE_FACTORIES = new Set(['abacResource', 'abacSystemResource']);
 const PUBLIC_TAG = /@abac-public(?!-file)\b(.*)/;
 const PUBLIC_FILE_TAG = /@abac-public-file\b(.*)/;
 
@@ -28,7 +31,7 @@ function publicReason(comments, tag = PUBLIC_TAG) {
 }
 
 function isAbacResourceCall(node) {
-	return node?.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 'abacResource';
+	return node?.type === 'CallExpression' && node.callee.type === 'Identifier' && HANDLE_FACTORIES.has(node.callee.name);
 }
 
 /** @type {import('eslint').Rule.RuleModule} */

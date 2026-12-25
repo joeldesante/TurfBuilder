@@ -1,10 +1,12 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { getRequestEvent } from '$app/server';
 import type { PoolClient } from 'pg';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/pagination.util';
 import type { AuditEntry, AuditFilters, AuditTarget } from '$lib/shared/types/audit.types';
 import type { AuditRow } from '$lib/server/types/audit.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const auditLog = abacSystemResource('audit_log');
 
 /** The caller's IP and user agent, when called while handling a request. */
 function requestMeta(): { ip: string | null; userAgent: string | null } {
@@ -28,6 +30,8 @@ function requestMeta(): { ip: string | null; userAgent: string | null } {
  * all. Changes with effects outside the database (sending an email, starting a
  * better-auth session) cannot share a transaction; those are recorded once the
  * effect has happened, and a failure to record surfaces as an error.
+ *
+ * @abac-public writes a record of a change its caller already checked
  */
 export async function audit(
 	actorId: string,
@@ -78,7 +82,11 @@ function toEntry(row: AuditRow): AuditEntry {
 	};
 }
 
-/** One page of the audit log, newest first. No access check; callers have made one. */
+/**
+ * One page of the audit log, newest first. No access check; callers have made one.
+ *
+ * @abac-public internal: the calling service checked access
+ */
 export async function queryAuditPage(
 	filters: AuditFilters,
 	requested: number,
@@ -107,20 +115,22 @@ export async function queryAuditPage(
 	return { items: result.rows.map(toEntry), totalCount, page, pageSize };
 }
 
-/** The audit log, for the audit page. 403 without `audit.read`. */
+/** The audit log, for the audit page. 403 without a system grant. */
 export async function listAuditEvents(
 	userId: string,
 	filters: AuditFilters,
 	page: number
 ): Promise<Page<AuditEntry>> {
+	await auditLog.require(userId, 'read');
 	return queryAuditPage(filters, page);
 }
 
-/** Changes made to one user or org, for its detail page. 403 without `access`. */
+/** Changes made to one user or org, for its detail page. 403 without a system grant. */
 export async function listAuditEventsFor(
 	userId: string,
 	target: Required<AuditTarget>,
 	page: number
 ): Promise<Page<AuditEntry>> {
+	await auditLog.require(userId, 'read');
 	return queryAuditPage({ targetType: target.type, targetId: target.id ?? undefined }, page, 25);
 }

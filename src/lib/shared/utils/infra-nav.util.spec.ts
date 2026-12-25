@@ -12,6 +12,13 @@ describe('buildInfraNav', () => {
 		expect(all).not.toContain('/infra/admins');
 	});
 
+	it('drops pages the user may not read, and groups left empty', () => {
+		const groups = buildInfraNav([], (resource) => resource === 'audit_log');
+		expect(groups).toEqual([
+			{ label: 'Administration', links: [{ label: 'Audit log', href: '/infra/audit', icon: 'audit' }] }
+		]);
+	});
+
 	it('ends with the external tools, marked as external', () => {
 		const groups = buildInfraNav([{ label: 'Analytics', url: 'https://a.example.com' }]);
 		expect(groups.at(-1)).toEqual({

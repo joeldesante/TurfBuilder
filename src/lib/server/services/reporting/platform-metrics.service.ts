@@ -1,4 +1,3 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { POOL } from '$lib/server/services/platform/database.service';
 import { isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { isStorageConfigured } from '$lib/server/services/platform/storage.service';
@@ -25,6 +24,12 @@ import type {
 import { PLATFORM_METRICS } from '$lib/shared/types/metrics.types';
 import { mapWithLimit } from '$lib/shared/utils/map-with-limit.util';
 import type { Window } from '$lib/server/types/platform-metrics.types';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const metrics = abacSystemResource('platform_metric');
+const users = abacSystemResource('platform_user');
+const organizations = abacSystemResource('platform_organization');
+const auditLog = abacSystemResource('audit_log');
 
 const DAY_MS = 86_400_000;
 
@@ -282,6 +287,8 @@ const METRICS: Record<PlatformMetricKey, (w: Window) => Promise<MetricResult>> =
 /**
  * The dates a range covers. "All time" starts at the first account. A long
  * range is bucketed more coarsely than asked, so no chart has thousands of bars.
+ *
+ * @abac-public returns only a date range
  */
 export async function resolveWindow(
 	range: DashboardRange,
@@ -389,23 +396,25 @@ async function retentionCohorts(
 	return { cells, rows, cols };
 }
 
-/** One chart's data, for the metrics API and CSV export. 403 without `access`. */
+/** One chart's data, for the metrics API and CSV export. 403 without a system grant. */
 export async function getPlatformMetric(
 	userId: string,
 	metric: PlatformMetricKey,
 	range: DashboardRange,
 	granularity: Granularity
 ): Promise<{ window: MetricsWindow; metric: MetricResult }> {
+	await metrics.require(userId, 'read');
 	const w = await resolveWindow(range, granularity);
 	return { window: windowOut(range, w), metric: await METRICS[metric](w) };
 }
 
-/** Every chart on the metrics page. 403 without `access`. */
+/** Every chart on the metrics page. 403 without a system grant. */
 export async function getPlatformMetrics(
 	userId: string,
 	range: DashboardRange,
 	granularity: Granularity
 ): Promise<PlatformMetrics> {
+	await metrics.require(userId, 'read');
 	const w = await resolveWindow(range, granularity);
 	// A few at a time: each chart may run several queries, and all of them at
 	// once would hold most of the pool through one page view.
@@ -421,15 +430,20 @@ export async function getPlatformMetrics(
 	};
 }
 
-/** The overview page: headline figures, growth, what needs attention. 403 without `access`. */
+/** The overview page: headline figures, growth, what needs attention. 403 without a system grant. */
 export async function getPlatformOverview(userId: string): Promise<PlatformOverview> {
+	await metrics.require(userId, 'read');
+	// The overview quotes other pages' rows, so each list needs that page's grant too.
+	const seesUsers = await users.can(userId, 'read');
+	const seesOrgs = await organizations.can(userId, 'read');
+	const seesAudit = await auditLog.can(userId, 'read');
 	const now = new Date();
 	const thirtyDaysAgo = new Date(
 		Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 29)
 	);
 	const growthWindow = { from: thirtyDaysAgo, to: now, granularity: 'day' as const };
 
-	const [counts, signups, daily, [dau, wau, mau], users, orgs, emails, sizes, status, links] =
+	const [counts, signups, daily, [dau, wau, mau], recentUsers, recentOrgs, emails, sizes, status, links] =
 		await Promise.all([
 			POOL.query<Record<string, string>>(
 				`SELECT
@@ -462,7 +476,7 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 				isStorageConfigured().catch(() => false),
 				emailLogTotals(1)
 			]),
-			getExternalLinks()
+			getExternalLinks(userId)
 		]);
 
 	const c = counts.rows[0];
@@ -485,19 +499,19 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 			{ key: 'active', label: 'Active that day', points: daily }
 		],
 		orgSizes: sizes,
-		recentUsers: users.rows.map((u) => ({
+		recentUsers: (seesUsers ? recentUsers.rows : []).map((u) => ({
 			id: u.id,
 			name: u.name,
 			email: u.email,
 			createdAt: u.created_at.toISOString()
 		})),
-		recentOrgs: orgs.rows.map((o) => ({
+		recentOrgs: (seesOrgs ? recentOrgs.rows : []).map((o) => ({
 			id: o.id,
 			name: o.name,
 			slug: o.slug,
 			createdAt: o.created_at.toISOString()
 		})),
-		recentAudit: (await queryAuditPage({}, 1, 5)).items,
+		recentAudit: seesAudit ? (await queryAuditPage({}, 1, 5)).items : [],
 		status: {
 			mailConfigured,
 			storageConfigured,
@@ -508,8 +522,9 @@ export async function getPlatformOverview(userId: string): Promise<PlatformOverv
 	};
 }
 
-/** One user's daily activity over the last 90 days, for their page. 403 without `access`. */
+/** One user's daily activity over the last 90 days, for their page. 403 without a system grant. */
 export async function getUserActivitySeries(userId: string, targetId: string) {
+	await users.require(userId, 'read');
 	const now = new Date();
 	const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89));
 	return [
@@ -527,8 +542,9 @@ export async function getUserActivitySeries(userId: string, targetId: string) {
 	];
 }
 
-/** One org's activity over the last 90 days, for its page. 403 without `access`. */
+/** One org's activity over the last 90 days, for its page. 403 without a system grant. */
 export async function getOrgActivitySeries(userId: string, orgId: string) {
+	await organizations.require(userId, 'read');
 	const now = new Date();
 	const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 89));
 	const window = { from, to: now, granularity: 'week' as const };

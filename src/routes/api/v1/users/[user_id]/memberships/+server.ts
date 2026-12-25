@@ -6,8 +6,8 @@ import { listUserMemberships } from '$lib/server/services/platform/platform-user
 /**
  * The organizations the user belongs to, with their role and last activity in each.
  *
- * @auth infra access
- * @returns `UserMembership[]`. 400 for an invalid id, 401 when signed out, 403 without infra access
+ * @auth system grant of `platform_user:read`
+ * @returns `UserMembership[]`. 400 for an invalid id, 401 when signed out, 403 without the grant
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

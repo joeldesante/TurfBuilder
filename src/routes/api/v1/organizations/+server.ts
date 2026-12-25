@@ -11,12 +11,12 @@ import { orgFiltersFromUrl } from '$lib/shared/schemas/platform-organizations.sc
 /**
  * Every organization on the instance, one page at a time. Deleted ones only with `status=deleted`.
  *
- * @auth infra access
+ * @auth system grant of `platform_organization:read`
  * @query q {string} - Optional. Matches name or slug
  * @query status {'all'|'active'|'inactive'|'suspended'|'deleted'} - Optional. Active and inactive mean used, or not, in the last 90 days
  * @query sort {'newest'|'oldest'|'members'|'recently_active'|'name'} - Optional. Default newest
  * @query page {number} - Optional. 1-based page of 100
- * @returns `{ items: PlatformOrgRow[], totalCount, page, pageSize }`. 401 when signed out, 403 without infra access
+ * @returns `{ items: PlatformOrgRow[], totalCount, page, pageSize }`. 401 when signed out, 403 without the grant
  */
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const userId = requireUser(locals);

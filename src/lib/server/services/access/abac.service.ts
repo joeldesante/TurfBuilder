@@ -5,7 +5,7 @@ import { join } from 'path';
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { getRequestEvent } from '$app/server';
-import { withOrgTransaction } from '$lib/server/services/platform/database.service';
+import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { logger } from '$lib/server/utils/logger.util';
 import {
 	AbacResource,
@@ -16,6 +16,7 @@ import {
 	type AbacGrantRow,
 	type AbacHandle,
 	type AbacPolicy,
+	type AbacSystemHandle,
 	type CrudVerb
 } from '$lib/server/types/abac.types';
 
@@ -141,6 +142,23 @@ function loadGrants(orgId: string, type: string, resourceId: string | null): Pro
 }
 
 /**
+ * Every system-wide grant the user holds: rows with no org. Loaded once for all
+ * types, since the infra menu checks each of them on every page. No org is set
+ * on this connection, which is what lets RLS show these rows.
+ */
+function loadSystemGrants(userId: string): Promise<(AbacGrantRow & { resource_type: string })[]> {
+	return memoized(`system-grants:${userId}`, async () => {
+		const result = await POOL.query<AbacGrantRow & { resource_type: string }>(
+			`SELECT resource_type, grantee_type, grantee_id, actions
+			 FROM public.abac_grant
+			 WHERE organization_id IS NULL AND grantee_type = 'user' AND grantee_id = $1`,
+			[userId]
+		);
+		return result.rows;
+	});
+}
+
+/**
  * `expired` for a row with an `expires_at` column, from the database clock
  * (the same one findWritableTurf uses). No row, no attributes. `table` is
  * always a literal from ATTRIBUTE_LOADERS, never input.
@@ -200,9 +218,19 @@ async function decide(
 		loadAttributes(orgId, type, resourceId)
 	]);
 
-	const subject = new AbacSubject(userId, roleIds);
+	return evaluate(new AbacSubject(userId, roleIds), resourceId ?? `${type}:*`, grants, attributes, action);
+}
+
+/** Runs the policies against what was loaded for one check. */
+function evaluate(
+	subject: AbacSubject,
+	resourceId: string,
+	grants: AbacGrantRow[],
+	attributes: Map<string, unknown>,
+	action: string
+): boolean {
 	const resource = new AbacResource(
-		resourceId ?? `${type}:*`,
+		resourceId,
 		grants.map((g) => new AbacResourceGrantee(g.grantee_id, g.grantee_type, g.actions)),
 		attributes
 	);
@@ -254,6 +282,58 @@ export function abacResource<Extra extends string = never>(
 				[orgId, type, resourceId, grantee.type, grantee.id, verbs.map((verb) => `${type}:${verb}`)]
 			);
 			// Grants changed, so nothing loaded earlier in this request still holds.
+			requestMemo()?.clear();
+		}
+	};
+}
+
+/**
+ * The access check for a platform resource type that belongs to no org, such
+ * as system settings. The same policies decide, from system-wide grants only:
+ *
+ * ```ts
+ * const systemSettings = abacSystemResource('system_setting');
+ * await systemSettings.require(userId, 'update');
+ * ```
+ */
+export function abacSystemResource<Extra extends string = never>(
+	type: string
+): AbacSystemHandle<CrudVerb | Extra> {
+	const can = async (userId: string, verb: string) => {
+		const grants = (await loadSystemGrants(userId)).filter(
+			(grant) => grant.resource_type === type || grant.resource_type === '*'
+		);
+		return evaluate(
+			new AbacSubject(userId, []),
+			`${type}:*`,
+			grants,
+			new Map(),
+			`${type}:${verb}`
+		);
+	};
+
+	return {
+		type,
+
+		can,
+
+		async require(userId, verb) {
+			if (await can(userId, verb)) return;
+			logger.info({ action: `${type}:${verb}` }, 'System access denied by policy');
+			throw error(403, 'You do not have permission to do this');
+		},
+
+		async grant(client, userId, verbs) {
+			await client.query(
+				`INSERT INTO public.abac_grant
+				   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
+				 VALUES (NULL, $1, NULL, 'user', $2, $3)
+				 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+				 DO UPDATE SET actions = ARRAY(
+				   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
+				 )`,
+				[type, userId, verbs.map((verb) => `${type}:${verb}`)]
+			);
 			requestMemo()?.clear();
 		}
 	};

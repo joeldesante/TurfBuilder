@@ -1,13 +1,16 @@
-// @abac-public-file infra: platform-wide, not one org's data; infra access is not designed yet (TB-275)
 import { error } from '@sveltejs/kit';
 import { POOL } from '$lib/server/services/platform/database.service';
 import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { StorageNotConfiguredError, testStorage } from '$lib/server/services/platform/storage.service';
 import { audit } from '$lib/server/services/platform/audit.service';
 import { logger } from '$lib/server/utils/logger.util';
+import { abacSystemResource } from '$lib/server/services/access/abac.service';
+
+const systemSettings = abacSystemResource('system_setting');
 
 /** Sends a short test email to the admin's own address. 409 when mail is not set up, 502 when it is refused. */
 export async function sendTestMail(userId: string): Promise<{ to: string }> {
+	await systemSettings.require(userId, 'update');
 	if (!(await isMailConfigured())) throw error(409, 'Mail is not set up. Set a sending domain first.');
 
 	const admin = await POOL.query<{ email: string }>(`SELECT email FROM auth.user WHERE id = $1`, [userId]);
@@ -26,6 +29,7 @@ export async function sendTestMail(userId: string): Promise<{ to: string }> {
 
 /** Writes and removes a probe object in the bucket. 409 when storage is not set up, 502 when it is unreachable. */
 export async function testStorageConnection(userId: string): Promise<void> {
+	await systemSettings.require(userId, 'update');
 	try {
 		await testStorage();
 	} catch (e) {
