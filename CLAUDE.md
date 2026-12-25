@@ -265,7 +265,7 @@ try {
 
 ## Permissions
 
-There are none right now. The roles, permission registry, `can()`, `canOrg()`, infra permissions and their tables (`permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `registered_permission`) were dropped (migration `20261210120000000_drop-permission-system`). Do not add new permission checks until the replacement is designed. Every infra change still calls `audit()`.
+There are none right now. The roles, permission registry, `can()`, `canOrg()`, infra permissions and their tables (`permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `registered_permission`) were dropped (migration `20261222100000000_drop-permission-system`). Do not add new permission checks until the replacement is designed. Every infra change still calls `audit()`.
 
 Platform tables (no org RLS, on the schema spec's `RLS_EXEMPT` list): `activity_event`, `user_activity_day`, `infra_audit_log`, `email_log`. Orgs and users have soft-delete or suspension columns on `auth.organization` (`suspended_at`, `deleted_at`) and `auth.user` (`deleted_at`).
 
