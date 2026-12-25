@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { searchCkanPortal } from '$lib/server/services/layer-catalogue.service';
-import { ckanSearchSchema } from '$lib/shared/schemas/layer-catalogue';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { searchCkanPortal } from '$lib/server/services/maps/layer-catalogue.service';
+import { ckanSearchSchema } from '$lib/shared/schemas/layer-catalogue.schema';
 
 /**
  * Searches one official city CKAN portal for datasets that can be loaded as map layers. The

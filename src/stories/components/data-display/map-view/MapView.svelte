@@ -38,8 +38,8 @@
 	import maplibregl from 'maplibre-gl';
 	import { themeStore } from '$lib/theme.svelte';
 	import { getMapStyle } from '$lib/map-style';
-	import { geojsonBounds } from '$lib/shared/utils/geojson-bounds';
-	import type { LayerGeoJSON } from '$lib/shared/types/map-layers';
+	import { geojsonBounds } from '$lib/shared/utils/geojson-bounds.util';
+	import type { LayerGeoJSON } from '$lib/shared/types/map-layers.types';
 	import {
 		CLUSTER_COUNT_LAYER,
 		CLUSTER_LAYER,

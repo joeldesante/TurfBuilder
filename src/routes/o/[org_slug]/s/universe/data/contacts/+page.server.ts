@@ -1,14 +1,14 @@
 import { error } from '@sveltejs/kit';
-import { filterGroupSchema } from '$lib/shared/schemas/filters';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import type { FilterGroup } from '$lib/shared/types/filters';
+import { filterGroupSchema } from '$lib/shared/schemas/filters.schema';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import type { FilterGroup } from '$lib/shared/types/filters.types';
 import {
 	listAllContacts,
 	listContactMarkers,
 	listContactSchemas,
 	listSchemaContacts,
 	MAX_SEARCH_LENGTH
-} from '$lib/server/services/contact-schemas.service';
+} from '$lib/server/services/contacts/contact-schemas.service';
 
 /** The filter editor's document from `?filters=`, or null when it is missing or not a valid filter. */
 function filtersFrom(url: URL): FilterGroup | null {

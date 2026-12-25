@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import MapLayerToggles, { type ToggleLayer } from './MapLayerToggles.svelte';
-	import { LAYER_COLORS } from '$lib/shared/utils/layer-colors';
+	import { LAYER_COLORS } from '$lib/shared/utils/layer-colors.util';
 
 	const { Story } = defineMeta({
 		title: 'Components/Data Display/Map Layer Toggles',

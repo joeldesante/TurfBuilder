@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Component } from 'svelte';
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import { SmileyAngryIcon } from 'phosphor-svelte';

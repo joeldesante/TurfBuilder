@@ -1,4 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { listSurveyQuestions, replaceSurveyQuestions } = vi.hoisted(() => ({
+	listSurveyQuestions: vi.fn(),
+	replaceSurveyQuestions: vi.fn()
+}));
+
+const SURVEY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { survey_id: SURVEY };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,21 +21,12 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { listSurveyQuestions, replaceSurveyQuestions } = vi.hoisted(() => ({
-	listSurveyQuestions: vi.fn(),
-	replaceSurveyQuestions: vi.fn()
-}));
-
-vi.mock('$lib/server/services/surveys.service', () => ({
+vi.mock('$lib/server/services/canvassing/surveys.service', () => ({
 	listSurveyQuestions,
 	replaceSurveyQuestions
 }));
 
 import { GET, PUT } from './+server';
-
-const SURVEY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { survey_id: SURVEY };
-const signedIn = { user: { id: 'u1' } };
 
 function put(body: unknown, locals: unknown = signedIn) {
 	return PUT({

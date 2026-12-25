@@ -10,14 +10,14 @@
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import Button from '$components/actions/button/Button.svelte';
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
-	import { formatDate, formatDaysAgo } from '$lib/shared/utils/format-date';
-	import type { Page } from '$lib/shared/utils/pagination';
+	import { formatDate, formatDaysAgo } from '$lib/shared/utils/format-date.util';
+	import type { Page } from '$lib/shared/utils/pagination.util';
 	import type {
 		PlatformUserRow,
 		UserFilters,
 		UserSort,
 		UserStatusFilter
-	} from '$lib/shared/types/platform-users';
+	} from '$lib/shared/types/platform-users.types';
 
 	interface Props {
 		page: Page<PlatformUserRow>;
@@ -43,7 +43,6 @@
 		{ value: 'unverified', label: 'Email not verified' },
 		{ value: 'suspended', label: 'Suspended' },
 		{ value: 'two_factor', label: 'Two-factor on' },
-		{ value: 'infra_admin', label: 'Infrastructure admins' },
 		{ value: 'no_orgs', label: 'In no organization' },
 		{ value: 'never_active', label: 'Never active' }
 	];
@@ -132,7 +131,6 @@
 	<div class="flex flex-wrap justify-end gap-1">
 		{#if user.suspended}<Badge size="sm" variant="error">Suspended</Badge>{/if}
 		{#if !user.emailVerified}<Badge size="sm" variant="warning">Unverified</Badge>{/if}
-		{#if user.isInfraAdmin}<Badge size="sm" variant="info">Admin</Badge>{/if}
 		{#if user.twoFactorEnabled}<Badge size="sm">2FA</Badge>{/if}
 	</div>
 {/snippet}

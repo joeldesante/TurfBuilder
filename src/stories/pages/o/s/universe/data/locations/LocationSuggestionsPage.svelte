@@ -46,9 +46,6 @@
 	export interface Props {
 		suggestions: SuggestionRow[];
 		edits?: EditRow[];
-		canApprove?: boolean;
-		canReject?: boolean;
-		canReviewEdits?: boolean;
 		onApprove?: (id: string) => Promise<void>;
 		onReject?: (id: string) => Promise<void>;
 		onApproveEdit?: (id: string) => Promise<void>;
@@ -79,9 +76,6 @@
 	const {
 		suggestions,
 		edits = [],
-		canApprove = false,
-		canReject = false,
-		canReviewEdits = false,
 		onApprove,
 		onReject,
 		onApproveEdit,
@@ -230,30 +224,27 @@
 			</div>
 
 			<div class="flex shrink-0 items-start gap-2">
-				{#if canApprove}
-					<Button
-						variant="primary"
-						size="sm"
-						loading={busyId === suggestion.id}
-						onclick={() => approve(suggestion)}
-					>
-						<CheckIcon />
-						Approve
-					</Button>
-				{/if}
-				{#if canReject}
-					<Button
-						variant="ghost"
-						size="sm"
-						onclick={() => {
-							rejecting = suggestion;
-							rejectError = null;
-						}}
-					>
-						<XIcon />
-						Reject
-					</Button>
-				{/if}
+				<Button
+					variant="primary"
+					size="sm"
+					loading={busyId === suggestion.id}
+					onclick={() => approve(suggestion)}
+				>
+					<CheckIcon />
+					Approve
+				</Button>
+
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						rejecting = suggestion;
+						rejectError = null;
+					}}
+				>
+					<XIcon />
+					Reject
+				</Button>
 			</div>
 		</div>
 	{:else}
@@ -328,30 +319,28 @@
 				{/if}
 			</div>
 
-			{#if canReviewEdits}
-				<div class="flex shrink-0 items-start gap-2">
-					<Button
-						variant="primary"
-						size="sm"
-						loading={busyId === edit.id}
-						onclick={() => approveEdit(edit)}
-					>
-						<CheckIcon />
-						Apply
-					</Button>
-					<Button
-						variant="ghost"
-						size="sm"
-						onclick={() => {
-							rejectingEdit = edit;
-							rejectError = null;
-						}}
-					>
-						<XIcon />
-						Decline
-					</Button>
-				</div>
-			{/if}
+			<div class="flex shrink-0 items-start gap-2">
+				<Button
+					variant="primary"
+					size="sm"
+					loading={busyId === edit.id}
+					onclick={() => approveEdit(edit)}
+				>
+					<CheckIcon />
+					Apply
+				</Button>
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						rejectingEdit = edit;
+						rejectError = null;
+					}}
+				>
+					<XIcon />
+					Decline
+				</Button>
+			</div>
 		</div>
 	{:else}
 		<p class="px-4 py-8 text-center text-sm text-on-surface-subtle">

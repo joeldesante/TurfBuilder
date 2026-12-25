@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { RadioGroup as RadioGroupPrimitive } from 'bits-ui';
 	import { WarningIcon } from 'phosphor-svelte';
 

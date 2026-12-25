@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { reorderContactSchemas } from '$lib/server/services/contact-schemas.service';
-import { contactSchemaOrderSchema } from '$lib/shared/schemas/contact-schemas';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { reorderContactSchemas } from '$lib/server/services/contacts/contact-schemas.service';
+import { contactSchemaOrderSchema } from '$lib/shared/schemas/contact-schemas.schema';
 
 /**
  * Sets the order of the organization's contact schemas, which is the order of the tabs on the contacts page.

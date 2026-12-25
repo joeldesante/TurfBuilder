@@ -1,4 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { deleteBucket, getBucket, replaceBucket, updateBucket } = vi.hoisted(() => ({
+	deleteBucket: vi.fn(),
+	getBucket: vi.fn(),
+	replaceBucket: vi.fn(),
+	updateBucket: vi.fn()
+}));
+
+const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { bucket_id: BUCKET };
+
+const signedIn = { user: { id: 'u1' } };
+
+const valid = {
+	name: 'Voters',
+	slug: 'voters',
+	filters: { v: 2, people: null, locations: { operator: 'AND', filters: [] } }
+};
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,14 +29,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { deleteBucket, getBucket, replaceBucket, updateBucket } = vi.hoisted(() => ({
-	deleteBucket: vi.fn(),
-	getBucket: vi.fn(),
-	replaceBucket: vi.fn(),
-	updateBucket: vi.fn()
-}));
-
-vi.mock('$lib/server/services/buckets.service', () => ({
+vi.mock('$lib/server/services/contacts/buckets.service', () => ({
 	deleteBucket,
 	getBucket,
 	replaceBucket,
@@ -26,15 +37,6 @@ vi.mock('$lib/server/services/buckets.service', () => ({
 }));
 
 import { GET, PUT, PATCH, DELETE } from './+server';
-
-const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { bucket_id: BUCKET };
-const signedIn = { user: { id: 'u1' } };
-const valid = {
-	name: 'Voters',
-	slug: 'voters',
-	filters: { v: 2, people: null, locations: { operator: 'AND', filters: [] } }
-};
 
 function withBody(handler: typeof PUT, body: unknown, p = params, locals: unknown = signedIn) {
 	return handler({

@@ -2,7 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { api } from '$lib/client/api';
 	import InfraEmailTemplateEditorPage from '$pages/infra/settings/InfraEmailTemplateEditorPage.svelte';
-	import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates';
+	import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
 
 	const { data } = $props();
 

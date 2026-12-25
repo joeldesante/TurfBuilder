@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { revokeInviteLink } from '$lib/server/services/invite-links.service';
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { revokeInviteLink } from '$lib/server/services/organizations/invite-links.service';
 
 /** Invite link ids are generated tokens, not uuids. */
 const LINK_ID = /^[A-Za-z0-9_-]{1,100}$/;
@@ -9,8 +9,8 @@ const LINK_ID = /^[A-Za-z0-9_-]{1,100}$/;
 /**
  * Closes an invite link so it can no longer be used to join.
  *
- * @auth member.invite, or infra orgs.manage for any organization
- * @returns 204. 400 for an invalid id, 403 without orgs.manage, 404 when there is no open link with that id
+ * @auth org member granted `invite_link:delete`
+ * @returns 204. 400 for an invalid id, 403 without the grant, 404 when there is no open link with that id
  */
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

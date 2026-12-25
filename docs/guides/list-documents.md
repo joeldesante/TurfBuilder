@@ -60,13 +60,13 @@ click Generate / Download
 | `src/stories/pages/o/s/universe/buckets/lists/ListDetailPage.svelte` | The button, its states, the Regenerate menu, and error toasts. |
 | `src/lib/client/list-document.ts` | `downloadListDocument()` and `regenerateListDocument()`: request, poll, download. Turns every failure into a message fit to show. |
 | `src/routes/api/v1/lists/[list_id]/documents/`, `src/routes/api/v1/documents/[document_id]/` | The API: list and create on the list, fetch and soft-delete by document id. See the [API reference](../api/documents.md). |
-| `src/lib/server/list-access.ts` | Finds which of the caller's orgs holds the list or document (the URLs carry no org id, and RLS hides rows from other orgs), then checks the caller has `system.access` there and that the list belongs to it. These routes sit outside `/o/[org_slug]`, so no layout guard runs. |
-| `src/lib/server/services/list-document.service.ts` | Loads the data, numbers and formats it, draws the maps, renders, uploads, and records the outcome. |
-| `src/lib/server/services/map-engine.service.ts` | `openMapRenderer()`: one headless Chrome running MapLibre that draws any number of static maps (JPEG, 1400x720) with numbered markers and a dashed turf boundary. |
-| `src/lib/server/services/pdf-engine.service.ts` | `generatePDF()`: fills a Handlebars template and prints a Letter PDF with headless Chrome. |
+| `src/lib/server/services/access/list-access.service.ts` | Finds which of the caller's orgs holds the list or document (the URLs carry no org id, and RLS hides rows from other orgs), then checks the caller has `system.access` there and that the list belongs to it. These routes sit outside `/o/[org_slug]`, so no layout guard runs. |
+| `src/lib/server/services/lists/list-document.service.ts` | Loads the data, numbers and formats it, draws the maps, renders, uploads, and records the outcome. |
+| `src/lib/server/services/maps/map-engine.service.ts` | `openMapRenderer()`: one headless Chrome running MapLibre that draws any number of static maps (JPEG, 1400x720) with numbered markers and a dashed turf boundary. |
+| `src/lib/server/services/rendering/pdf-engine.service.ts` | `generatePDF()`: fills a Handlebars template and prints a Letter PDF with headless Chrome. |
 | `src/lib/server/services/browser.ts` | Launches Puppeteer. Drops the Chrome sandbox only when running as root. |
 | `src/lib/server/services/templates/list-document.html` | The template. |
-| `src/lib/server/storage.ts` | `listDocumentKey()`, `uploadObject()`, `presignDocumentDownload()`. |
+| `src/lib/server/services/platform/storage.service.ts` | `listDocumentKey()`, `uploadObject()`, `presignDocumentDownload()`. |
 | `src/stories/components/feedback/toaster/Toaster.svelte` | The toast area in the root layout; pages call `toast.error()` from `svelte-sonner`. |
 
 ### Data the PDF uses

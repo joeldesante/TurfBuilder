@@ -1,5 +1,5 @@
-import type { Bounds } from '$lib/shared/utils/geojson-bounds';
-import type { CatalogueEntry } from '$lib/shared/registries/layer-catalogue';
+import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
+import type { CatalogueEntry } from '$lib/shared/registries/layer-catalogue.registry';
 import { resolveOpenDataPhillySource } from '$lib/client/opendataphilly';
 
 type FeatureCollection = { type: 'FeatureCollection'; features: unknown[] };

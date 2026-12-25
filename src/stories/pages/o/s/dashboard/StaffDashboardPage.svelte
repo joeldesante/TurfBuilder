@@ -1,15 +1,20 @@
 <script lang="ts">
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import DropdownMenu, { type DropdownMenuEntry } from '$components/actions/dropdown-menu/DropdownMenu.svelte';
+	import DropdownMenu, {
+		type DropdownMenuEntry
+	} from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import ToggleGroup from '$components/data-inputs/toggle-group/ToggleGroup.svelte';
-	import MapView, { type MapLayerData, type MapLocation } from '$components/data-display/map-view/MapView.svelte';
-	import type { MapLayerSummary } from '$lib/shared/types/map-layers';
+	import MapView, {
+		type MapLayerData,
+		type MapLocation
+	} from '$components/data-display/map-view/MapView.svelte';
+	import type { MapLayerSummary } from '$lib/shared/types/map-layers.types';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon';
 	import StackIcon from 'phosphor-svelte/lib/StackIcon';
-	import type { DashboardProgress, DashboardPoint } from '$lib/server/services/dashboard.service';
+	import type { DashboardProgress, DashboardPoint } from '$lib/shared/types/dashboard.types';
 	import { rangeLabel, type DashboardRange } from '$lib/dashboard-range';
 
 	interface Props {
@@ -32,7 +37,17 @@
 		onRangeChange?: (range: DashboardRange) => void;
 	}
 
-	const { orgSlug, buckets, progress, mapPoints, mapLayers = [], bucketSlug = null, onBucketChange, range = 'all', onRangeChange }: Props = $props();
+	const {
+		orgSlug,
+		buckets,
+		progress,
+		mapPoints,
+		mapLayers = [],
+		bucketSlug = null,
+		onBucketChange,
+		range = 'all',
+		onRangeChange
+	}: Props = $props();
 
 	const ALL = 'all';
 
@@ -74,7 +89,12 @@
 	const currentBucket = $derived(buckets.find((b) => b.id === bucket) ?? null);
 
 	let bucketItems = $derived<DropdownMenuEntry[]>([
-		{ label: 'Entire Universe', icon: GlobeIcon, active: universe, onclick: () => chooseBucket(ALL) },
+		{
+			label: 'Entire Universe',
+			icon: GlobeIcon,
+			active: universe,
+			onclick: () => chooseBucket(ALL)
+		},
 		{ separator: true },
 		...buckets.map((b) => ({
 			label: b.name,
@@ -131,18 +151,29 @@
 	/>
 
 	<!-- Progress -->
-	<section aria-label="Progress" class="grid gap-6 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5 sm:grid-cols-2">
+	<section
+		aria-label="Progress"
+		class="grid gap-6 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5 sm:grid-cols-2"
+	>
 		<div class="flex flex-col gap-1.5">
 			<p class="text-sm text-on-surface-subtle">Locations visited</p>
 			<p class="text-3xl font-semibold tabular-nums">
 				{progress.visited.toLocaleString()}
-				<span class="text-base font-normal text-on-surface-subtle">of {progress.total.toLocaleString()}</span>
+				<span class="text-base font-normal text-on-surface-subtle"
+					>of {progress.total.toLocaleString()}</span
+				>
 			</p>
-			<div class="h-2 rounded-sm bg-surface-container" role="img" aria-label="{visitedPct}% visited">
+			<div
+				class="h-2 rounded-sm bg-surface-container"
+				role="img"
+				aria-label="{visitedPct}% visited"
+			>
 				<div class="h-2 rounded-sm bg-primary" style="width: {visitedPct}%"></div>
 			</div>
 			<p class="text-xs text-on-surface-subtle">
-				{visitedPct}% of {universe ? 'your universe' : 'this bucket'}. {(progress.total - progress.visited).toLocaleString()} left to visit.
+				{visitedPct}% of {universe ? 'your universe' : 'this bucket'}. {(
+					progress.total - progress.visited
+				).toLocaleString()} left to visit.
 			</p>
 		</div>
 		<div class="flex flex-col gap-1.5 sm:border-l sm:border-outline-subtle sm:pl-6">
@@ -150,7 +181,9 @@
 			<p class="text-3xl font-semibold tabular-nums">{progress.conversations}</p>
 			<p class="text-xs text-on-surface-subtle">
 				{#if progress.visits > 0}
-					Someone answered at {answerRate}% of visits{range === 'all' ? `. ${progress.recentConversations} in the last 30 days` : ''}.
+					Someone answered at {answerRate}% of visits{range === 'all'
+						? `. ${progress.recentConversations} in the last 30 days`
+						: ''}.
 				{:else}
 					No visits {range === 'all' ? 'yet' : `in the ${rangeLabel(range).toLowerCase()}`}.
 				{/if}
@@ -160,7 +193,11 @@
 
 	<!-- Map, with the selected location beside it -->
 	<div class="grid gap-6 xl:grid-cols-3">
-		<section class="flex flex-col gap-3 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5 {selected ? 'xl:col-span-2' : 'xl:col-span-3'}">
+		<section
+			class="flex flex-col gap-3 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5 {selected
+				? 'xl:col-span-2'
+				: 'xl:col-span-3'}"
+		>
 			<h2 class="text-base font-semibold">Where canvassers have been</h2>
 			<MapView
 				locations={mapLocations}
@@ -173,20 +210,37 @@
 				class="h-[560px] overflow-hidden rounded-sm"
 			/>
 			<div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-on-surface-subtle">
-				<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-location-contacted"></span>Talked to someone</span>
-				<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-location-no-contact"></span>No one to talk to</span>
-				<span class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-location-unvisited"></span>Not visited yet</span>
+				<span class="flex items-center gap-1.5"
+					><span class="size-2.5 rounded-full bg-location-contacted"></span>Talked to someone</span
+				>
+				<span class="flex items-center gap-1.5"
+					><span class="size-2.5 rounded-full bg-location-no-contact"></span>No one to talk to</span
+				>
+				<span class="flex items-center gap-1.5"
+					><span class="size-2.5 rounded-full bg-location-unvisited"></span>Not visited yet</span
+				>
 			</div>
 		</section>
 
 		{#if selected}
-			<aside aria-label={selected.name ?? 'Location'} class="flex flex-col gap-3 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5">
+			<aside
+				aria-label={selected.name ?? 'Location'}
+				class="flex flex-col gap-3 rounded-lg border border-outline-subtle bg-surface-container-lowest p-5"
+			>
 				<div class="flex items-start justify-between gap-3">
 					<div>
 						<h2 class="text-xl font-semibold">{selected.name ?? 'Unnamed location'}</h2>
-						{#if selected.address}<p class="text-sm text-on-surface-subtle">{selected.address}</p>{/if}
+						{#if selected.address}<p class="text-sm text-on-surface-subtle">
+								{selected.address}
+							</p>{/if}
 					</div>
-					<Button variant="ghost" size="sm" iconOnly aria-label="Close" onclick={() => (selectedId = null)}>
+					<Button
+						variant="ghost"
+						size="sm"
+						iconOnly
+						aria-label="Close"
+						onclick={() => (selectedId = null)}
+					>
 						<XIcon />
 					</Button>
 				</div>
@@ -194,14 +248,23 @@
 					{#if selected.status === 'unvisited'}
 						<span class="font-semibold">Not visited yet{universe ? '' : ' for this bucket'}</span>
 					{:else}
-						<span class="font-semibold">{selected.status === 'contacted' ? 'Talked to someone' : 'Visited, no one to talk to'}</span>
+						<span class="font-semibold"
+							>{selected.status === 'contacted'
+								? 'Talked to someone'
+								: 'Visited, no one to talk to'}</span
+						>
 						<span class="text-on-surface-subtle">
-							{selected.visits} {selected.visits === 1 ? 'visit' : 'visits'}, the latest {ago(selected.lastVisitAt ?? '')}.
+							{selected.visits}
+							{selected.visits === 1 ? 'visit' : 'visits'}, the latest {ago(
+								selected.lastVisitAt ?? ''
+							)}.
 						</span>
 					{/if}
 				</div>
 				<div>
-					<Button variant="outline" size="sm" href="{base}/universe/entity/{selected.id}">Open location</Button>
+					<Button variant="outline" size="sm" href="{base}/universe/entity/{selected.id}"
+						>Open location</Button
+					>
 				</div>
 			</aside>
 		{/if}

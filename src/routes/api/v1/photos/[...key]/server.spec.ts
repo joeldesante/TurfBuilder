@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ getPhotoUrl: vi.fn() }));
+const KEY = 'orgs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/locations/a.webp';
 
-vi.mock('$lib/server/services/photos.service', () => mocks);
+vi.mock('$lib/server/services/canvassing/photos.service', () => mocks);
 
 import { GET } from './+server';
-
-const KEY = 'orgs/a1b2c3d4-e5f6-7890-abcd-ef1234567890/locations/a.webp';
 
 function call(locals: unknown = { user: { id: 'u1' } }) {
 	return Promise.resolve().then(() => GET({ params: { key: KEY }, locals } as never));

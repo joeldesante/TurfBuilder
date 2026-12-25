@@ -1,9 +1,9 @@
 <script lang="ts">
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import type { BucketFilters, FilterEntity, FilterGroup } from '$lib/shared/types/filters';
-	import { filtersFor } from '$lib/shared/utils/filter-registry';
-	import { SELECTABLE_ENTITIES } from '$lib/shared/utils/filters';
+	import type { BucketFilters, FilterEntity, FilterGroup } from '$lib/shared/types/filters.types';
+	import { filtersFor } from '$lib/shared/utils/filter-registry.util';
+	import { SELECTABLE_ENTITIES } from '$lib/shared/utils/filters.util';
 
 	interface Props {
 		/** What the bucket selects: a filter group for each kind of record it includes, null for each it does not. */

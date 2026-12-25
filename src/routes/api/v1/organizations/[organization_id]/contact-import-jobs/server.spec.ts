@@ -1,14 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ listContactImportJobs: vi.fn() }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-vi.mock('$lib/server/services/contact-import-jobs.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-import-jobs.service', () => ({
 	listContactImportJobs: mocks.listContactImportJobs
 }));
 
 import { GET } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 function call(locals: unknown = { user: { id: 'u1' } }, id = ORG) {
 	return Promise.resolve().then(() => GET({ params: { organization_id: id }, locals } as never));

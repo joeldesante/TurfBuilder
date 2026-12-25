@@ -5,8 +5,11 @@ const mocks = vi.hoisted(() => ({
 	createContactImportUpload: vi.fn(),
 	listContactImports: vi.fn()
 }));
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-vi.mock('$lib/server/services/contact-imports.service', () => ({
+const body = { fileName: 'people.csv', contentLength: 120_000 };
+
+vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 	createContactImportUpload: mocks.createContactImportUpload,
 	listContactImports: mocks.listContactImports,
 	ContactImportUploadSchema: z.object({
@@ -16,9 +19,6 @@ vi.mock('$lib/server/services/contact-imports.service', () => ({
 }));
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const body = { fileName: 'people.csv', contentLength: 120_000 };
 
 function call(payload: unknown, locals: unknown = { user: { id: 'u1' } }, id = ORG) {
 	const request = new Request('http://localhost/api/v1/organizations/x/contact-imports', {

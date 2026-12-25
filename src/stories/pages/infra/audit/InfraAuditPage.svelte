@@ -5,9 +5,9 @@
 	import Select from '$components/data-inputs/select/Select.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import { AUDIT_ACTIONS } from '$lib/shared/registries/audit-actions';
-	import type { Page } from '$lib/shared/utils/pagination';
-	import type { AuditEntry, AuditFilters } from '$lib/shared/types/audit';
+	import { AUDIT_ACTIONS } from '$lib/shared/registries/audit-actions.registry';
+	import type { Page } from '$lib/shared/utils/pagination.util';
+	import type { AuditEntry, AuditFilters } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		page: Page<AuditEntry>;

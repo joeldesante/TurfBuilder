@@ -50,17 +50,17 @@
 	import ActivityFeed from '$components/data-display/activity-feed/ActivityFeed.svelte';
 	import AuditLogTable from '$components/data-display/audit-log-table/AuditLogTable.svelte';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
-	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date';
-	import type { Page } from '$lib/shared/utils/pagination';
-	import type { TimeSeries } from '$lib/shared/types/charts';
+	import { formatDate, formatDateTime, formatDaysAgo } from '$lib/shared/utils/format-date.util';
+	import type { Page } from '$lib/shared/utils/pagination.util';
+	import type { TimeSeries } from '$lib/shared/types/charts.types';
 	import type {
 		OrgInvitation,
 		OrgInviteLink,
 		OrgMember,
 		PlatformOrgDetail
-	} from '$lib/shared/types/platform-organizations';
-	import type { ActivityEntry } from '$lib/shared/types/activity';
-	import type { AuditEntry } from '$lib/shared/types/audit';
+	} from '$lib/shared/types/platform-organizations.types';
+	import type { ActivityEntry } from '$lib/shared/types/activity.types';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		org: PlatformOrgDetail;
@@ -72,8 +72,6 @@
 		audit?: Page<AuditEntry> | null;
 		/** Visits and active members over the last 90 days, for the overview chart. */
 		activitySeries?: TimeSeries[];
-		/** The viewing admin's infrastructure permissions. */
-		permissions: string[];
 		actions: OrgActions;
 	}
 
@@ -85,11 +83,10 @@
 		activity = null,
 		audit = null,
 		activitySeries = [],
-		permissions,
 		actions
 	}: Props = $props();
 
-	const canManage = $derived(permissions.includes('orgs.manage'));
+	const canManage = true;
 
 	const memberColumns = $derived<DataTableColumn<OrgMember>[]>([
 		{ id: 'member', header: 'Member', cell: memberCell },
@@ -256,7 +253,7 @@
 {/snippet}
 
 {#snippet roleCell({ row: m }: { row: OrgMember })}
-	{m.roleName ?? 'Member'}{m.memberRole.includes('owner') ? ', owner' : ''}
+	{m.memberRole.includes('owner') ? 'Owner' : 'Member'}
 {/snippet}
 
 {#snippet joinedCell({ row: m }: { row: OrgMember })}
@@ -343,7 +340,7 @@
 						<a href={`/infra/users/${leader.userId}`} class="font-medium">{leader.name}</a>
 						<span class="text-on-surface-subtle">{leader.email}</span>
 						<span class="text-on-surface-subtle"
-							>{leader.owner ? 'Owner' : (leader.roleName ?? 'Administrator')}</span
+							>{leader.owner ? 'Owner' : 'Administrator'}</span
 						>
 					</li>
 				{:else}

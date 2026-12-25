@@ -79,7 +79,7 @@
 import pg from 'pg';
 import dotenv from 'dotenv';
 import { randomUUID } from 'node:crypto';
-import { insertAddress } from '$lib/server/services/addresses.service';
+import { insertAddress } from '$lib/server/services/contacts/addresses.service';
 import { validateContactMetadata } from '$lib/shared/contact-types';
 import {
 	addressText,
@@ -87,7 +87,7 @@ import {
 	toAddressFields,
 	type ParsedAddress,
 	type ParsedComponent
-} from '$lib/shared/utils/address-parse';
+} from '$lib/shared/utils/address-parse.util';
 
 dotenv.config();
 

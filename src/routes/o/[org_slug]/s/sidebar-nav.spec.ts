@@ -41,7 +41,7 @@ describe('buildStaffNav bucket links', () => {
 	const off = { enabled: false };
 	const on = { enabled: true };
 	const hrefs = (filter: { people: { enabled: boolean }; locations: { enabled: boolean } }) => {
-		const nav = buildStaffNav('acme', [], undefined, [{ id: 'b1', name: 'Voters', slug: 'voters', filter }]);
+		const nav = buildStaffNav('acme', [], [{ id: 'b1', name: 'Voters', slug: 'voters', filter }]);
 		return JSON.stringify(nav);
 	};
 

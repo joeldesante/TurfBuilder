@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { createInviteLink, listInviteLinks } from '$lib/server/services/invite-links.service';
-import { createInviteLinkSchema } from '$lib/shared/schemas/members';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { createInviteLink, listInviteLinks } from '$lib/server/services/organizations/invite-links.service';
+import { createInviteLinkSchema } from '$lib/shared/schemas/members.schema';
 
 /**
  * The organization's open invite links (not expired or closed), newest first, and whether its open slug invite is on.

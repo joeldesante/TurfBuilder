@@ -74,7 +74,7 @@ test.describe('signed in', () => {
 		const org = await world.createOrg();
 		const member = await world.as(org, 'organizer');
 		const admin = await world.admin();
-		await world.addMember(org, { id: await adminId(db) }, { role: 'Administrator' });
+		await world.addMember(org, { id: await adminId(db) });
 		await db.query(`UPDATE auth.organization SET suspended_at = now() WHERE id = $1`, [org.id]);
 
 		for (const path of [`/o/${org.slug}`, `/o/${org.slug}/s`]) {

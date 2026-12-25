@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { Button } from 'bits-ui';
 	import SpinnerGapIcon from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import { dev } from '$app/environment';

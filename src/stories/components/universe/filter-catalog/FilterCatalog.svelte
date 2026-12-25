@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { FilterCategory, FilterRegistryEntry } from '$lib/shared/types/filter-registry';
+	import type { FilterCategory, FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
 
 	export type { FilterCategory };
 
@@ -27,7 +27,7 @@
 	import TreeStructureIcon from 'phosphor-svelte/lib/TreeStructureIcon';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
 
-	import { FILTER_CATEGORIES, getFilters, sortFilters } from '$lib/shared/utils/filter-registry';
+	import { FILTER_CATEGORIES, getFilters, sortFilters } from '$lib/shared/utils/filter-registry.util';
 
 	const { open, filters = getFilters(), onOpenChange, onselect, onselectgroup }: Props = $props();
 

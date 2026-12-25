@@ -1,8 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import FilterRow from './FilterRow.svelte';
-	import { getFilter } from '$lib/shared/utils/filter-registry';
-	import type { FilterOperation } from '$lib/shared/types/filters';
+	import { getFilter } from '$lib/shared/utils/filter-registry.util';
+	import type { FilterOperation } from '$lib/shared/types/filters.types';
 
 	const { Story } = defineMeta({
 		title: 'Components/Universe/FilterRow',

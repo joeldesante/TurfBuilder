@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { getEntity } from '$lib/server/services/entities.service';
+import { getEntity } from '$lib/server/services/contacts/entities.service';
 
 const uuid = z.uuid();
 

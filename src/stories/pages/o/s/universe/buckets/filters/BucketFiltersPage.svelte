@@ -5,8 +5,8 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import BucketFiltersEditor from '$components/universe/bucket-filters-editor/BucketFiltersEditor.svelte';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import { bucketFiltersSchema } from '$lib/shared/schemas/filters';
-	import type { BucketFilters } from '$lib/shared/types/filters';
+	import { bucketFiltersSchema } from '$lib/shared/schemas/filters.schema';
+	import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		bucketName: string;

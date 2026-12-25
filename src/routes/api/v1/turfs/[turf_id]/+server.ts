@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { getTurfPreview } from '$lib/server/services/turfs.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { getTurfPreview } from '$lib/server/services/lists/turfs.service';
 
 /**
  * A turf's outline and doors, as the turf recorded them, with the latest

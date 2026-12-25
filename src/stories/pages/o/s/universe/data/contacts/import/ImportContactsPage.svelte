@@ -17,19 +17,19 @@
 	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 	import { readCsvPreview, type CsvPreview } from '$lib/client/csv-preview';
 	import { createCsvRowSource, fileReader, urlReader, type RowSource } from '$lib/client/csv-rows';
-	import type { CsvIndex } from '$lib/shared/utils/csv-index';
+	import type { CsvIndex } from '$lib/shared/utils/csv-index.util';
 	import { Form } from '$lib/client/formstorm/form.svelte';
 	import {
 		mapTargets,
 		mappingFormSchema,
 		suggestMapping,
 		type ColumnMapping
-	} from '$lib/shared/utils/csv-mapping';
-	import { mappingFits, type ImportViewState } from '$lib/shared/utils/import-state';
-	import type { ContactSchema } from '$lib/shared/types/contact-schemas';
-	import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports';
-	import { formatMegabytes } from '$lib/shared/utils/format-bytes';
-	import { formatDate, formatDateTime } from '$lib/shared/utils/format-date';
+	} from '$lib/shared/utils/csv-mapping.util';
+	import { mappingFits, type ImportViewState } from '$lib/shared/utils/import-state.util';
+	import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
+	import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
+	import { formatMegabytes } from '$lib/shared/utils/format-bytes.util';
+	import { formatDate, formatDateTime } from '$lib/shared/utils/format-date.util';
 
 	interface Props {
 		orgSlug: string;

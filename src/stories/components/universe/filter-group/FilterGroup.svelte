@@ -6,14 +6,14 @@
 	import FilterRow from '$components/universe/filter-row/FilterRow.svelte';
 	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 	import XIcon from 'phosphor-svelte/lib/XIcon';
-	import type { Filter, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters';
-	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
-	import { defaultFilterValue, getFilter } from '$lib/shared/utils/filter-registry';
-	import { isFilterGroup } from '$lib/shared/utils/filters';
-	import { entityName } from '$lib/shared/utils/filter-sentence';
+	import type { Filter, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters.types';
+	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
+	import { defaultFilterValue, getFilter } from '$lib/shared/utils/filter-registry.util';
+	import { isFilterGroup } from '$lib/shared/utils/filters.util';
+	import { entityName } from '$lib/shared/utils/filter-sentence.util';
 	import { useFilterEntity } from './filter-source.svelte';
-	import { isSameOrDescendant, moveNode } from '$lib/shared/utils/filter-tree';
-	import type { FilterPath } from '$lib/shared/utils/filter-tree';
+	import { isSameOrDescendant, moveNode } from '$lib/shared/utils/filter-tree.util';
+	import type { FilterPath } from '$lib/shared/utils/filter-tree.util';
 	import { FilterDnd, provideFilterDnd, useFilterDnd } from './filter-dnd.svelte';
 	// A group can contain groups, so the component renders itself.
 	import Self from './FilterGroup.svelte';

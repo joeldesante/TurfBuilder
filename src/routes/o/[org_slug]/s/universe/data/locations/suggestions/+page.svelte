@@ -32,9 +32,6 @@
 <LocationSuggestionsPage
 	suggestions={data.suggestions}
 	edits={data.edits}
-	canApprove={data.canApprove}
-	canReject={data.canReject}
-	canReviewEdits={data.canReviewEdits}
 	onApprove={handleApprove}
 	onReject={handleReject}
 	onApproveEdit={handleApproveEdit}

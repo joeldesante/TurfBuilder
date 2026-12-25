@@ -68,7 +68,7 @@
 	} from '$components/data-display/map-view/MapView.svelte';
 	import LocationForm from '$components/data-inputs/location-form/LocationForm.svelte';
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
-	import type { LocationFields } from '$lib/schemas/location';
+	import type { LocationFields } from '$lib/schemas/location.schema';
 
 	const {
 		orgSlug,

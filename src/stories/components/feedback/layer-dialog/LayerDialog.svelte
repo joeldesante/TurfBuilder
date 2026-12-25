@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { LayerGeoJSON } from '$lib/shared/types/map-layers';
+	import type { LayerGeoJSON } from '$lib/shared/types/map-layers.types';
 	export type { LayerGeoJSON };
 
 	const GEOJSON_TYPES = [
@@ -33,8 +33,8 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
-	import { geojsonPropertyKeys } from '$lib/shared/utils/geojson-properties';
-	import { LAYER_COLORS } from '$lib/shared/utils/layer-colors';
+	import { geojsonPropertyKeys } from '$lib/shared/utils/geojson-properties.util';
+	import { LAYER_COLORS } from '$lib/shared/utils/layer-colors.util';
 	import Button from '$components/actions/button/Button.svelte';
 	import ColorSwatchPicker from '$components/data-inputs/color-swatch-picker/ColorSwatchPicker.svelte';
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
@@ -42,12 +42,12 @@
 	import OfficialBadge from '$components/data-display/official-badge/OfficialBadge.svelte';
 	import SourceBadge from '$components/data-display/source-badge/SourceBadge.svelte';
 	import GeometryBadge from '$components/data-display/geometry-badge/GeometryBadge.svelte';
-	import { geojsonGeometryCounts, type GeometryKind } from '$lib/shared/utils/geojson-geometry';
+	import { geojsonGeometryCounts, type GeometryKind } from '$lib/shared/utils/geojson-geometry.util';
 	import ToggleGroup from '$components/data-inputs/toggle-group/ToggleGroup.svelte';
 	import LayerCatalogue from '$components/data-inputs/layer-catalogue/LayerCatalogue.svelte';
 	import { CatalogueError, loadCatalogueLayer } from '$lib/client/layer-catalogue';
-	import type { CatalogueEntry } from '$lib/shared/registries/layer-catalogue';
-	import type { Bounds } from '$lib/shared/utils/geojson-bounds';
+	import type { CatalogueEntry } from '$lib/shared/registries/layer-catalogue.registry';
+	import type { Bounds } from '$lib/shared/utils/geojson-bounds.util';
 	import FileDropzone from '$components/data-inputs/file-dropzone/FileDropzone.svelte';
 
 	/**

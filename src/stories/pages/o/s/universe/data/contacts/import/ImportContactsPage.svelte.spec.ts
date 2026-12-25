@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import Toaster from '$components/feedback/toaster/Toaster.svelte';
 import { toast } from 'svelte-sonner';
-import { indexCsvChunks } from '$lib/shared/utils/csv-index';
+import { indexCsvChunks } from '$lib/shared/utils/csv-index.util';
 // The real stylesheet, so the Spreadsheet grid scrolls inside the page as it does in the app.
 import '/src/app.css';
 import ImportContactsPage from './ImportContactsPage.svelte';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
-	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer';
+	import { cn } from '$lib/shared/utils/cn.util';
+	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer.util';
 	import SurveyAnswerOption from '../survey-answer-option/SurveyAnswerOption.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
 

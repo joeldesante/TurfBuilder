@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SidebarNavAccordion, SidebarNavItem } from './types';
+	import type { SidebarNavAccordion } from './types';
 	import SidebarItem from './SidebarItem.svelte';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
 	import { isNavActive } from './nav-utils';

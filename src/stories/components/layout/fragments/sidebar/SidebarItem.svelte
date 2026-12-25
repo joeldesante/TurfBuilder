@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { SidebarNavItem } from './types';
-	import { compactNumber } from '$lib/shared/utils/compact-number';
+	import { compactNumber } from '$lib/shared/utils/compact-number.util';
 
 	interface Props {
 		/** Pass an `onclick` instead of an `href` to render a button with the same look. */

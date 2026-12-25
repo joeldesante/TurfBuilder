@@ -1,14 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ getContactImportDownload: vi.fn() }));
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
 
-vi.mock('$lib/server/services/contact-imports.service', () => ({
+vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
 	getContactImportDownload: mocks.getContactImportDownload
 }));
 
 import { GET } from './+server';
-
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
 
 function call(locals: unknown = { user: { id: 'u1' } }, id = IMPORT) {
 	return Promise.resolve().then(() => GET({ params: { import_id: id }, locals } as never));

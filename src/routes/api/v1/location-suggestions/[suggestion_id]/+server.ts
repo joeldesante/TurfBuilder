@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { rejectSuggestion } from '$lib/server/services/suggestions.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { rejectSuggestion } from '$lib/server/services/contacts/suggestions.service';
 
 /**
  * Rejects a volunteer's added location and removes it, with its turf door and

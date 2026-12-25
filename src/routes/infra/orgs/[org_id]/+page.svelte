@@ -2,7 +2,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { toast } from 'svelte-sonner';
 	import { api } from '$lib/client/api';
-	import type { Page } from '$lib/shared/utils/pagination';
+	import type { Page } from '$lib/shared/utils/pagination.util';
 	import InfraOrgDetailPage, { type OrgActions } from '$pages/infra/orgs/InfraOrgDetailPage.svelte';
 
 	const { data } = $props();
@@ -49,6 +49,5 @@
 	activity={data.activity}
 	audit={data.audit}
 	activitySeries={data.activitySeries}
-	permissions={data.infraPermissions}
 	{actions}
 />

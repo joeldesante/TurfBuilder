@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { DropdownMenu } from 'bits-ui';
 	import type { Snippet, Component } from 'svelte';
 

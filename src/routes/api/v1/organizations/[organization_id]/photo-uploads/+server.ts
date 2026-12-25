@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { createPhotoUpload, PhotoUploadSchema } from '$lib/server/services/photos.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { createPhotoUpload, PhotoUploadSchema } from '$lib/server/services/canvassing/photos.service';
 
 /**
  * Starts a location photo upload: answers a presigned PUT the browser sends

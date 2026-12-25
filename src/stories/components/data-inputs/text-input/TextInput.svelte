@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { getContext } from 'svelte';
 	import InputGroup from '$components/data-inputs/input-group/InputGroup.svelte';
 	import { EyeIcon, EyeSlashIcon } from 'phosphor-svelte';

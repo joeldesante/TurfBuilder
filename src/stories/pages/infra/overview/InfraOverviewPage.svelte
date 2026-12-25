@@ -7,20 +7,17 @@
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
 	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
-	import { percentChange } from '$lib/shared/utils/chart-series';
-	import { formatDate } from '$lib/shared/utils/format-date';
-	import type { PlatformOverview } from '$lib/shared/types/metrics';
-	import type { AuditEntry } from '$lib/shared/types/audit';
+	import { percentChange } from '$lib/shared/utils/chart-series.util';
+	import { formatDate } from '$lib/shared/utils/format-date.util';
+	import type { PlatformOverview } from '$lib/shared/types/metrics.types';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 	interface Props {
 		overview: PlatformOverview;
-		/** The viewing admin's infrastructure permissions, to link only to pages they can open. */
-		permissions: string[];
 	}
 
-	let { overview, permissions }: Props = $props();
+	let { overview }: Props = $props();
 
-	const canSettings = $derived(permissions.includes('settings.manage'));
 
 	interface StatusItem {
 		ok: boolean;
@@ -32,12 +29,12 @@
 		{
 			ok: overview.status.mailConfigured,
 			label: overview.status.mailConfigured ? 'Mail is set up' : 'Mail is not set up; no emails are sent',
-			href: canSettings ? '/infra/settings?tab=email' : undefined
+			href: '/infra/settings?tab=email'
 		},
 		{
 			ok: overview.status.storageConfigured,
 			label: overview.status.storageConfigured ? 'Storage is set up' : 'Storage is not set up; photos and PDFs fail',
-			href: canSettings ? '/infra/settings?tab=storage' : undefined
+			href: '/infra/settings?tab=storage'
 		},
 		{
 			ok: overview.status.failedEmails24h === 0,
@@ -45,7 +42,7 @@
 				overview.status.failedEmails24h === 0
 					? 'No failed emails today'
 					: `${overview.status.failedEmails24h} ${overview.status.failedEmails24h === 1 ? 'email' : 'emails'} failed in 24 hours`,
-			href: canSettings ? '/infra/settings/email/log?status=failed' : undefined
+			href: '/infra/settings/email/log?status=failed'
 		},
 		{
 			ok: overview.status.failedDocuments24h === 0,
@@ -126,7 +123,7 @@
 			label="Emails this week"
 			value={overview.emails7d.sent}
 			hint={overview.emails7d.failed ? `${overview.emails7d.failed} failed` : 'None failed'}
-			href={canSettings ? '/infra/settings/email/log' : undefined}
+			href={'/infra/settings/email/log'}
 		/>
 	</section>
 

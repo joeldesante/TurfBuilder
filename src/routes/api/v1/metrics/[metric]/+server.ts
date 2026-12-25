@@ -1,29 +1,18 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { requireUser } from '$lib/server/list-access';
-import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metrics';
-import { getPlatformMetric } from '$lib/server/services/platform-metrics.service';
-import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series';
-import type { MetricResult } from '$lib/shared/types/metrics';
-
-function toCsv(metric: MetricResult): string {
-	if (metric.kind === 'series') return seriesToCsv(metric.series);
-	if (metric.kind === 'categories') return categoriesToCsv(metric.data);
-	const lookup = new Map(metric.cells.map((c) => [`${c.row}|${c.col}`, c.value]));
-	return [
-		['row', ...metric.cols].join(','),
-		...metric.rows.map((row) => [row, ...metric.cols.map((col) => lookup.get(`${row}|${col}`) ?? '')].join(','))
-	].join('\n');
-}
-
+import { requireUser } from '$lib/server/services/access/list-access.service';
+import { metricKeySchema, metricsWindowFromUrl } from '$lib/shared/schemas/metrics.schema';
+import { getPlatformMetric } from '$lib/server/services/reporting/platform-metrics.service';
+import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series.util';
+import type { MetricResult } from '$lib/shared/types/metrics.types';
 /**
  * One platform metric over a time range, as chart data or CSV.
  *
- * @auth infra access
+ * @auth system grant of `platform_metric:read`
  * @query range {string} - Optional. 7d, 30d, 90d, 1y, all, or any dashboard range. Default 30d
  * @query granularity {'day'|'week'|'month'} - Optional. Coarsened for long ranges
  * @query format {'json'|'csv'} - Optional. Default json
- * @returns `{ window, metric }`, or a CSV file. 400 for an unknown metric, 401 when signed out, 403 without infra access
+ * @returns `{ window, metric }`, or a CSV file. 400 for an unknown metric, 401 when signed out, 403 without the grant
  */
 export const GET: RequestHandler = async ({ params, locals, url }) => {
 	const userId = requireUser(locals);
@@ -43,3 +32,15 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
 	}
 	return json(result);
 };
+
+function toCsv(metric: MetricResult): string {
+	if (metric.kind === 'series') return seriesToCsv(metric.series);
+	if (metric.kind === 'categories') return categoriesToCsv(metric.data);
+	const lookup = new Map(metric.cells.map((c) => [`${c.row}|${c.col}`, c.value]));
+	return [
+		['row', ...metric.cols].join(','),
+		...metric.rows.map((row) =>
+			[row, ...metric.cols.map((col) => lookup.get(`${row}|${col}`) ?? '')].join(',')
+		)
+	].join('\n');
+}

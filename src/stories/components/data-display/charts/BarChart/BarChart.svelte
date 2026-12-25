@@ -4,9 +4,9 @@
 	import ChartTooltip from '../ChartTooltip/ChartTooltip.svelte';
 	import Legend from '../Legend/Legend.svelte';
 	import { seriesColor } from '../chart-utils';
-	import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series';
-	import { formatBucket, formatValue } from '$lib/shared/utils/chart-format';
-	import type { CategoryDatum, Granularity, TimeSeries, ValueFormat } from '$lib/shared/types/charts';
+	import { categoriesToCsv, seriesToCsv } from '$lib/shared/utils/chart-series.util';
+	import { formatBucket, formatValue } from '$lib/shared/utils/chart-format.util';
+	import type { CategoryDatum, Granularity, TimeSeries, ValueFormat } from '$lib/shared/types/charts.types';
 
 	interface Props {
 		title: string;

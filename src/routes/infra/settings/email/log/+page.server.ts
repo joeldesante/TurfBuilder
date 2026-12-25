@@ -1,6 +1,6 @@
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { emailLogFiltersFromUrl } from '$lib/shared/schemas/email-log';
-import { emailLogTemplates, listEmailLog } from '$lib/server/services/email-log.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { emailLogFiltersFromUrl } from '$lib/shared/schemas/email-log.schema';
+import { emailLogTemplates, listEmailLog } from '$lib/server/services/platform/email-log.service';
 
 export async function load({ locals, url }) {
 	const userId = locals.user!.id;

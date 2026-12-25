@@ -1,4 +1,4 @@
-import { indexCsvChunks, type CsvIndex } from '$lib/shared/utils/csv-index';
+import { indexCsvChunks, type CsvIndex } from '$lib/shared/utils/csv-index.util';
 
 /** A file's bytes, piece by piece, without holding the whole file in memory. */
 async function* readChunks(file: Blob): AsyncGenerator<Uint8Array> {

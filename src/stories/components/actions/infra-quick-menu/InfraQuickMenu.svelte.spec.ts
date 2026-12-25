@@ -2,12 +2,11 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import { describe, expect, test } from 'vitest';
 import InfraQuickMenu from './InfraQuickMenu.svelte';
-import { buildInfraNav } from '$lib/shared/utils/infra-nav';
-import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
+import { buildInfraNav } from '$lib/shared/utils/infra-nav.util';
 // The real stylesheet, so positioning and sizing classes apply as they do in the app.
 import '/src/app.css';
 
-const everything = buildInfraNav([...INFRA_PERMISSIONS], [{ label: 'Analytics', url: 'https://analytics.example.com' }]);
+const everything = buildInfraNav([{ label: 'Analytics', url: 'https://analytics.example.com' }]);
 
 describe('InfraQuickMenu', () => {
 	test('is closed until the button is pressed', async () => {
@@ -55,13 +54,6 @@ describe('InfraQuickMenu', () => {
 		// Svelte writes the new position to the element on its next update, not synchronously.
 		await expect.poll(() => wrapper.style.left).toBe(`${saved.x}px`);
 		localStorage.removeItem('infra-quick-menu-position');
-	});
-
-	test('lists only the pages the admin can open', async () => {
-		render(InfraQuickMenu, { props: { groups: buildInfraNav(['access']), open: true } });
-
-		await expect.element(page.getByRole('link', { name: 'Overview' })).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
 	});
 
 	test('opens external tools in a new tab', async () => {

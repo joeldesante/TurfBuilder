@@ -2,7 +2,7 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import FilterGroup from './FilterGroup.svelte';
-import type { Filter, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters';
+import type { Filter, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters.types';
 
 const city: Filter = { item: 'city', operation: 'equals', value: 'Austin' };
 

@@ -1,9 +1,9 @@
 'use strict';
 
-// A copy of the address parsing in src/lib/shared/utils/address-parse.ts and
+// A copy of the address parsing in src/lib/shared/utils/address-parse.util.ts and
 // location-address.ts (streetFields, unitFields), because this function is deployed on its
 // own and cannot import from the app. The app's spec
-// src/lib/shared/utils/address-parse.functions-parity.spec.ts runs both over the same
+// src/lib/shared/utils/address-parse.functions-parity.util.spec.ts runs both over the same
 // addresses and fails if they ever give different answers, so change both together.
 
 const DIRECTIONALS = new Set([

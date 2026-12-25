@@ -1,11 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import {
 	StartContactImportJobSchema,
 	startContactImportJob
-} from '$lib/server/services/contact-import-jobs.service';
+} from '$lib/server/services/contacts/contact-import-jobs.service';
 
 /**
  * Starts importing an uploaded contact file. The job is saved first, as `queued`, and then the import function is called, which moves it to `running` and writes the rows in batches. Watch it with `GET /api/v1/contact-import-jobs/[job_id]`.

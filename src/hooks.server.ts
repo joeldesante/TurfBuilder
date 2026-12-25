@@ -2,36 +2,25 @@ import { getAuth } from '$lib/auth';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { building } from '$app/environment';
 import { redirect, error, isHttpError, isRedirect, type Handle } from '@sveltejs/kit';
-import { resolveInfraPermissions } from '$lib/server/permissions';
-import { resolveRequestOrganization } from '$lib/server/services/request-organization.service';
-import { getAllSettings, NotReadyError } from '$lib/server/settings';
-import { errorPage } from '$lib/server/utils/error-page';
-import { touchActiveDay } from '$lib/server/services/activity.service';
-import { audit } from '$lib/server/services/audit.service';
-import { logger } from '$lib/server/logger';
-import { startRuntimeMetrics } from '$lib/server/runtime-metrics';
-import { analytics, configureAnalytics } from '$lib/server/analytics';
-import { applyTelemetry } from '$lib/server/telemetry';
-import { isMaintenanceMode } from '$lib/server/utils/maintenance';
-import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email';
+import { resolveRequestOrganization } from '$lib/server/services/organizations/request-organization.service';
+import {
+	getAllSettings,
+	NotReadyError
+} from '$lib/server/services/platform/system-settings.service';
+import { errorPage } from '$lib/server/utils/error-page.util';
+import { touchActiveDay } from '$lib/server/services/platform/activity.service';
+import { audit } from '$lib/server/services/platform/audit.service';
+import { logger } from '$lib/server/utils/logger.util';
+import { startRuntimeMetrics } from '$lib/server/services/platform/runtime-metrics.service';
+import {
+	analytics,
+	configureAnalytics
+} from '$lib/server/services/platform/analytics/analytics.service';
+import { applyTelemetry } from '$lib/server/services/platform/telemetry.service';
+import { isMaintenanceMode } from '$lib/server/utils/maintenance.util';
+import { isPlaceholderEmail } from '$lib/server/utils/placeholder-email.util';
 
 if (!building) startRuntimeMetrics();
-
-export function handleError({ error: err, event, status, message }) {
-	logger.error(
-		{ err, status, method: event.request.method, route: event.route?.id ?? '(unmatched)' },
-		'Unhandled request error'
-	);
-	// Fire and forget; a no-op unless analytics is on. The error is scrubbed first.
-	analytics.captureException(err, event.locals.user?.id ?? 'server', {
-		status,
-		method: event.request.method,
-		route: event.route?.id ?? '(unmatched)'
-	});
-
-	return { message: status === 500 ? 'Internal server error' : message };
-}
-
 const handleRequest: Handle = async ({ event, resolve }) => {
 	const { pathname } = event.url;
 	// The auth pages and better-auth's own endpoints, which those pages call.
@@ -44,6 +33,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	}
 
 	if (!building) {
+		// FIXME: Settings are queried on every request. Cache with a short TTL, see #277 (needs #276)
 		let loaded: Awaited<ReturnType<typeof getAllSettings>>;
 		try {
 			loaded = await getAllSettings();
@@ -88,10 +78,6 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 		const impersonatedBy =
 			(session.session as { impersonatedBy?: string | null }).impersonatedBy ?? null;
 
-		// An impersonation session is the target user, so it never carries infra
-		// access: the infra panel is closed to it and the infra services answer 403.
-		const infraPermissions = impersonatedBy ? [] : await resolveInfraPermissions(session.user.id);
-		event.locals.infrastructure = { permissions: infraPermissions };
 		event.locals.impersonatedBy = impersonatedBy;
 
 		if (impersonatedBy) {
@@ -113,6 +99,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 			}
 		}
 
+		// FIXME: Remove the placeholder email flow, see #278
 		// Users with fake emails must set a real one before doing anything else.
 		const isFakeEmail = isPlaceholderEmail(session.user.email);
 		if (isFakeEmail && !isAuthRoute) {
@@ -125,9 +112,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	if (orgRouteMatch && session?.user) {
 		const slug = orgRouteMatch[1];
 
-		const organization = await resolveRequestOrganization(session.user.id, slug, {
-			infraAccess: event.locals.infrastructure?.permissions.includes('access') ?? false
-		});
+		const organization = await resolveRequestOrganization(session.user.id, slug);
 		if (organization) event.locals.organization = organization;
 	}
 
@@ -140,6 +125,23 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 
 // Static build assets are immutable and fetched in bursts; logging them is noise.
 const ACCESS_LOG_SKIP = ['/_app/', '/favicon'];
+
+export const handle: Handle = (input) => withAccessLog(input, handleRequest);
+
+export function handleError({ error: err, event, status, message }) {
+	logger.error(
+		{ err, status, method: event.request.method, route: event.route?.id ?? '(unmatched)' },
+		'Unhandled request error'
+	);
+	// Fire and forget; a no-op unless analytics is on. The error is scrubbed first.
+	analytics.captureException(err, event.locals.user?.id ?? 'server', {
+		status,
+		method: event.request.method,
+		route: event.route?.id ?? '(unmatched)'
+	});
+
+	return { message: status === 500 ? 'Internal server error' : message };
+}
 
 /**
  * One log line per request, written after the response is built. Redirects and
@@ -183,5 +185,3 @@ async function withAccessLog(input: Parameters<Handle>[0], next: Handle) {
 		throw e;
 	}
 }
-
-export const handle: Handle = (input) => withAccessLog(input, handleRequest);

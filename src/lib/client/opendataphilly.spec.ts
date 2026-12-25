@@ -21,96 +21,14 @@ const item = (over: Record<string, unknown> = {}) => ({
 
 const reply = (body: unknown, ok = true) =>
 	vi.fn<(url: string) => Promise<unknown>>(() =>
-		Promise.resolve({ ok, status: ok ? 200 : 500, json: () => Promise.resolve(body), text: () => Promise.resolve(String(body)) })
+		Promise.resolve({
+			ok,
+			status: ok ? 200 : 500,
+			json: () => Promise.resolve(body),
+			text: () => Promise.resolve(String(body))
+		})
 	);
-
-beforeEach(() => resetOpenDataPhillyCache());
-afterEach(() => resetOpenDataPhillyCache());
-
 const PHILLY: [number, number, number, number] = [-75.3, 39.85, -74.95, 40.15];
-
-describe('searchOpenDataPhilly', () => {
-	it('lists datasets that offer a map file, as official entries', async () => {
-		const fetcher = reply([item(), item({ title: 'A table', resource_names: 'A table (CSV)', url: '/datasets/a-table/' })]);
-		const page = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
-
-		expect(page.entries).toHaveLength(1);
-		expect(page.entries[0]).toMatchObject({
-			id: 'opendataphilly-political-wards',
-			provider: 'opendataphilly',
-			name: 'Political Wards',
-			description: 'Boundaries of wards',
-			publisher: 'City of Philadelphia',
-			official: true,
-			sourceUrl: 'https://opendataphilly.org/datasets/political-wards/',
-			source: { type: 'jkan', slug: 'political-wards' }
-		});
-	});
-
-	it('matches every word typed against title, description, tags and category', async () => {
-		const fetcher = reply([item(), item({
-				title: 'Parks',
-				notes: 'Green',
-				tags: 'Recreation',
-				category: ['Environment'],
-				resource_names: 'Parks (GeoJSON)',
-				url: '/datasets/parks/'
-			})]);
-
-		expect((await searchOpenDataPhilly({ q: 'elections wards', area: null }, 0, fetcher as never)).entries).toHaveLength(1);
-		expect((await searchOpenDataPhilly({ q: 'recreation', area: null }, 0, fetcher as never)).entries[0].name).toBe('Parks');
-		expect((await searchOpenDataPhilly({ q: 'wards parks', area: null }, 0, fetcher as never)).entries).toHaveLength(0);
-	});
-
-	it('puts titles that start with the search first', async () => {
-		const fetcher = reply([
-			item({ title: 'Zoning near wards', url: '/datasets/z/' }),
-			item({ title: 'Wards of the city', url: '/datasets/w/' })
-		]);
-		const page = await searchOpenDataPhilly({ q: 'wards', area: null }, 0, fetcher as never);
-
-		expect(page.entries.map((e) => e.name)).toEqual(['Wards of the city', 'Zoning near wards']);
-	});
-
-	it('marks every dataset official, since the whole site is the city\'s own portal', async () => {
-		const fetcher = reply([
-			item({ url: '/datasets/a/', title: 'A', organization: 'City of Philadelphia' }),
-			item({ url: '/datasets/b/', title: 'B', organization: 'Chester County GIS' }),
-			item({ url: '/datasets/c/', title: 'C', organization: 'Monument Lab' })
-		]);
-
-		const all = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
-		expect(all.entries.map((e) => e.official)).toEqual([true, true, true]);
-		const official = await searchOpenDataPhilly({ q: '', area: null, officialOnly: true }, 0, fetcher as never);
-		expect(official.entries).toHaveLength(3);
-	});
-
-	it('only answers for Philadelphia, and fetches the catalogue once', async () => {
-		const fetcher = reply([item()]);
-
-		expect((await searchOpenDataPhilly({ q: '', area: PHILLY }, 0, fetcher as never)).entries).toHaveLength(1);
-		expect((await searchOpenDataPhilly({ q: '', area: [-87.8, 41.7, -87.5, 42.0] }, 0, fetcher as never)).entries).toEqual([]);
-		await searchOpenDataPhilly({ q: 'x', area: null }, 0, fetcher as never);
-		expect(fetcher).toHaveBeenCalledTimes(1);
-	});
-
-	it('pages through a long list', async () => {
-		const many = Array.from({ length: PHILLY_PAGE_SIZE + 5 }, (_, i) => item({ title: `Layer ${String(i).padStart(3, '0')}`, url: `/datasets/l${i}/` }));
-		const fetcher = reply(many);
-
-		const first = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
-		expect(first).toMatchObject({ hasMore: true, next: PHILLY_PAGE_SIZE });
-		const second = await searchOpenDataPhilly({ q: '', area: null }, PHILLY_PAGE_SIZE, fetcher as never);
-		expect(second.entries).toHaveLength(5);
-		expect(second.hasMore).toBe(false);
-	});
-
-	it('tries again after a failure instead of remembering it', async () => {
-		await expect(searchOpenDataPhilly({ q: '', area: null }, 0, reply({}, false) as never)).rejects.toThrow();
-		const page = await searchOpenDataPhilly({ q: '', area: null }, 0, reply([item()]) as never);
-		expect(page.entries).toHaveLength(1);
-	});
-});
 
 const WARDS = `---
 organization: City of Philadelphia
@@ -147,6 +65,123 @@ tags:
 - x
 ---`;
 
+beforeEach(() => resetOpenDataPhillyCache());
+afterEach(() => resetOpenDataPhillyCache());
+
+describe('searchOpenDataPhilly', () => {
+	it('lists datasets that offer a map file, as official entries', async () => {
+		const fetcher = reply([
+			item(),
+			item({ title: 'A table', resource_names: 'A table (CSV)', url: '/datasets/a-table/' })
+		]);
+		const page = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
+
+		expect(page.entries).toHaveLength(1);
+		expect(page.entries[0]).toMatchObject({
+			id: 'opendataphilly-political-wards',
+			provider: 'opendataphilly',
+			name: 'Political Wards',
+			description: 'Boundaries of wards',
+			publisher: 'City of Philadelphia',
+			official: true,
+			sourceUrl: 'https://opendataphilly.org/datasets/political-wards/',
+			source: { type: 'jkan', slug: 'political-wards' }
+		});
+	});
+
+	it('matches every word typed against title, description, tags and category', async () => {
+		const fetcher = reply([
+			item(),
+			item({
+				title: 'Parks',
+				notes: 'Green',
+				tags: 'Recreation',
+				category: ['Environment'],
+				resource_names: 'Parks (GeoJSON)',
+				url: '/datasets/parks/'
+			})
+		]);
+
+		expect(
+			(await searchOpenDataPhilly({ q: 'elections wards', area: null }, 0, fetcher as never))
+				.entries
+		).toHaveLength(1);
+		expect(
+			(await searchOpenDataPhilly({ q: 'recreation', area: null }, 0, fetcher as never)).entries[0]
+				.name
+		).toBe('Parks');
+		expect(
+			(await searchOpenDataPhilly({ q: 'wards parks', area: null }, 0, fetcher as never)).entries
+		).toHaveLength(0);
+	});
+
+	it('puts titles that start with the search first', async () => {
+		const fetcher = reply([
+			item({ title: 'Zoning near wards', url: '/datasets/z/' }),
+			item({ title: 'Wards of the city', url: '/datasets/w/' })
+		]);
+		const page = await searchOpenDataPhilly({ q: 'wards', area: null }, 0, fetcher as never);
+
+		expect(page.entries.map((e) => e.name)).toEqual(['Wards of the city', 'Zoning near wards']);
+	});
+
+	it("marks every dataset official, since the whole site is the city's own portal", async () => {
+		const fetcher = reply([
+			item({ url: '/datasets/a/', title: 'A', organization: 'City of Philadelphia' }),
+			item({ url: '/datasets/b/', title: 'B', organization: 'Chester County GIS' }),
+			item({ url: '/datasets/c/', title: 'C', organization: 'Monument Lab' })
+		]);
+
+		const all = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
+		expect(all.entries.map((e) => e.official)).toEqual([true, true, true]);
+		const official = await searchOpenDataPhilly(
+			{ q: '', area: null, officialOnly: true },
+			0,
+			fetcher as never
+		);
+		expect(official.entries).toHaveLength(3);
+	});
+
+	it('only answers for Philadelphia, and fetches the catalogue once', async () => {
+		const fetcher = reply([item()]);
+
+		expect(
+			(await searchOpenDataPhilly({ q: '', area: PHILLY }, 0, fetcher as never)).entries
+		).toHaveLength(1);
+		expect(
+			(await searchOpenDataPhilly({ q: '', area: [-87.8, 41.7, -87.5, 42.0] }, 0, fetcher as never))
+				.entries
+		).toEqual([]);
+		await searchOpenDataPhilly({ q: 'x', area: null }, 0, fetcher as never);
+		expect(fetcher).toHaveBeenCalledTimes(1);
+	});
+
+	it('pages through a long list', async () => {
+		const many = Array.from({ length: PHILLY_PAGE_SIZE + 5 }, (_, i) =>
+			item({ title: `Layer ${String(i).padStart(3, '0')}`, url: `/datasets/l${i}/` })
+		);
+		const fetcher = reply(many);
+
+		const first = await searchOpenDataPhilly({ q: '', area: null }, 0, fetcher as never);
+		expect(first).toMatchObject({ hasMore: true, next: PHILLY_PAGE_SIZE });
+		const second = await searchOpenDataPhilly(
+			{ q: '', area: null },
+			PHILLY_PAGE_SIZE,
+			fetcher as never
+		);
+		expect(second.entries).toHaveLength(5);
+		expect(second.hasMore).toBe(false);
+	});
+
+	it('tries again after a failure instead of remembering it', async () => {
+		await expect(
+			searchOpenDataPhilly({ q: '', area: null }, 0, reply({}, false) as never)
+		).rejects.toThrow();
+		const page = await searchOpenDataPhilly({ q: '', area: null }, 0, reply([item()]) as never);
+		expect(page.entries).toHaveLength(1);
+	});
+});
+
 describe('parseResources', () => {
 	it('reads each resource format and address', () => {
 		const resources = parseResources(WARDS);
@@ -169,7 +204,8 @@ describe('sourceFromResources', () => {
 	it('prefers the ArcGIS layer, loaded by map view', () => {
 		expect(sourceFromResources(parseResources(WARDS))).toEqual({
 			type: 'arcgis',
-			layerUrl: 'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Political_Wards/FeatureServer/0',
+			layerUrl:
+				'https://services.arcgis.com/fLeGjb7u4uXqeF9q/arcgis/rest/services/Political_Wards/FeatureServer/0',
 			scope: 'viewport'
 		});
 	});
@@ -202,7 +238,9 @@ describe('resolveOpenDataPhillySource', () => {
 		const fetcher = reply(WARDS);
 		await expect(resolveOpenDataPhillySource('../../evil', fetcher as never)).rejects.toThrow();
 		expect(fetcher).not.toHaveBeenCalled();
-		await expect(resolveOpenDataPhillySource('x', reply('---\nresources:\n---') as never)).rejects.toThrow();
+		await expect(
+			resolveOpenDataPhillySource('x', reply('---\nresources:\n---') as never)
+		).rejects.toThrow();
 		await expect(resolveOpenDataPhillySource('x', reply('', false) as never)).rejects.toThrow();
 	});
 });

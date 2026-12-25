@@ -1,14 +1,7 @@
-import { buildInfraNav } from '$lib/shared/utils/infra-nav';
-import { getExternalLinks } from '$lib/server/services/system-settings.service';
+import { getInfraMenu } from '$lib/server/services/platform/infra-menu.service';
 
 export async function load({ locals }) {
-	const permissions = locals.infrastructure?.permissions ?? [];
-
-	// Only infra admins get the quick menu's entries; everyone else gets null,
-	// so no infra links reach their pages at all.
-	const infraMenu = permissions.includes('access')
-		? { groups: buildInfraNav(permissions, await getExternalLinks().catch(() => [])) }
-		: null;
+	const infraMenu = locals.user ? await getInfraMenu(locals.user.id) : null;
 
 	return {
 		config: locals.config ?? null,

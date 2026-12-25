@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from '@vitest/browser/context';
 import ColorSwatchPicker from './ColorSwatchPicker.svelte';
-import { LAYER_COLORS } from '$lib/shared/utils/layer-colors';
+import { LAYER_COLORS } from '$lib/shared/utils/layer-colors.util';
 
 describe('ColorSwatchPicker', () => {
 	it('shows every color in the list', async () => {

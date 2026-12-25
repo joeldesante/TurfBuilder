@@ -1,9 +1,9 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { createBucketList, listBucketLists } from '$lib/server/services/lists.service';
-import { filterGroupSchema } from '$lib/shared/schemas/filters';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { createBucketList, listBucketLists } from '$lib/server/services/lists/lists.service';
+import { filterGroupSchema } from '$lib/shared/schemas/filters.schema';
 
 const postSchema = z.object({
 	name: z.string().trim().min(1, 'Name is required'),

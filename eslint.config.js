@@ -1,5 +1,6 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-import storybook from 'eslint-plugin-storybook';
+import checkFile from 'eslint-plugin-check-file';
+import abac from './eslint-rules/abac.js';
 
 import { fileURLToPath } from 'node:url';
 import { includeIgnoreFile } from '@eslint/compat';
@@ -11,6 +12,13 @@ import ts from 'typescript-eslint';
 import svelteConfig from './svelte.config.js';
 
 const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
+
+const MODULE_VARIABLES_AT_TOP = {
+	selector:
+		'Program > :matches(FunctionDeclaration, ClassDeclaration, ExpressionStatement, ExportNamedDeclaration[declaration.type=/^(FunctionDeclaration|ClassDeclaration)$/], ExportDefaultDeclaration) ~ :matches(VariableDeclaration, ExportNamedDeclaration[declaration.type="VariableDeclaration"])',
+	message:
+		'Declare module-level variables at the top of the file, before any function, class or statement.'
+};
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
@@ -51,15 +59,80 @@ export default defineConfig(
 					patterns: [
 						{
 							group: [
-								'$lib/server/database',
-								'$lib/server/database.*',
-								'$lib/server/services/contacts.service*',
-								'$lib/server/services/addresses.service*'
+								'$lib/server/services/platform/database.service',
+								'$lib/server/services/platform/database.*',
+								'$lib/server/services/contacts/contacts.service*',
+								'$lib/server/services/contacts/addresses.service*'
 							],
 							message:
 								'Only services touch the database. Call a service in $lib/server/services instead.'
 						}
 					]
+				}
+			]
+		}
+	},
+	{
+		// Module-level variables go at the top of the file, right after the
+		// imports, before any function, class or statement. Types go in
+		// $lib/server/types, never in a service (see the next block).
+		files: ['src/**/*.ts', 'src/**/*.js'],
+		rules: {
+			'no-restricted-syntax': ['error', MODULE_VARIABLES_AT_TOP]
+		}
+	},
+	{
+		// Services hold logic only. Interfaces and type aliases live in
+		// src/lib/server/types (or $lib/shared/types when browsers use them).
+		files: ['src/lib/server/services/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				MODULE_VARIABLES_AT_TOP,
+				{
+					selector: 'TSInterfaceDeclaration, TSTypeAliasDeclaration',
+					message: 'Declare types in src/lib/server/types (or $lib/shared/types), not in a service.'
+				}
+			]
+		}
+	},
+	{
+		// Every service function checks access through an abacResource handle or
+		// says why it is open (eslint-rules/abac.js).
+		files: ['src/lib/server/services/**/*.service.ts'],
+		plugins: { abac },
+		rules: {
+			'abac/handle-declaration': 'error',
+			'abac/require-guard': 'error'
+		}
+	},
+	{
+		// File names say what a file is. Every .ts file in these folders (at any
+		// depth) ends in the suffix for its folder, optionally followed by
+		// .spec: cache.service.ts, cache.service.spec.ts.
+		files: [
+			'src/lib/server/services/**/*.ts',
+			'src/lib/server/types/**/*.ts',
+			'src/lib/server/utils/**/*.ts',
+			'src/lib/shared/types/**/*.ts',
+			'src/lib/shared/registries/**/*.ts',
+			'src/lib/shared/utils/**/*.ts',
+			'src/lib/shared/schemas/**/*.ts',
+			'src/lib/schemas/**/*.ts'
+		],
+		plugins: { 'check-file': checkFile },
+		rules: {
+			'check-file/filename-naming-convention': [
+				'error',
+				{
+					'src/lib/server/services/**/*.ts': '*.service?(.spec)',
+					'src/lib/server/types/**/*.ts': '*.types?(.spec)',
+					'src/lib/server/utils/**/*.ts': '*.util?(.spec)',
+					'src/lib/shared/types/**/*.ts': '*.types?(.spec)',
+					'src/lib/shared/registries/**/*.ts': '*.registry?(.spec)',
+					'src/lib/shared/utils/**/*.ts': '*.util?(.spec)',
+					'src/lib/shared/schemas/**/*.ts': '*.schema?(.spec)',
+					'src/lib/schemas/**/*.ts': '*.schema?(.spec)'
 				}
 			]
 		}

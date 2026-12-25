@@ -5,25 +5,29 @@ const mocks = vi.hoisted(() => ({
 	svelteKitHandler: vi.fn(async () => new Response('ok')),
 	pool: { query: vi.fn() },
 	client: { query: vi.fn() },
-	resolveOrgPermissions: vi.fn(async () => ['canvass.use']),
-	resolveInfraPermissions: vi.fn(async () => [] as string[]),
 	touchActiveDay: vi.fn(),
 	audit: vi.fn(async () => undefined),
 	getAllSettings: vi.fn()
 }));
+const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
+
+const ADMIN = 'admin-1';
+
+const ORG = {
+	id: 'org-1',
+	name: 'Riverside',
+	slug: 'riverside',
+	suspended_at: null as Date | null
+};
 
 vi.mock('$app/environment', () => ({ building: false }));
 vi.mock('$lib/auth', () => ({ getAuth: async () => ({ api: { getSession: mocks.getSession } }) }));
 vi.mock('better-auth/svelte-kit', () => ({ svelteKitHandler: mocks.svelteKitHandler }));
-vi.mock('$lib/server/database', () => ({
+vi.mock('$lib/server/services/platform/database.service', () => ({
 	POOL: mocks.pool,
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(mocks.client)
 }));
-vi.mock('$lib/server/permissions', () => ({
-	resolveOrgPermissions: mocks.resolveOrgPermissions,
-	resolveInfraPermissions: mocks.resolveInfraPermissions
-}));
-vi.mock('$lib/server/settings', () => ({
+vi.mock('$lib/server/services/platform/system-settings.service', () => ({
 	getAllSettings: mocks.getAllSettings,
 	NotReadyError: class extends Error {
 		constructor(
@@ -34,28 +38,23 @@ vi.mock('$lib/server/settings', () => ({
 		}
 	}
 }));
-vi.mock('$lib/server/analytics', () => ({
+vi.mock('$lib/server/services/platform/analytics/analytics.service', () => ({
 	analytics: { capture: vi.fn(), captureException: vi.fn() },
 	configureAnalytics: vi.fn(async () => {})
 }));
-vi.mock('$lib/server/telemetry', () => ({ applyTelemetry: vi.fn() }));
-vi.mock('$lib/server/services/activity.service', () => ({ touchActiveDay: mocks.touchActiveDay }));
-vi.mock('$lib/server/services/audit.service', () => ({ audit: mocks.audit }));
-vi.mock('$lib/server/runtime-metrics', () => ({ startRuntimeMetrics: vi.fn() }));
+vi.mock('$lib/server/services/platform/telemetry.service', () => ({ applyTelemetry: vi.fn() }));
+vi.mock('$lib/server/services/platform/activity.service', () => ({
+	touchActiveDay: mocks.touchActiveDay
+}));
+vi.mock('$lib/server/services/platform/audit.service', () => ({ audit: mocks.audit }));
+vi.mock('$lib/server/services/platform/runtime-metrics.service', () => ({
+	startRuntimeMetrics: vi.fn()
+}));
 // Off, whatever a developer's .env says; maintenance mode has its own spec.
-vi.mock('$lib/server/utils/maintenance', () => ({ isMaintenanceMode: () => false }));
+vi.mock('$lib/server/utils/maintenance.util', () => ({ isMaintenanceMode: () => false }));
 
 import { handle } from './hooks.server';
-import { logger } from '$lib/server/logger';
-
-const USER = { id: 'u1', email: 'grace@example.org', name: 'Grace' };
-const ADMIN = 'admin-1';
-const ORG = {
-	id: 'org-1',
-	name: 'Riverside',
-	slug: 'riverside',
-	suspended_at: null as Date | null
-};
+import { logger } from '$lib/server/utils/logger.util';
 
 function signedIn(impersonatedBy: string | null = null) {
 	mocks.getSession.mockResolvedValue({ user: USER, session: { id: 's1', impersonatedBy } });
@@ -74,7 +73,6 @@ function call(path: string, method = 'GET') {
 beforeEach(() => {
 	vi.clearAllMocks();
 	signedIn();
-	mocks.resolveInfraPermissions.mockResolvedValue([]);
 	mocks.pool.query.mockResolvedValue({ rows: [ORG] });
 	mocks.client.query.mockResolvedValue({ rowCount: 1, rows: [] });
 	mocks.getAllSettings.mockResolvedValue({
@@ -88,7 +86,7 @@ beforeEach(() => {
 
 describe('an app that is not ready', () => {
 	it('answers with the error page for the code, without serving the request', async () => {
-		const { NotReadyError } = await import('$lib/server/settings');
+		const { NotReadyError } = await import('$lib/server/services/platform/system-settings.service');
 		mocks.getAllSettings.mockRejectedValue(new NotReadyError('APP_NOT_SET_UP'));
 
 		const { event, run } = call('/o/riverside');
@@ -108,13 +106,11 @@ describe('an app that is not ready', () => {
 });
 
 describe('impersonation', () => {
-	it('strips infra permissions without resolving them', async () => {
+	it('records who is impersonating', async () => {
 		signedIn(ADMIN);
 		const { event, run } = call('/orgs');
 		await run;
 
-		expect(mocks.resolveInfraPermissions).not.toHaveBeenCalled();
-		expect(event.locals.infrastructure?.permissions).toEqual([]);
 		expect(event.locals.impersonatedBy).toBe(ADMIN);
 	});
 
@@ -164,10 +160,9 @@ describe('impersonation', () => {
 });
 
 describe('an ordinary session', () => {
-	it('resolves infra permissions and marks the user active', async () => {
+	it('marks the user active', async () => {
 		await call('/orgs').run;
 
-		expect(mocks.resolveInfraPermissions).toHaveBeenCalledWith(USER.id);
 		expect(mocks.touchActiveDay).toHaveBeenCalledWith(USER.id, undefined);
 	});
 });
@@ -184,14 +179,6 @@ describe('organization status', () => {
 
 		await expect(call('/o/riverside/map').run).rejects.toMatchObject({ status: 403 });
 		expect(mocks.svelteKitHandler).not.toHaveBeenCalled();
-	});
-
-	it('lets an infra admin look at a suspended org', async () => {
-		mocks.resolveInfraPermissions.mockResolvedValue(['access']);
-		mocks.pool.query.mockResolvedValue({ rows: [{ ...ORG, suspended_at: new Date() }] });
-
-		const response = await call('/o/riverside/map').run;
-		expect(response.status).toBe(200);
 	});
 
 	it('closes a suspended org to an impersonating admin too', async () => {
@@ -229,7 +216,10 @@ describe('an account with a placeholder email', () => {
 	});
 
 	it('is sent to set a real address from any app page', async () => {
-		await expect(call('/orgs').run).rejects.toMatchObject({ status: 303, location: '/auth/update-email' });
+		await expect(call('/orgs').run).rejects.toMatchObject({
+			status: 303,
+			location: '/auth/update-email'
+		});
 	});
 
 	it("can still reach the auth pages and better-auth's endpoints, which set the new address", async () => {

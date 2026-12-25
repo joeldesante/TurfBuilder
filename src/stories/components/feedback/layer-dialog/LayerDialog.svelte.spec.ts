@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from '@vitest/browser/context';
 import LayerDialog from './LayerDialog.svelte';
-import { LAYER_COLORS } from '$lib/shared/utils/layer-colors';
+import { LAYER_COLORS } from '$lib/shared/utils/layer-colors.util';
 
 const collection = JSON.stringify({ type: 'FeatureCollection', features: [] });
 const wards = JSON.stringify({

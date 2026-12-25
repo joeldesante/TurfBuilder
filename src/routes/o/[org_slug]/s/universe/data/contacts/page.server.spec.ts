@@ -8,8 +8,22 @@ const { listContactSchemas, listSchemaContacts, listAllContacts, listContactMark
 		listContactMarkers: vi.fn()
 	})
 );
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-vi.mock('$lib/server/services/contact-schemas.service', () => ({
+const locals = { user: { id: 'u1' }, organization: { id: ORG } };
+
+const business = { id: 's1', schema_name: 'Business' };
+
+const venue = { id: 's2', schema_name: 'Venue' };
+
+const none = { search: '', filters: null };
+
+const austin = {
+	operator: 'AND',
+	filters: [{ item: 'city', operation: 'equals', value: 'Austin' }]
+};
+
+vi.mock('$lib/server/services/contacts/contact-schemas.service', () => ({
 	listContactSchemas,
 	listSchemaContacts,
 	listAllContacts,
@@ -18,16 +32,6 @@ vi.mock('$lib/server/services/contact-schemas.service', () => ({
 }));
 
 import { load } from './+page.server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const locals = { user: { id: 'u1' }, organization: { id: ORG } };
-const business = { id: 's1', schema_name: 'Business' };
-const venue = { id: 's2', schema_name: 'Venue' };
-const none = { search: '', filters: null };
-const austin = {
-	operator: 'AND',
-	filters: [{ item: 'city', operation: 'equals', value: 'Austin' }]
-};
 
 function event(query = '', loc: unknown = locals) {
 	return {

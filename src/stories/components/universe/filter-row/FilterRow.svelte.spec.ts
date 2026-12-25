@@ -1,14 +1,13 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import FilterRow from './FilterRow.svelte';
-import {
-	FILTER_SOURCE_KEY
-} from '$components/universe/filter-group/filter-source.svelte';
-import { defaultContactMade, getFilter } from '$lib/shared/utils/filter-registry';
+import { FILTER_SOURCE_KEY } from '$components/universe/filter-group/filter-source.svelte';
+import { defaultContactMade, getFilter } from '$lib/shared/utils/filter-registry.util';
 import type { FilterSource } from '$lib/client/filter-source';
-import type { Filter } from '$lib/shared/types/filters';
+import type { Filter } from '$lib/shared/types/filters.types';
 
 const BUCKET = '11111111-1111-4111-8111-111111111111';
+const city = { value: 'Austin' };
 
 function setup(item: string, filter: Partial<Filter> = {}, extra: Record<string, unknown> = {}) {
 	const onchange = vi.fn();
@@ -24,8 +23,6 @@ function setup(item: string, filter: Partial<Filter> = {}, extra: Record<string,
 	});
 	return { screen, onchange, onremove, full };
 }
-
-const city = { value: 'Austin' };
 
 test('describes the filter as a sentence', async () => {
 	const { screen } = setup('city', city);
@@ -115,7 +112,9 @@ test('a filter that was just added opens straight away and says Add filter', asy
 	const { screen } = setup('city', { value: '' }, { startOpen: true });
 
 	await expect.element(screen.getByRole('dialog')).toBeVisible();
-	await expect.element(screen.getByRole('button', { name: 'Add filter', exact: true })).toBeVisible();
+	await expect
+		.element(screen.getByRole('button', { name: 'Add filter', exact: true }))
+		.toBeVisible();
 });
 
 test('cancelling a filter that was just added removes it', async () => {
@@ -146,7 +145,9 @@ test('calls onremove', async () => {
 
 test('shows a grip only when it can be dragged', async () => {
 	const withoutGrip = setup('city', city);
-	await expect.element(withoutGrip.screen.getByRole('button', { name: 'Drag to reorder' })).not.toBeInTheDocument();
+	await expect
+		.element(withoutGrip.screen.getByRole('button', { name: 'Drag to reorder' }))
+		.not.toBeInTheDocument();
 	withoutGrip.screen.unmount();
 
 	const { screen } = setup('city', city, { ondragstart: () => {} });
@@ -180,7 +181,9 @@ test('a radius filter has a map button on the sentence that opens the picker', a
 		value: { latitude: 40.0259, longitude: -75.2238, radius: 2 }
 	});
 
-	await expect.element(screen.getByText(/who reside within 2 miles of 40.0259, -75.2238/)).toBeVisible();
+	await expect
+		.element(screen.getByText(/who reside within 2 miles of 40.0259, -75.2238/))
+		.toBeVisible();
 	await screen.getByRole('button', { name: 'View on map' }).click();
 
 	await expect.element(screen.getByText(/Click the map to choose a point/)).toBeVisible();
@@ -189,7 +192,17 @@ test('a radius filter has a map button on the sentence that opens the picker', a
 test('a drawn region has a map button too', async () => {
 	const { screen } = setup('inside_drawn_region', {
 		operation: 'within',
-		value: { type: 'Polygon', coordinates: [[[0, 0], [0, 1], [1, 1], [0, 0]]] }
+		value: {
+			type: 'Polygon',
+			coordinates: [
+				[
+					[0, 0],
+					[0, 1],
+					[1, 1],
+					[0, 0]
+				]
+			]
+		}
 	});
 
 	await screen.getByRole('button', { name: 'View on map' }).click();
@@ -224,7 +237,12 @@ test('shows the bucket name from the source instead of its id', async () => {
 		value: { ...defaultContactMade(), bucketId: BUCKET }
 	};
 	const screen = render(FilterRow, {
-		props: { definition: getFilter('contact_made')!, filter, onchange: () => {}, onremove: () => {} },
+		props: {
+			definition: getFilter('contact_made')!,
+			filter,
+			onchange: () => {},
+			onremove: () => {}
+		},
 		context: new Map([[FILTER_SOURCE_KEY, source]])
 	});
 

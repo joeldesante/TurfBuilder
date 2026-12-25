@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { joinTurfByCode } from '$lib/server/services/turfs.service';
-import { joinTurfSchema } from '$lib/shared/schemas/turfs';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { joinTurfByCode } from '$lib/server/services/lists/turfs.service';
+import { joinTurfSchema } from '$lib/shared/schemas/turfs.schema';
 
 /**
  * Joins the caller to the turf with this code, so it shows on their map.

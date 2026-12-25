@@ -50,7 +50,7 @@ npm run storybook        # Storybook dev server
 
 - **Framework:** SvelteKit 5 with Svelte 5 runes, TypeScript strict mode
 - **Database:** PostgreSQL + PostGIS (geospatial), accessed via `pg` driver
-- **Auth:** better-auth (sessions, org membership) + custom RBAC + PostgreSQL RLS
+- **Auth:** better-auth (sessions, org membership) + PostgreSQL RLS. There is no permission system right now (see Permissions)
 - **Migrations:** node-pg-migrate SQL files in `migrations/`, run by `npm run migrate` and automatically before each deploy (`.github/workflows/deploy.yml`). First installs run `npm run migrate`, then `npm run setup`
 - **Maps:** MapLibre GL + @geoman-io/maplibre-geoman-free
 - **Styling:** Tailwind CSS 4
@@ -60,8 +60,8 @@ npm run storybook        # Storybook dev server
 - **Toasts:** svelte-sonner, through the `Toaster` component in the root layout
 - **Object storage:** DigitalOcean Spaces (S3 API) via `@aws-sdk/client-s3`, for location photos and generated PDFs
 - **PDF generation:** Puppeteer (headless Chromium) + Handlebars templates; MapLibre renders static maps in the same browser
-- **Observability:** OpenTelemetry traces and logs to any OTLP endpoint (optional, set in the infra dashboard); structured JSON logs via pino (`$lib/server/logger`), never `console.*` in server code
-- **Product analytics:** optional, behind an adapter (`$lib/server/analytics`, `$lib/client/analytics`); PostHog or off, chosen in the infra dashboard
+- **Observability:** OpenTelemetry traces and logs to any OTLP endpoint (optional, set in the infra dashboard); structured JSON logs via pino (`$lib/server/utils/logger`), never `console.*` in server code
+- **Product analytics:** optional, behind an adapter (`$lib/server/services/platform/analytics`, `$lib/client/analytics`); PostHog or off, chosen in the infra dashboard
 
 ## Environment Variables
 
@@ -96,16 +96,16 @@ This is a multi-tenant canvassing platform. All data is scoped to an `organizati
 
 ### Request lifecycle
 
-1. `src/hooks.server.ts` resolves `locals.user` (from better-auth session) and `locals.organization` (org membership + resolved RBAC permissions) on every request
+1. `src/hooks.server.ts` resolves `locals.user` (from better-auth session) and `locals.organization` (org membership) on every request
 2. `/o/[org_slug]/+layout.server.ts` guards require `locals.user` + `locals.organization`
-3. `/o/[org_slug]/s/+layout.server.ts` additionally requires `locals.organization.role` (staff), loads `activePlugins`
+3. `/o/[org_slug]/s/+layout.server.ts` loads `activePlugins` (it checks no permission)
 4. Route `+page.server.ts` / API handlers run queries inside `withOrgTransaction`, which sets PostgreSQL `app.current_org_id` for RLS
 5. Route `+page.svelte` files are thin shells — all UI lives in `$pages` story components
 
 ### Database schemas
 
 - `auth.*` — managed by better-auth: `user`, `session`, `account`, `organization`, `member`, `invitation`
-- `public.*` — app tables: `turf`, `survey`, `response`, `location`, `plugin_installation`, `permission_role`, `permission_role_entry`
+- `public.*` — app tables: `turf`, `survey`, `response`, `location`, `plugin_installation`
 - `universe.*` — entities (people, addresses, contacts), buckets, lists, turfs, and `list_document` (generated list PDFs). Universe tables name the org column `org_id`, not `organization_id`
 - **Locations are contacts at addresses.** A location is a `business` contact (`universe.org_contact`, name in `metadata`, kinds in `$lib/shared/contact-types`) pointing at an address entity (`universe.org_address`, S42 fields). Pages and the API keep the flat fields (`address_line_1`, `address_line_2`, `city`, `state_or_region`, `postal_code`, `country_code`); `$lib/shared/utils/location-address` maps them onto the address columns and `$lib/server/services/contact-columns.ts` maps them back in SQL. Current reads use the `universe.v_contacts` view (current contact at its current address, tentative suggestions hidden). `universe.org_location` and `v_locations` are retired: nothing reads or writes the table, and the view is gone
 
@@ -115,9 +115,9 @@ Universe entities (locations, people, organizations) are versioned: every update
 
 Lists snapshot the entity versions that exist when they are created (`list_entry.record_id`, with `record_source` `org_person` or `org_contact`), and turfs are cut from lists with those same versions (`turf_location.contact_id`). A contact only names its address entity, so location entries and turf doors also record the address version (`address_id`, required). After creation, nothing about a list or its turfs changes when an entity is edited, moved, re-imported, or deleted. List- and turf-scoped queries join the recorded contact and address versions, never the current ones, and never filter on `valid_to`. Current-version reads (`valid_to IS NULL`, or `v_contacts`) belong to entity pages, the data browser, and building new lists. The one exception: a volunteer's own tentative addition, which they may still correct, moves its door to the corrected version.
 
-### RBAC model
+### Permissions
 
-Permissions are resolved at request time by `resolveOrgPermissions()` and stored in `locals.organization.permissions`. A user can have permissions granted directly or via named roles. Owners (`org.role.is_owner === true`) bypass all checks. Always use `can()` — never raw table checks.
+The permission system was removed in TB-275 and is being rebuilt. Until it is, no route, service, or page checks what a signed-in user may do beyond org membership (`requireActiveMembership`) and RLS. Do not deploy this state.
 
 ---
 
@@ -198,23 +198,22 @@ toast.error('The PDF could not be generated.');
 - **Staff-facing:** `/o/[org_slug]/s/` — organizers; turfs, surveys, data, users, settings
 - **Plugin pages (staff):** `/o/[org_slug]/s/plugins/[plugin_slug]/[...path]`
 - **Plugin pages (volunteer):** `/o/[org_slug]/plugins/[plugin_slug]/[...path]`
-- **Versioned API:** `/api/v1/`, laid out as `src/routes/api/v1/README.md` describes: collections are nested under their parent (`/api/v1/lists/[list_id]/documents`, `/api/v1/organizations/[organization_id]/...`), single resources are flat (`/api/v1/documents/[document_id]`). Outside `/o/[org_slug]`, so hooks do not resolve `locals.organization` and no layout guard runs. Each handler checks access itself (see `$lib/server/list-access.ts`): a flat URL carries no org id, so the handler finds which of the caller's orgs holds the row (RLS hides it from the others) and answers 404 when none does. Every endpoint lives here: there is no `+server.ts` outside `src/routes/api`, so no `/o/[org_slug]/s/api/`, none under the canvasser map (`/o/[org_slug]/map/[id]`), and photos are uploaded and shown through `/api/v1/organizations/[organization_id]/photo-uploads` and `/api/v1/photos/[...key]`; canvassers call `/api/v1/turfs/[turf_id]/...` and `/api/v1/doors/[door_id]/...`
+- **Versioned API:** `/api/v1/`, laid out as `src/routes/api/v1/README.md` describes: collections are nested under their parent (`/api/v1/lists/[list_id]/documents`, `/api/v1/organizations/[organization_id]/...`), single resources are flat (`/api/v1/documents/[document_id]`). Outside `/o/[org_slug]`, so hooks do not resolve `locals.organization` and no layout guard runs. Each handler checks access itself (see `$lib/server/services/access/list-access.ts`): a flat URL carries no org id, so the handler finds which of the caller's orgs holds the row (RLS hides it from the others) and answers 404 when none does. Every endpoint lives here: there is no `+server.ts` outside `src/routes/api`, so no `/o/[org_slug]/s/api/`, none under the canvasser map (`/o/[org_slug]/map/[id]`), and photos are uploaded and shown through `/api/v1/organizations/[organization_id]/photo-uploads` and `/api/v1/photos/[...key]`; canvassers call `/api/v1/turfs/[turf_id]/...` and `/api/v1/doors/[door_id]/...`
 - **All API lives in `/api/v1`:** there is no v2 and no `api/+server.ts` inside page routes. Handlers stay thin (`requireUser`, `parseId`, `parseBody` with a Zod schema, one service call). Page loads call services directly; everything else fetches `/api/v1` through `$lib/client/api`. Extend an existing endpoint rather than versioning it
 - **Global utilities:** `/join` (turf code entry), `/orgs` (org picker), `/orgs/create`, `/invite/[token]`
-- **Infrastructure:** `/infra/` — overview, metrics, organizations, users, admins, audit log, settings and email templates, system health, migrations (requires infra permissions). Admins also get a floating quick menu (`InfraQuickMenu`) on every other page
+- **Infrastructure:** `/infra/` — overview, metrics, organizations, users, audit log, settings and email templates, system health, migrations (no access check right now). A floating quick menu (`InfraQuickMenu`) shows on every other page
 - `/auth/**` — managed by better-auth; do not modify
 
 ### Layout Guards
 
 **Org layout** (`/o/[org_slug]/+layout.server.ts`): requires `locals.user` and `locals.organization`.
 
-**Staff layout** (`/o/[org_slug]/s/+layout.server.ts`): additionally requires `locals.organization.role` (403 if absent), loads `activePlugins`.
+**Staff layout** (`/o/[org_slug]/s/+layout.server.ts`): loads `activePlugins`. It checks no permission.
 
 Standard guard pattern:
 ```ts
 if (!locals.user) throw redirect(303, '/auth/signin');
 if (!locals.organization) throw redirect(303, '/orgs');
-if (!locals.organization.role) throw error(403, 'Forbidden');
 ```
 
 ---
@@ -223,14 +222,14 @@ if (!locals.organization.role) throw error(403, 'Forbidden');
 
 ### Only services touch the database
 
-Routes, `hooks.server.ts`, plugins, stories and `$lib/client` never import `$lib/server/database` or `pg` and never write SQL; they call a service in `$lib/server/services`. Public service functions take `userId` plus ids, check access, and open their own transaction (`surveys.service.ts` is the reference). Functions that take a `PoolClient` (`contacts.service`, `addresses.service`, `query...Page`) are internal to services. ESLint enforces this with no exceptions. See `src/routes/api/v1/README.md`.
+Routes, `hooks.server.ts`, plugins, stories and `$lib/client` never import `$lib/server/services/platform/database` or `pg` and never write SQL; they call a service in `$lib/server/services`. Public service functions take `userId` plus ids, check access, and open their own transaction (`surveys.service.ts` is the reference). Functions that take a `PoolClient` (`contacts.service`, `addresses.service`, `query...Page`) are internal to services. ESLint enforces this with no exceptions. See `src/routes/api/v1/README.md`.
 
 ### Inside services: `withOrgTransaction`
 
 Use `withOrgTransaction` for all org-scoped queries. It begins a transaction, sets `app.current_org_id` for Row-Level Security, and handles commit/rollback automatically.
 
 ```ts
-import { withOrgTransaction } from '$lib/server/database';
+import { withOrgTransaction } from '$lib/server/services/platform/database';
 
 return withOrgTransaction(locals.organization!.id, async (client) => {
   const result = await client.query(
@@ -266,46 +265,7 @@ try {
 
 ## Permissions
 
-Use `can()` from `$lib/auth-helpers` for all permission checks.
-
-```ts
-import { can } from '$lib/auth-helpers';
-if (!can(locals.organization, 'survey', 'create')) throw error(403, 'Forbidden');
-```
-
-- Owners (`org.role.is_owner === true`) bypass all permission checks
-- Staff guard (any role = staff access): check `locals.organization?.role` exists
-- Permission keys use dot notation: `resource.action`
-- Outside `/o/[org_slug]` (the `/api/v1` routes) `locals.organization` is not set, so `can()` has nothing to read. Use `canOrg(client, userId, orgId, key)` from `$lib/server/permissions` inside `withOrgTransaction`, as `requireListAccess()` does
-
-### Organization permission keys
-
-| Key | Description |
-|-----|-------------|
-| `system.access` | Access the staff dashboard (`/s/`) |
-| `canvass.use` | Canvass in the field |
-| `turf.read/create/update/delete` | Manage turfs |
-| `location.read/create/update/delete` | Manage org-private locations |
-| `survey.read/create/update/delete` | Manage surveys |
-| `response.read/delete` | View and delete canvassing responses |
-| `member.read/invite/update/delete` | Manage org members and invite links |
-| `role.read/create/update/delete` | Manage permission roles |
-| `plugin.manage` | Install and configure plugins |
-
-### Infrastructure permissions
-
-Resolved by `resolveInfraPermissions()` from `$lib/server/permissions`. Required for all `/infra/` routes.
-
-| Key | Description |
-|-----|-------------|
-| `access` | Access the infra dashboard |
-| `users.manage` | Manage users and grant or revoke infrastructure roles |
-| `users.impersonate` | Sign in as another user |
-| `orgs.manage` | Suspend, delete, restore, and transfer organizations; remove members |
-| `settings.manage` | Manage system settings and email templates, read the email log, run migrations |
-| `audit.read` | Read the infra audit log |
-
-Services check access themselves with `requireInfraPermission(userId, key)` (403 when missing); `hooks.server.ts` resolves `locals.infrastructure.permissions` once per request. Every infra change calls `audit()`. Full guide: `docs/guides/infrastructure.md`.
+There are none right now. The roles, permission registry, `can()`, `canOrg()`, infra permissions and their tables (`permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `registered_permission`) were dropped (migration `20261210120000000_drop-permission-system`). Do not add new permission checks until the replacement is designed. Every infra change still calls `audit()`.
 
 Platform tables (no org RLS, on the schema spec's `RLS_EXEMPT` list): `activity_event`, `user_activity_day`, `infra_audit_log`, `email_log`. Orgs and users have soft-delete or suspension columns on `auth.organization` (`suspended_at`, `deleted_at`) and `auth.user` (`deleted_at`).
 
@@ -315,9 +275,9 @@ Platform tables (no org RLS, on the schema spec's `RLS_EXEMPT` list): `activity_
 
 Schema changes are node-pg-migrate SQL files in `migrations/`, applied in filename order, one transaction per file, before each deploy. Create one with `npm run migrate:create <name>` and apply it locally with `npm run migrate`. Never edit or rename a migration that has been merged: environments record applied files by name. A new migration should fail loudly rather than tolerate objects that already exist (the first ten files were moved from `setup-schema.ts` and are safe to rerun; that is the exception).
 
-- **First install:** `npm run migrate`, then `npm run setup` (`scripts/setup.ts`). It saves `base_url` and `application_name`, creates the first admin with a verified email, and gives them every infrastructure permission. It asks for what is missing in a terminal; elsewhere pass flags and `--password-stdin` (`npm run setup -- --help`). The spec is `scripts/setup.spec.ts`
+- **First install:** `npm run migrate`, then `npm run setup` (`scripts/setup.ts`). It saves `base_url` and `application_name`, creates the first admin user with a verified email. It asks for what is missing in a terminal; elsewhere pass flags and `--password-stdin` (`npm run setup -- --help`). The spec is `scripts/setup.spec.ts`
 - **Contacts cutover (#237):** `20261109120000000_contacts-cutover` refuses to run while any `org_location` version has no contact. Before deploying it, put the app in maintenance mode (`MAINTENANCE_MODE=true`), run `scripts/backfill-addresses.ts --apply`, then deploy (which migrates) and turn maintenance mode off
-- The app has no setup or migration page. While the database is not migrated, not set up, or unreachable, every request answers 503 with a plain page for the matching code in `src/lib/shared/registries/error-codes.ts`
+- The app has no setup or migration page. While the database is not migrated, not set up, or unreachable, every request answers 503 with a plain page for the matching code in `src/lib/shared/registries/error-codes.registry.ts`
 
 ### System Settings
 
@@ -367,7 +327,7 @@ Small server-side helpers (a pure function, a response builder, an env flag chec
 
 ## Logging
 
-Server code logs through `logger` from `$lib/server/logger` (pino, JSON on stdout), never `console.*`. Logs go to an aggregator and are used to find the cause of CPU spikes, memory spikes and other hard-to-trace problems, and they must never expose tenant data.
+Server code logs through `logger` from `$lib/server/utils/logger` (pino, JSON on stdout), never `console.*`. Logs go to an aggregator and are used to find the cause of CPU spikes, memory spikes and other hard-to-trace problems, and they must never expose tenant data.
 
 - **Log ids, counts, sizes and durations.** `organizationId`, `documentId`, `rowCount`, `durationMs`. Never names, emails, addresses, subjects, survey answers, URLs with values, or request bodies.
 - **Errors go under `err`**: `logger.error({ err, organizationId }, 'What was being attempted and what happens next')`. The serializer drops database `detail` (it quotes row values), masks quoted values and emails in messages, and keeps only safe Postgres fields (`code`, `table`, `constraint`).
@@ -382,14 +342,14 @@ Server code logs through `logger` from `$lib/server/logger` (pino, JSON on stdou
 Analytics is optional (this is open-source software and many installs will not use it), so nothing calls PostHog directly. Server code records events through the adapter, and the provider is chosen by the `analytics.*` settings:
 
 ```ts
-import { analytics } from '$lib/server/analytics';
+import { analytics } from '$lib/server/services/platform/analytics';
 analytics.capture(userId, 'survey_deleted', { survey_id: surveyId }); // never awaited
 ```
 
 - **Fire and forget.** `capture` and `captureException` never throw and are never awaited; a slow or down provider must not touch a request.
 - **Ids and counts only**, as for logs. No names, emails, addresses, typed text, or URLs. Exceptions are scrubbed by the adapter.
 - **Browser:** `$lib/client/analytics` starts PostHog only when it is on, with autocapture, session recording, automatic pageviews and exception autocapture off. `sanitizeEvent` swaps every URL for the route pattern and drops referrers and titles. Users are identified by id only, and nothing is tracked while an admin impersonates.
-- **A new provider** implements `AnalyticsProvider` (`$lib/server/analytics/types.ts`), is loaded with a dynamic import in `configureAnalytics`, and gets an option in the `analytics.provider` setting.
+- **A new provider** implements `AnalyticsProvider` (`$lib/server/services/platform/analytics/types.ts`), is loaded with a dynamic import in `configureAnalytics`, and gets an option in the `analytics.provider` setting.
 
 ---
 
@@ -425,13 +385,13 @@ Register the plugin in `src/plugins/registry.ts`.
 
 ### Plugin context
 
-`PluginContext` provides `orgId`, `userId`, `userRole`, and `config`. It has no database handle: plugins read and change data through the services in `$lib/server/services`, like routes. Plugin API handlers are served at `/api/v1/organizations/[organization_id]/plugins/[slug]/api/[...path]`.
+`PluginContext` provides `orgId`, `userId`, and `config`. It has no database handle: plugins read and change data through the services in `$lib/server/services`, like routes. Plugin API handlers are served at `/api/v1/organizations/[organization_id]/plugins/[slug]/api/[...path]`.
 
 ### Firing hooks
 
 ```ts
-import { fireHook } from '$lib/server/hooks';
-await fireHook('onTurfCreated', locals.organization!.id, locals.user!.id, locals.organization!.role, turf);
+import { fireHook } from '$lib/server/services/extensions/hooks';
+await fireHook('onTurfCreated', locals.organization!.id, locals.user!.id, turf);
 ```
 
 `fireHook` uses `Promise.allSettled` — plugin failures do not crash the request.

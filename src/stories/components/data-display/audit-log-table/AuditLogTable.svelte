@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { AuditEntry } from '$lib/shared/types/audit';
-	import { auditActionLabel } from '$lib/shared/registries/audit-actions';
-	import { formatDateTime } from '$lib/shared/utils/format-date';
+	import type { AuditEntry } from '$lib/shared/types/audit.types';
+	import { auditActionLabel } from '$lib/shared/registries/audit-actions.registry';
+	import { formatDateTime } from '$lib/shared/utils/format-date.util';
 
 	interface Props {
 		items: AuditEntry[];

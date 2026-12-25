@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	/** A layer as the toggle list shows it. */
 	export interface ToggleLayer {
 		id: string;

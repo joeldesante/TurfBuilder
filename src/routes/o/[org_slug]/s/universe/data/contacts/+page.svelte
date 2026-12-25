@@ -4,7 +4,7 @@
 	import UniverseDataContactsPage from '$pages/o/s/universe/data/contacts/UniverseDataContactsPage.svelte';
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage } from '$lib/client/api';
-	import type { FilterGroup } from '$lib/shared/types/filters';
+	import type { FilterGroup } from '$lib/shared/types/filters.types';
 
 	const { data } = $props();
 

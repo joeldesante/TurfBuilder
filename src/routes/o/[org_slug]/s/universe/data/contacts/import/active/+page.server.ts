@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listContactImportJobs } from '$lib/server/services/contact-import-jobs.service';
+import { listContactImportJobs } from '$lib/server/services/contacts/contact-import-jobs.service';
 
 export async function load({ locals }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

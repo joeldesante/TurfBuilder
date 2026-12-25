@@ -3,6 +3,7 @@ import { expect, test, vi, beforeEach } from 'vitest';
 import PhotoUpload from './PhotoUpload.svelte';
 
 const base = { orgId: 'o1' };
+let fetchMock: ReturnType<typeof vi.fn>;
 
 /** A 1x1 PNG, enough for createImageBitmap to work on in a real browser. */
 function makeFile(name = 'shopfront.png'): File {
@@ -23,8 +24,6 @@ async function selectFiles(container: HTMLElement, files: File[]) {
 	input.files = transfer.files;
 	input.dispatchEvent(new Event('change', { bubbles: true }));
 }
-
-let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
 	fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -113,7 +112,12 @@ test('never accepts more than the cap in one selection', async () => {
 	const props = $state({ ...base, keys: [] as string[] });
 	const { container } = render(PhotoUpload, { props });
 
-	await selectFiles(container, [makeFile('a.png'), makeFile('b.png'), makeFile('c.png'), makeFile('d.png')]);
+	await selectFiles(container, [
+		makeFile('a.png'),
+		makeFile('b.png'),
+		makeFile('c.png'),
+		makeFile('d.png')
+	]);
 
 	await vi.waitFor(() => {
 		expect(props.keys).toHaveLength(3);

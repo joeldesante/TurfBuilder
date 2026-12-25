@@ -5,29 +5,31 @@ const mocks = vi.hoisted(() => ({
 	listContactImports: vi.fn(),
 	listContactSchemas: vi.fn()
 }));
-
-vi.mock('$lib/server/services/contact-imports.service', () => ({
-	isContactImportAvailable: mocks.isContactImportAvailable,
-	listContactImports: mocks.listContactImports
-}));
-
-vi.mock('$lib/server/services/contact-schemas.service', () => ({
-	listContactSchemas: mocks.listContactSchemas
-}));
-
-import { load } from './+page.server';
-
 const locals = { user: { id: 'u1' }, organization: { id: 'o1' } };
+
 const run = (l: unknown, query = '') =>
 	Promise.resolve().then(() =>
 		load({ locals: l, url: new URL(`http://localhost/import${query}`), depends } as never)
 	);
 
 const FILE = '3f1c2b9e-0000-4000-8000-000000000001';
+
 const SCHEMA = '11111111-1111-4111-8111-111111111111';
+
 const FIELD = '22222222-2222-4222-8222-222222222222';
 
 const depends = vi.fn();
+
+vi.mock('$lib/server/services/contacts/contact-imports.service', () => ({
+	isContactImportAvailable: mocks.isContactImportAvailable,
+	listContactImports: mocks.listContactImports
+}));
+
+vi.mock('$lib/server/services/contacts/contact-schemas.service', () => ({
+	listContactSchemas: mocks.listContactSchemas
+}));
+
+import { load } from './+page.server';
 
 beforeEach(() => {
 	vi.clearAllMocks();

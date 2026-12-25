@@ -1,5 +1,5 @@
-import { getDashboard } from '$lib/server/services/dashboard.service';
-import { listMapLayers } from '$lib/server/services/map-layers.service';
+import { getDashboard } from '$lib/server/services/reporting/dashboard.service';
+import { listMapLayers } from '$lib/server/services/maps/map-layers.service';
 import { parseRange } from '$lib/dashboard-range';
 
 export async function load({ parent, locals, url }) {

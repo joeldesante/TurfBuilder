@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listBucketScripts } from '$lib/server/services/scripts.service';
+import { listBucketScripts } from '$lib/server/services/extensions/scripts.service';
 
 export async function load({ locals, parent }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

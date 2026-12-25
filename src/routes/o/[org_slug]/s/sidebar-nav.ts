@@ -1,16 +1,13 @@
 import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types';
-import { can } from '$lib/auth-helpers';
 import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import PersonSimpleWalkIcon from 'phosphor-svelte/lib/PersonSimpleWalkIcon';
 import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
 import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
 import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
-import ShieldIcon from 'phosphor-svelte/lib/ShieldIcon';
 import ListChecksIcon from 'phosphor-svelte/lib/ListChecksIcon';
 // import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
 import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon';
-// import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 import FilesIcon from 'phosphor-svelte/lib/FilesIcon';
 import StackIcon from 'phosphor-svelte/lib/StackIcon';
 import CircleIcon from 'phosphor-svelte/lib/CircleIcon';
@@ -25,7 +22,6 @@ import ChartPieSliceIcon from 'phosphor-svelte/lib/ChartPieSliceIcon';
 
 interface ActivePlugin {
 	navEntries: SidebarNavEntry[];
-	requiredPermission?: { resource: string; action: string };
 }
 
 interface BucketFilter {
@@ -96,7 +92,6 @@ export function buildBucketNav(
 export function buildStaffNav(
 	orgSlug: string,
 	plugins: ActivePlugin[] = [],
-	org?: App.Locals['organization'],
 	buckets: Bucket[] = []
 ): SidebarNavEntry[] {
 	const coreNav: SidebarNavEntry[] = [
@@ -114,8 +109,6 @@ export function buildStaffNav(
 				label: 'Universe',
 				icon: GlobeIcon,
 				items: [
-					// Quick Search tab hidden from sidebar; page kept for later use.
-					// { label: 'Quick Search', href: `/o/${orgSlug}/s/universe/search`, icon: MagnifyingGlassIcon },
 					{
 						label: 'Buckets',
 						icon: StackIcon,
@@ -166,28 +159,17 @@ export function buildStaffNav(
 				label: 'Organization',
 				icon: UsersIcon,
 				items: [
-					{ label: 'Members', href: `/o/${orgSlug}/s/members`, icon: UsersIcon },
-					{ label: 'Roles', href: `/o/${orgSlug}/s/settings/roles`, icon: ShieldIcon }
+					{ label: 'Members', href: `/o/${orgSlug}/s/members`, icon: UsersIcon }
 					// Integrations tab hidden from sidebar; page kept for later use.
 					// { label: 'Integrations', href: `/o/${orgSlug}/s/universe/data/integrations`, icon: HardDrivesIcon },
 					// Addons tab hidden from sidebar; page kept for later use.
-					// ...(can(org, 'plugin', 'manage')
-					// 	? [{ label: 'Addons', href: `/o/${orgSlug}/s/addons`, icon: PuzzlePieceIcon }]
-					// 	: [])
+					// { label: 'Addons', href: `/o/${orgSlug}/s/addons`, icon: PuzzlePieceIcon }
 				]
 			}
 		}
 	];
 
-	const pluginNav = plugins.flatMap((p) => {
-		if (
-			p.requiredPermission &&
-			!can(org, p.requiredPermission.resource, p.requiredPermission.action)
-		) {
-			return [];
-		}
-		return p.navEntries;
-	});
+	const pluginNav = plugins.flatMap((p) => p.navEntries);
 
 	return [...coreNav, ...pluginNav];
 }

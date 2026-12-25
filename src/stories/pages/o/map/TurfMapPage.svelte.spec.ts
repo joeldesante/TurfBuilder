@@ -1,26 +1,5 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi, beforeEach } from 'vitest';
-
-vi.mock('maplibre-gl', async () =>
-	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
-);
-
-vi.mock('$lib/map-style', () => ({
-	getMapStyle: vi.fn().mockResolvedValue({})
-}));
-
-vi.mock('$lib/theme.svelte', () => ({
-	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
-}));
-
-import maplibregl from 'maplibre-gl';
-import {
-	loadMockMap,
-	mockPins,
-	resetMapState
-} from '$components/__tests__/maplibre-mock';
-import TurfMapPage from './TurfMapPage.svelte';
-
 const center = { lat: 39.9526, lng: -75.1652 };
 
 const locations = [
@@ -53,6 +32,22 @@ const locations = [
 ];
 
 const props = { orgSlug: 'acme', orgId: 'o1', turfId: 'turf-1', locations, center };
+
+vi.mock('maplibre-gl', async () =>
+	(await import('$components/__tests__/maplibre-mock')).maplibreMock()
+);
+
+vi.mock('$lib/map-style', () => ({
+	getMapStyle: vi.fn().mockResolvedValue({})
+}));
+
+vi.mock('$lib/theme.svelte', () => ({
+	themeStore: { theme: 'light', setTheme: vi.fn(), init: vi.fn() }
+}));
+
+import maplibregl from 'maplibre-gl';
+import { loadMockMap, mockPins, resetMapState } from '$components/__tests__/maplibre-mock';
+import TurfMapPage from './TurfMapPage.svelte';
 
 /** Waits for the map to be constructed, then fires 'load' so the pins are drawn. */
 async function loadMap() {
@@ -197,7 +192,5 @@ test('flies to the user position while tracking', async () => {
 
 	await expect.element(getByRole('button', { name: 'Stop tracking location' })).toBeVisible();
 	const map = vi.mocked(maplibregl.Map).mock.results[0].value as { flyTo: () => void };
-	expect(map.flyTo).toHaveBeenCalledWith(
-		expect.objectContaining({ center: [-75.2, 39.9] })
-	);
+	expect(map.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [-75.2, 39.9] }));
 });

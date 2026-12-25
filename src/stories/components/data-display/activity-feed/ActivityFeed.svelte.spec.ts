@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import ActivityFeed from './ActivityFeed.svelte';
-import type { ActivityEntry } from '$lib/shared/types/activity';
+import type { ActivityEntry } from '$lib/shared/types/activity.types';
 
 const visit: ActivityEntry = {
 	id: '1',

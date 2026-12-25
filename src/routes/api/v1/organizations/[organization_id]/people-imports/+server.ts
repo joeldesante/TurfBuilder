@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { importPeopleCsv } from '$lib/server/services/people.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { importPeopleCsv } from '$lib/server/services/contacts/people.service';
 
 /**
  * Imports people from a CSV upload. Invalid rows are skipped and reported.

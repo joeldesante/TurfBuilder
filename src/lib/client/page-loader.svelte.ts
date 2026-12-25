@@ -3,7 +3,7 @@
  * survives a navigation: start it before navigating, and the layout puts it away once the next
  * page has rendered, so it fades out over that page instead of vanishing with the old one.
  */
-class PageLoader {
+export const pageLoader = new (class PageLoader {
 	active = $state(false);
 	/**
 	 * How long the cover is up before the logo fades in on it. Set by whoever starts the loader,
@@ -44,6 +44,4 @@ class PageLoader {
 	hide() {
 		this.active = false;
 	}
-}
-
-export const pageLoader = new PageLoader();
+})();

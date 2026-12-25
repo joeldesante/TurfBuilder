@@ -1,4 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({
+	installPlugin: vi.fn(),
+	uninstallPlugin: vi.fn(),
+	replacePluginConfig: vi.fn(),
+	runPluginApi: vi.fn(async () => new Response('from plugin'))
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { organization_id: ORG, slug: 'feed' };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,22 +22,11 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({
-	installPlugin: vi.fn(),
-	uninstallPlugin: vi.fn(),
-	replacePluginConfig: vi.fn(),
-	runPluginApi: vi.fn(async () => new Response('from plugin'))
-}));
-vi.mock('$lib/server/services/plugin-installations.service', () => svc);
+vi.mock('$lib/server/services/organizations/plugin-installations.service', () => svc);
 
 import { PUT, DELETE } from './+server';
 import { PUT as putConfig } from './config/+server';
 import { GET as apiGet, POST as apiPost } from './api/[...path]/+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { organization_id: ORG, slug: 'feed' };
-const signedIn = { user: { id: 'u1' } };
 
 function config(body: string) {
 	return putConfig({

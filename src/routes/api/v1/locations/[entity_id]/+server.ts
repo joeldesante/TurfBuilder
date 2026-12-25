@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { LocationPatchSchema } from '$lib/schemas/location';
-import { deleteLocation, updateLocation } from '$lib/server/services/locations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { LocationPatchSchema } from '$lib/schemas/location.schema';
+import { deleteLocation, updateLocation } from '$lib/server/services/contacts/locations.service';
 
 /**
  * Changes the given fields of a location as a new version, so the old values

@@ -1,13 +1,13 @@
-import { parseId } from '$lib/server/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { parseId } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import {
 	getOrg,
 	listOrgActivity,
 	listOrgAudit,
 	listOrgInvitations,
 	listOrgMembers
-} from '$lib/server/services/platform-organizations.service';
-import { getOrgActivitySeries } from '$lib/server/services/platform-metrics.service';
+} from '$lib/server/services/platform/platform-organizations.service';
+import { getOrgActivitySeries } from '$lib/server/services/reporting/platform-metrics.service';
 import type { OrgTab } from '$pages/infra/orgs/InfraOrgDetailPage.svelte';
 
 const TABS: OrgTab[] = ['overview', 'members', 'invitations', 'activity', 'audit'];

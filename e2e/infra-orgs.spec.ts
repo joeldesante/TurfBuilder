@@ -92,7 +92,7 @@ test('deleting an org needs its slug typed, hides it, and restoring brings it ba
 test('transferring ownership makes another member the owner', async ({ world, db }) => {
 	const org = await world.createOrg();
 	const heir = await world.createUser();
-	await world.addMember(org, heir, { role: 'Administrator' });
+	await world.addMember(org, heir);
 	const { page } = await world.admin();
 
 	await gotoHydrated(page, `/infra/orgs/${org.id}`);

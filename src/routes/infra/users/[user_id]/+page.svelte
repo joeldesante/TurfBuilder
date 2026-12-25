@@ -49,7 +49,6 @@
 	activity={data.activity}
 	emails={data.emails}
 	audit={data.audit}
-	permissions={data.infraPermissions}
 	currentUserId={data.user.id}
 	{actions}
 >

@@ -15,7 +15,7 @@
 		type ContactSchema,
 		type ContactSchemaField,
 		type ContactSchemaFieldType
-	} from '$lib/shared/types/contact-schemas';
+	} from '$lib/shared/types/contact-schemas.types';
 
 	interface SchemaInput {
 		schema_name: string;

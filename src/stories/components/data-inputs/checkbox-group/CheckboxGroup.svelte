@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { Checkbox as CheckboxPrimitive } from 'bits-ui';
 	import Checkbox from '../checkbox/Checkbox.svelte';
 	import { WarningIcon } from 'phosphor-svelte';

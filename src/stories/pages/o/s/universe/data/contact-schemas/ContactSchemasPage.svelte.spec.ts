@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from '@vitest/browser/context';
 import ContactSchemasPage from './ContactSchemasPage.svelte';
-import type { ContactSchema } from '$lib/shared/types/contact-schemas';
+import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
 
 const NAME = '11111111-1111-4111-8111-111111111111';
 const OPEN = '22222222-2222-4222-8222-222222222222';

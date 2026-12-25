@@ -1,9 +1,8 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { CubeIcon, SunIcon, MoonIcon, DesktopIcon } from 'phosphor-svelte';
+	import { SunIcon, MoonIcon, DesktopIcon } from 'phosphor-svelte';
 	import { themeStore } from '$lib/theme.svelte';
-	import DropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import type { DropdownMenuEntry } from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import Toaster from '$components/feedback/toaster/Toaster.svelte';
 	import InfraQuickMenu from '$components/actions/infra-quick-menu/InfraQuickMenu.svelte';
@@ -76,7 +75,9 @@
 	});
 
 	async function stopImpersonating() {
-		const { userId } = await api<{ userId: string }>('/impersonations/current', { method: 'DELETE' });
+		const { userId } = await api<{ userId: string }>('/impersonations/current', {
+			method: 'DELETE'
+		});
 		// A full load, so every layout picks up the admin's own session again.
 		location.href = `/infra/users/${userId}`;
 	}

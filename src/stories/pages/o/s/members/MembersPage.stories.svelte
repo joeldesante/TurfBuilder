@@ -15,15 +15,9 @@
 	});
 
 	const sampleMembers = [
-		{
-			id: '1',
-			name: 'Alice Johnson',
-			email: 'alice@example.com',
-			role_id: 'r1',
-			role_name: 'Owner'
-		},
-		{ id: '2', name: 'Bob Smith', email: 'bob@example.com', role_id: 'r2', role_name: 'Member' },
-		{ id: '3', name: 'Carol White', email: 'carol@example.com', role_id: null, role_name: null }
+		{ id: '1', name: 'Alice Johnson', email: 'alice@example.com' },
+		{ id: '2', name: 'Bob Smith', email: 'bob@example.com' },
+		{ id: '3', name: 'Carol White', email: 'carol@example.com' }
 	];
 
 	const sampleLinks = [
@@ -39,11 +33,9 @@
 </script>
 
 <Story
-	name="Owner View"
+	name="Default"
 	args={{
 		members: sampleMembers,
-		canRemoveMembers: true,
-		canInvite: true,
 		inviteLinks: sampleLinks,
 		slugInviteEnabled: false,
 		orgSlug: 'north-west-philly-alliance',
@@ -55,29 +47,11 @@
 />
 
 <Story
-	name="Owner View Slug Enabled"
+	name="Slug invite enabled"
 	args={{
 		members: sampleMembers,
-		canRemoveMembers: true,
-		canInvite: true,
 		inviteLinks: sampleLinks,
 		slugInviteEnabled: true,
-		orgSlug: 'north-west-philly-alliance',
-		onRemove: noop,
-		onCreateLink: noop,
-		onRevokeLink: noop,
-		onToggleSlugInvite: noop
-	}}
-/>
-
-<Story
-	name="Read-only View"
-	args={{
-		members: sampleMembers,
-		canRemoveMembers: false,
-		canInvite: false,
-		inviteLinks: [],
-		slugInviteEnabled: false,
 		orgSlug: 'north-west-philly-alliance',
 		onRemove: noop,
 		onCreateLink: noop,
@@ -90,8 +64,6 @@
 	name="Empty"
 	args={{
 		members: [],
-		canRemoveMembers: true,
-		canInvite: true,
 		inviteLinks: [],
 		slugInviteEnabled: false,
 		orgSlug: 'north-west-philly-alliance',
@@ -109,8 +81,6 @@
 		totalCount: 1250,
 		page: 2,
 		pageSize: 100,
-		canRemoveMembers: false,
-		canInvite: false,
 		inviteLinks: [],
 		slugInviteEnabled: false,
 		orgSlug: 'north-west-philly-alliance',

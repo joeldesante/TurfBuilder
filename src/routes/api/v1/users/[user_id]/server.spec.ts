@@ -1,24 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-
-vi.mock('$env/dynamic/private', () => ({ env: { DATABASE_URL: 'postgresql://test:test@localhost/test' } }));
-vi.mock('pg', () => ({
-	Pool: vi.fn(function () {
-		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
-	})
-}));
-
 const { getUser, updateUser, deleteUser } = vi.hoisted(() => ({
 	getUser: vi.fn(),
 	updateUser: vi.fn(),
 	deleteUser: vi.fn()
 }));
-vi.mock('$lib/server/services/platform-users.service', () => ({ getUser, updateUser, deleteUser }));
-
-import { GET, PATCH, DELETE } from './+server';
 
 const ID = '22222222-2222-4222-8222-222222222222';
+
 const params = { user_id: ID };
+
 const signedIn = { user: { id: 'u1' } };
+
+vi.mock('$env/dynamic/private', () => ({
+	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+}));
+vi.mock('pg', () => ({
+	Pool: vi.fn(function () {
+		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
+	})
+}));
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({
+	getUser,
+	updateUser,
+	deleteUser
+}));
+
+import { GET, PATCH, DELETE } from './+server';
 
 function withBody(handler: typeof PATCH, method: string, body: unknown, p = params) {
 	return handler({
@@ -36,7 +43,9 @@ describe('GET /api/v1/users/[user_id]', () => {
 	});
 
 	it('answers 400 for a malformed id', async () => {
-		await expect(GET({ params: { user_id: 'nope' }, locals: signedIn } as never)).rejects.toMatchObject({ status: 400 });
+		await expect(
+			GET({ params: { user_id: 'nope' }, locals: signedIn } as never)
+		).rejects.toMatchObject({ status: 400 });
 		expect(getUser).not.toHaveBeenCalled();
 	});
 
@@ -51,7 +60,9 @@ describe('GET /api/v1/users/[user_id]', () => {
 describe('PATCH /api/v1/users/[user_id]', () => {
 	it('answers 400 for an empty or invalid body', async () => {
 		await expect(withBody(PATCH, 'PATCH', {})).rejects.toMatchObject({ status: 400 });
-		await expect(withBody(PATCH, 'PATCH', { email: 'not-an-email' })).rejects.toMatchObject({ status: 400 });
+		await expect(withBody(PATCH, 'PATCH', { email: 'not-an-email' })).rejects.toMatchObject({
+			status: 400
+		});
 		expect(updateUser).not.toHaveBeenCalled();
 	});
 

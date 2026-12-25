@@ -6,8 +6,8 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import { loadOptions } from '$lib/client/filter-source';
 	import type { FilterSource, SourceBucket, SourceList } from '$lib/client/filter-source';
-	import type { ContactMadeValue } from '$lib/shared/types/filters';
-	import { asCalendarDate } from '$lib/shared/utils/filter-values';
+	import type { ContactMadeValue } from '$lib/shared/types/filters.types';
+	import { asCalendarDate } from '$lib/shared/utils/filter-values.util';
 
 	interface Props {
 		/** Where the buckets and lists to choose from come from. Without one, the attempts cannot be limited to a bucket or list. */

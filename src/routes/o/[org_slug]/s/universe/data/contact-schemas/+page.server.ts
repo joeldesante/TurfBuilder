@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listContactSchemas } from '$lib/server/services/contact-schemas.service';
+import { listContactSchemas } from '$lib/server/services/contacts/contact-schemas.service';
 
 export async function load({ locals }) {
 	if (!locals.user) throw error(401, 'Unauthorized');

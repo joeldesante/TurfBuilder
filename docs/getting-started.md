@@ -71,9 +71,15 @@ Setup checks that the database is migrated, then asks for each value it needs, o
 | Admin email | Used to sign in. It is marked as verified, so no email is sent. |
 | Admin password | At least 8 characters. Each character shows as a dot. |
 
-It saves the URL and name as system settings and creates the first admin with every infrastructure permission. Then sign in at `/auth/signin`.
+It saves the URL and name as system settings and creates the first admin with a system-wide grant of everything in `/infra`. Then sign in at `/auth/signin`.
 
 Setup is safe to run again. It keeps the saved settings as the defaults, and once a user exists it does not create another admin.
+
+To give another existing user system-wide access, or on an install set up before system grants existed:
+
+```bash
+npm run setup -- --grant-system ada@example.org
+```
 
 To skip the questions, pass the values as flags. The password is never a flag; send it on standard input:
 
@@ -133,7 +139,7 @@ If the database cannot serve the app, every page answers `503` with a short page
 | `APP_NOT_SET_UP` | The schema exists but `base_url` or `application_name` is missing | Run `npm run setup` |
 | `DATABASE_UNREACHABLE` | The app could not connect | Check that the database is running and `DATABASE_URL` is correct |
 
-The codes and their messages live in `src/lib/shared/registries/error-codes.ts`. The cause is also logged, with the same code.
+The codes and their messages live in `src/lib/shared/registries/error-codes.registry.ts`. The cause is also logged, with the same code.
 
 ## Changing the database schema
 

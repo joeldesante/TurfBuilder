@@ -7,7 +7,7 @@ There are three schemas:
 | Schema | Tables |
 |---|---|
 | `auth` | Managed by better-auth: `user`, `account`, `session`, `verification`, `two_factor`, `organization`, `member`, `invitation`. Shown here with an `auth_` prefix. |
-| `public` | Plugins, invites, permissions, and system configuration: `plugin_installation`, `org_invite_link`, `org_slug_invite`, `registered_permission`, `permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `system_setting`, `email_template`. |
+| `public` | Plugins, invites, permissions, and system configuration: `plugin_installation`, `org_invite_link`, `org_slug_invite`, `permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `system_setting`, `email_template`. |
 | `universe` | Everything else: entities and their versions, relationships, tags, buckets, lists, surveys, turfs, canvassing results, suggestions, and list documents. |
 
 Conventions used in the diagrams:
@@ -36,10 +36,8 @@ erDiagram
     auth_organization ||--o| org_slug_invite : ""
     auth_organization |o--o{ permission_role : ""
     permission_role ||--o{ permission_role_entry : ""
-    registered_permission ||--o{ permission_role_entry : ""
     permission_role ||--o{ user_role_membership : ""
     auth_member |o--o{ user_role_membership : ""
-    registered_permission ||--o{ user_permission : ""
     auth_member |o--o{ user_permission : ""
     system_setting { text key PK }
     email_template { text key PK }
@@ -196,14 +194,6 @@ erDiagram
         uuid org_id PK, FK
         bool enabled
     }
-    registered_permission {
-        uuid id PK
-        text key UK "unique with scope"
-        text name
-        text description
-        perm_scope scope "organization or infrastructure"
-        timestamp created_at
-    }
     permission_role {
         uuid id PK
         text name
@@ -216,7 +206,7 @@ erDiagram
     permission_role_entry {
         uuid id PK
         uuid role_id FK
-        uuid registered_permission_id FK
+        text permission_key "a key from the permissions registry"
         bool value
     }
     user_role_membership {
@@ -231,7 +221,7 @@ erDiagram
         uuid id PK
         uuid user_id FK
         uuid member_id FK "null for infrastructure"
-        uuid registered_permission_id FK
+        text permission_key "a key from the permissions registry"
         uuid organization_id FK "null for infrastructure"
         bool value
         uuid granted_by FK "auth_user"
@@ -265,13 +255,11 @@ erDiagram
     auth_organization ||--o| org_slug_invite : "has"
     auth_organization |o--o{ permission_role : "defines"
     permission_role ||--o{ permission_role_entry : "grants"
-    registered_permission ||--o{ permission_role_entry : "granted by"
     auth_user ||--o{ user_role_membership : "holds"
     auth_member |o--o{ user_role_membership : "scopes"
     permission_role ||--o{ user_role_membership : "assigned in"
     auth_user ||--o{ user_permission : "holds"
     auth_member |o--o{ user_permission : "scopes"
-    registered_permission ||--o{ user_permission : "granted in"
     auth_organization |o--o{ user_permission : "scopes"
 ```
 

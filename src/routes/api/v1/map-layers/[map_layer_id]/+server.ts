@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { deleteMapLayer, getMapLayer, updateMapLayer } from '$lib/server/services/map-layers.service';
-import { updateMapLayerSchema } from '$lib/shared/schemas/map-layers';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { deleteMapLayer, getMapLayer, updateMapLayer } from '$lib/server/services/maps/map-layers.service';
+import { updateMapLayerSchema } from '$lib/shared/schemas/map-layers.schema';
 
 /**
  * One map layer with its shapes. Maps fetch this when a layer is turned on, since the list leaves the shapes out.

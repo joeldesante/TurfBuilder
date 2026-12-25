@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createFilterSource, loadOptions, resolveSentenceNames } from './filter-source';
 import type { FilterSource } from './filter-source';
-import { defaultContactMade } from '$lib/shared/utils/filter-registry';
+import { defaultContactMade } from '$lib/shared/utils/filter-registry.util';
 
 const B = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const L = 'c1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const S = 'd1b2c3d4-e5f6-7890-abcd-ef1234567890';
 const Q = 'e1b2c3d4-e5f6-7890-abcd-ef1234567890';
+const contact = (change = {}) => ({
+	item: 'contact_made',
+	operation: 'equals' as const,
+	value: { ...defaultContactMade(), ...change }
+});
 
 function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 	return {
@@ -19,12 +24,6 @@ function makeSource(overrides: Partial<FilterSource> = {}): FilterSource {
 		...overrides
 	};
 }
-
-const contact = (change = {}) => ({
-	item: 'contact_made',
-	operation: 'equals' as const,
-	value: { ...defaultContactMade(), ...change }
-});
 
 describe('resolveSentenceNames', () => {
 	it('names the bucket and list of a contact made filter', async () => {
@@ -69,8 +68,12 @@ describe('resolveSentenceNames', () => {
 	it('has nothing to name for other filters or an empty value', async () => {
 		const source = makeSource();
 
-		expect(await resolveSentenceNames(source, { item: 'city', operation: 'equals', value: 'Austin' })).toEqual({});
-		expect(await resolveSentenceNames(source, { item: 'contact_made', operation: 'equals', value: '' })).toEqual({});
+		expect(
+			await resolveSentenceNames(source, { item: 'city', operation: 'equals', value: 'Austin' })
+		).toEqual({});
+		expect(
+			await resolveSentenceNames(source, { item: 'contact_made', operation: 'equals', value: '' })
+		).toEqual({});
 	});
 });
 
@@ -164,13 +167,17 @@ describe('createFilterSource', () => {
 	it('says so in words fit to show when the server refuses', async () => {
 		stubFetch({ ok: false, status: 500 });
 
-		await expect(createFilterSource('org1').listBuckets()).rejects.toThrow('The choices could not be loaded.');
+		await expect(createFilterSource('org1').listBuckets()).rejects.toThrow(
+			'The choices could not be loaded.'
+		);
 	});
 
 	it('says so in words fit to show when the server cannot be reached', async () => {
 		stubFetch(new Error('network down'));
 
-		await expect(createFilterSource('org1').listBuckets()).rejects.toThrow(/Could not reach the server/);
+		await expect(createFilterSource('org1').listBuckets()).rejects.toThrow(
+			/Could not reach the server/
+		);
 	});
 });
 

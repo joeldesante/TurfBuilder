@@ -4,7 +4,7 @@
 	import BucketLocationsPage from '$pages/o/s/universe/buckets/locations/BucketLocationsPage.svelte';
 	import { api, errorMessage } from '$lib/client/api';
 	import { LOGO_AT_ONCE, navigateWithLoader } from '$lib/client/navigate-with-loader';
-	import type { BucketMapViewport } from '$lib/shared/types/bucket-map';
+	import type { BucketMapViewport } from '$lib/shared/types/bucket-map.types';
 	import type { MapBounds } from '$components/data-display/map-view/MapView.svelte';
 
 	const { data } = $props();

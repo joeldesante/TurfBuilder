@@ -1,6 +1,6 @@
 <script lang="ts">
 	import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
-	import type { SentencePart } from '$lib/shared/utils/filter-sentence';
+	import type { SentencePart } from '$lib/shared/utils/filter-sentence.util';
 
 	interface Props {
 		parts: SentencePart[];

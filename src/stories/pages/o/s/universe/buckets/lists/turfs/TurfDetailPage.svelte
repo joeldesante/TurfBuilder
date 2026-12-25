@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatAnswer } from '$lib/shared/utils/survey-answer';
+	import { formatAnswer } from '$lib/shared/utils/survey-answer.util';
 	import { mount, onDestroy } from 'svelte';
 	import { browser } from '$app/environment';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';

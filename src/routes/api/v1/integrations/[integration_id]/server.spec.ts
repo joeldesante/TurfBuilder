@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { setIntegrationEnabled } = vi.hoisted(() => ({ setIntegrationEnabled: vi.fn() }));
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,9 +11,7 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const { setIntegrationEnabled } = vi.hoisted(() => ({ setIntegrationEnabled: vi.fn() }));
-vi.mock('$lib/server/services/integrations.service', () => ({ setIntegrationEnabled }));
+vi.mock('$lib/server/services/extensions/integrations.service', () => ({ setIntegrationEnabled }));
 
 import { PATCH } from './+server';
 

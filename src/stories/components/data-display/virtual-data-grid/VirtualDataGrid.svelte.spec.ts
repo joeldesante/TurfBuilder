@@ -6,6 +6,33 @@ import '/src/app.css';
 import VirtualDataGrid from './VirtualDataGrid.svelte';
 
 const columns = ['Name', 'Phone'];
+/** The farthest the rows can be scrolled. */
+const maxScroll = () => viewport().scrollHeight - viewport().clientHeight;
+
+const frame = () => document.querySelector<HTMLElement>('[role="grid"]')!;
+
+const frameRect = () => frame().getBoundingClientRect();
+
+const header = () => document.querySelector<HTMLElement>('[data-testid="grid-header"]')!;
+
+const card = () => header().firstElementChild as HTMLElement;
+
+const rect = (el: Element) => el.getBoundingClientRect();
+
+const jumperNav = () => document.querySelector<HTMLElement>('nav[aria-label="Jump to rows"]')!;
+
+const pageSize = () => document.querySelector<HTMLElement>('button[aria-label="Page size"]')!;
+
+const clipWidth = () =>
+	Math.round(
+		jumperNav().querySelector<HTMLElement>('.overflow-hidden')!.getBoundingClientRect().width
+	);
+
+const pageButton = (name: string) => page.getByRole('button', { name });
+
+/** The cell of the last row of the file, by its name, and the page buttons' top edge. */
+const lastRowCell = (name: string) =>
+	page.getByRole('gridcell', { name, exact: true }).element().getBoundingClientRect();
 
 function makeRows(offset: number, limit: number, total: number): string[][] {
 	return Array.from({ length: Math.max(0, Math.min(limit, total - offset)) }, (_, i) => [
@@ -21,9 +48,6 @@ function source(total: number) {
 function viewport() {
 	return document.querySelector<HTMLElement>('[data-testid="grid-viewport"]')!;
 }
-
-/** The farthest the rows can be scrolled. */
-const maxScroll = () => viewport().scrollHeight - viewport().clientHeight;
 
 /** The 0-based position in the file of the first row under the header. */
 function firstRowInView(): number {
@@ -129,12 +153,6 @@ function renderInHost(totalRows = 5000, height = '300px') {
 	});
 	return host;
 }
-
-const frame = () => document.querySelector<HTMLElement>('[role="grid"]')!;
-const frameRect = () => frame().getBoundingClientRect();
-const header = () => document.querySelector<HTMLElement>('[data-testid="grid-header"]')!;
-const card = () => header().firstElementChild as HTMLElement;
-const rect = (el: Element) => el.getBoundingClientRect();
 
 test('lays the header over the rows, outside the scrolling area, so it cannot scroll away', async () => {
 	renderInHost();
@@ -629,12 +647,6 @@ function renderJumperIn(width: number, totalRows = 50_000) {
 	});
 	return host;
 }
-const jumperNav = () => document.querySelector<HTMLElement>('nav[aria-label="Jump to rows"]')!;
-const pageSize = () => document.querySelector<HTMLElement>('button[aria-label="Page size"]')!;
-const clipWidth = () =>
-	Math.round(
-		jumperNav().querySelector<HTMLElement>('.overflow-hidden')!.getBoundingClientRect().width
-	);
 
 test('on a wide grid the page buttons are the normal size, five at a time', async () => {
 	renderJumperIn(900);
@@ -734,7 +746,6 @@ function renderPagesIn(totalRows: number, jumpSize = 1000) {
 		}
 	});
 }
-const pageButton = (name: string) => page.getByRole('button', { name });
 
 test('highlights the page at the top of the view, as before, away from the end', async () => {
 	renderPagesIn(1005);
@@ -799,10 +810,6 @@ test('clicking the last page leaves it highlighted once the rows land at the end
 	await expect.poll(() => Math.round(viewport().scrollTop)).toBeGreaterThan(maxScroll() - 2);
 	await expect.element(pageButton('Jump to 1,000')).toHaveAttribute('aria-current', 'true');
 });
-
-/** The cell of the last row of the file, by its name, and the page buttons' top edge. */
-const lastRowCell = (name: string) =>
-	page.getByRole('gridcell', { name, exact: true }).element().getBoundingClientRect();
 /** The highest point of what floats at the bottom: the size dropdown or the page buttons. */
 function floatingTop() {
 	return Math.min(jumperNav().getBoundingClientRect().top, pageSize().getBoundingClientRect().top);

@@ -2,8 +2,8 @@
 	import Sparkline from '$components/data-display/charts/Sparkline/Sparkline.svelte';
 	import ArrowUpIcon from 'phosphor-svelte/lib/ArrowUpIcon';
 	import ArrowDownIcon from 'phosphor-svelte/lib/ArrowDownIcon';
-	import { formatChange, formatValue } from '$lib/shared/utils/chart-format';
-	import type { TimePoint, ValueFormat } from '$lib/shared/types/charts';
+	import { formatChange, formatValue } from '$lib/shared/utils/chart-format.util';
+	import type { TimePoint, ValueFormat } from '$lib/shared/types/charts.types';
 
 	interface Props {
 		label: string;

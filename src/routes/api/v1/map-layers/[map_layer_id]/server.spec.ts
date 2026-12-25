@@ -1,4 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const svc = vi.hoisted(() => ({
+	getMapLayer: vi.fn(),
+	updateMapLayer: vi.fn(),
+	deleteMapLayer: vi.fn()
+}));
+
+const LAYER = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,14 +19,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const svc = vi.hoisted(() => ({ getMapLayer: vi.fn(), updateMapLayer: vi.fn(), deleteMapLayer: vi.fn() }));
-vi.mock('$lib/server/services/map-layers.service', () => svc);
+vi.mock('$lib/server/services/maps/map-layers.service', () => svc);
 
 import { GET, PATCH, DELETE } from './+server';
-
-const LAYER = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const signedIn = { user: { id: 'u1' } };
 
 function patch(body: unknown, id = LAYER) {
 	return PATCH({
@@ -31,7 +35,10 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('/api/v1/map-layers/[map_layer_id]', () => {
 	it('returns one layer with its shapes', async () => {
-		svc.getMapLayer.mockResolvedValue({ id: LAYER, geojson: { type: 'FeatureCollection', features: [] } });
+		svc.getMapLayer.mockResolvedValue({
+			id: LAYER,
+			geojson: { type: 'FeatureCollection', features: [] }
+		});
 
 		const res = await GET({ params: { map_layer_id: LAYER }, locals: signedIn } as never);
 

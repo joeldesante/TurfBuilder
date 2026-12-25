@@ -1,6 +1,6 @@
 import { getContext, setContext } from 'svelte';
 import type { FilterSource } from '$lib/client/filter-source';
-import type { FilterEntity } from '$lib/shared/types/filters';
+import type { FilterEntity } from '$lib/shared/types/filters.types';
 
 export const FILTER_SOURCE_KEY = Symbol('filter-source');
 const ENTITY_KEY = Symbol('filter-entity');

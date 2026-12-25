@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { getUniverseStats } from '$lib/server/services/insights.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { getUniverseStats } from '$lib/server/services/reporting/insights.service';
 
 /**
  * How many people and locations the organization has now.

@@ -13,15 +13,6 @@ const props = {
 	onchange: () => {},
 	mapping: { f1: 0, 'contact.latitude': 1, 'contact.longitude': 2 }
 };
-
-/** The mapper in a box of a given width, as in a wide page or on a phone. */
-function renderIn(width: number) {
-	const host = document.createElement('div');
-	host.style.cssText = `width:${width}px;`;
-	document.body.appendChild(host);
-	render(CsvColumnMapper, { target: host, props });
-}
-
 const parts = () => {
 	const li = page.getByRole('button', { name: 'Column for Latitude' }).element().closest('li')!;
 	const dropdown = page.getByRole('button', { name: 'Column for Latitude' }).element();
@@ -34,7 +25,19 @@ const parts = () => {
 	const visible = (el: Element) => getComputedStyle(el).display !== 'none';
 	return { li, dropdown, label, arrows: arrows.filter(visible) };
 };
+
 const box = (el: Element) => el.getBoundingClientRect();
+
+const heading = (word: string) =>
+	Array.from(document.querySelectorAll('span')).find((el) => el.textContent === word)!;
+
+/** The mapper in a box of a given width, as in a wide page or on a phone. */
+function renderIn(width: number) {
+	const host = document.createElement('div');
+	host.style.cssText = `width:${width}px;`;
+	document.body.appendChild(host);
+	render(CsvColumnMapper, { target: host, props });
+}
 
 test('when it is wide, the column dropdown is on the left, the arrow in the middle, and the field label on the right', async () => {
 	renderIn(900);
@@ -110,9 +113,6 @@ test('puts an error across the whole row, under the three parts', async () => {
 	expect(error.top).toBeGreaterThanOrEqual(Math.max(box(dropdown).bottom, box(label).bottom) - 1);
 	expect(error.width).toBeGreaterThan(box(label).width);
 });
-
-const heading = (word: string) =>
-	Array.from(document.querySelectorAll('span')).find((el) => el.textContent === word)!;
 
 test('when it is wide, CSV sits over the dropdowns and CONTACT over the field labels', async () => {
 	renderIn(900);

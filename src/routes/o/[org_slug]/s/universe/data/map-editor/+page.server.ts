@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { listMapLayersWithShapes } from '$lib/server/services/map-layers.service';
+import { listMapLayersWithShapes } from '$lib/server/services/maps/map-layers.service';
 
 /**
  * The organization's saved map layers, top first. The page breaks out of the

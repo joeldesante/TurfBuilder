@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { listListLocations } from '$lib/server/services/turfs.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { listListLocations } from '$lib/server/services/lists/turfs.service';
 
 /**
  * Every location on a list with its pin, as the list recorded it, and the

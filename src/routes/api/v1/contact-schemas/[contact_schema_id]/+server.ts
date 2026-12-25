@@ -1,13 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
 import {
 	deleteContactSchema,
 	getContactSchema,
 	updateContactSchema
-} from '$lib/server/services/contact-schemas.service';
-import { updateContactSchemaSchema } from '$lib/shared/schemas/contact-schemas';
+} from '$lib/server/services/contacts/contact-schemas.service';
+import { updateContactSchemaSchema } from '$lib/shared/schemas/contact-schemas.schema';
 
 /**
  * One contact schema.

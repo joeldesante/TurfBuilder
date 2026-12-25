@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { rejectLocationEdit } from '$lib/server/services/suggestions.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { rejectLocationEdit } from '$lib/server/services/contacts/suggestions.service';
 
 /**
  * Declines a canvasser's correction. It is kept, marked rejected.

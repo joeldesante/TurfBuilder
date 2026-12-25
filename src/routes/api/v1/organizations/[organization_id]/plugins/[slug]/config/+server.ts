@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { replacePluginConfig } from '$lib/server/services/plugin-installations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { replacePluginConfig } from '$lib/server/services/organizations/plugin-installations.service';
 
 /**
  * Replaces an installed plugin's config.

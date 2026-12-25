@@ -1,13 +1,7 @@
-import { error } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
 import { getAllPlugins } from '$plugins/registry';
-import { getActivePlugins } from '$lib/server/plugins';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
 
 export async function load({ locals }) {
-	if (!can(locals.organization, 'plugin', 'manage')) {
-		throw error(403, 'Forbidden.');
-	}
-
 	const allPlugins = getAllPlugins();
 	const activePlugins = await getActivePlugins(locals.organization!.id);
 	const activeBySlug = new Map(activePlugins.map((p) => [p.manifest.slug, p]));

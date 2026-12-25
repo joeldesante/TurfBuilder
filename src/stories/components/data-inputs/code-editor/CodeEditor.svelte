@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { onMount } from 'svelte';
 	import type { EditorView } from '@codemirror/view';
 

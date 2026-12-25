@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { installPlugin, uninstallPlugin } from '$lib/server/services/plugin-installations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { installPlugin, uninstallPlugin } from '$lib/server/services/organizations/plugin-installations.service';
 
 /**
  * Installs the plugin, or enables it again with the config it had.

@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { importPeopleCsv } = vi.hoisted(() => ({ importPeopleCsv: vi.fn() }));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -10,13 +13,9 @@ vi.mock('pg', () => ({
 		return { query: vi.fn(), connect: vi.fn(), on: vi.fn(), end: vi.fn() };
 	})
 }));
-
-const { importPeopleCsv } = vi.hoisted(() => ({ importPeopleCsv: vi.fn() }));
-vi.mock('$lib/server/services/people.service', () => ({ importPeopleCsv }));
+vi.mock('$lib/server/services/contacts/people.service', () => ({ importPeopleCsv }));
 
 import { POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
 function upload(file?: File, locals: unknown = { user: { id: 'u1' } }) {
 	const form = new FormData();

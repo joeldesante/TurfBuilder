@@ -48,7 +48,7 @@ test('impersonating a user shows the banner, closes the panel, audits changes, a
 }) => {
 	const org = await world.createOrg();
 	const target = await world.createUser();
-	await world.addMember(org, target, { role: 'Administrator' });
+	await world.addMember(org, target);
 	const { page } = await world.admin();
 
 	await gotoHydrated(page, `/infra/users/${target.id}`);

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { getContactImportDownload } from '$lib/server/services/contact-imports.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { getContactImportDownload } from '$lib/server/services/contacts/contact-imports.service';
 
 /**
  * A short-lived link to read an uploaded contact import CSV from, and the file's row index. The browser fetches the file from the link, so it never passes through this server, and can read just a slice of it with a `Range` request.

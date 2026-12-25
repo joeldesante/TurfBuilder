@@ -1,6 +1,15 @@
 import type { RequestEvent, RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { runPluginApi } from '$lib/server/services/plugin-installations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { runPluginApi } from '$lib/server/services/organizations/plugin-installations.service';
+export const GET = dispatch('GET');
+
+export const POST = dispatch('POST');
+
+export const PUT = dispatch('PUT');
+
+export const PATCH = dispatch('PATCH');
+
+export const DELETE = dispatch('DELETE');
 
 /**
  * Hands the request to the plugin's `METHOD:path` API handler, e.g. `GET /status`
@@ -16,9 +25,3 @@ function dispatch(method: string): RequestHandler {
 		return runPluginApi(userId, orgId, event.params.slug, method, event.params.path, event);
 	};
 }
-
-export const GET = dispatch('GET');
-export const POST = dispatch('POST');
-export const PUT = dispatch('PUT');
-export const PATCH = dispatch('PATCH');
-export const DELETE = dispatch('DELETE');

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import InfraUsersPage from '$pages/infra/users/InfraUsersPage.svelte';
-	import type { UserFilters } from '$lib/shared/types/platform-users';
+	import type { UserFilters } from '$lib/shared/types/platform-users.types';
 
 	const { data } = $props();
 

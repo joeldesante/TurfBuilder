@@ -1,0 +1,123 @@
+import { getSetting } from '$lib/server/services/platform/system-settings.service';
+import { error } from '@sveltejs/kit';
+import { getAuth } from '$lib/auth';
+import { POOL } from '$lib/server/services/platform/database.service';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
+import { abacResource } from '$lib/server/services/access/abac.service';
+import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations.types';
+import type { Organization, OrganizationInput } from '$lib/server/types/organizations.types';
+
+const UNIQUE_VIOLATION = '23505';
+
+const COLUMNS = 'o.id, o.name, o.slug, o.created_at';
+
+/** The organization itself; its id is the resource id. */
+const organizations = abacResource('organization');
+
+/**
+ * Whether no organization uses `slug`. Deleted and suspended organizations keep their slug, so
+ * those count as taken. Slugs are public in every org URL, so this reveals nothing new.
+ *
+ * @abac-public reveals only whether a slug is taken, which every org URL shows anyway
+ */
+export async function isSlugAvailable(slug: string): Promise<boolean> {
+	const taken = await POOL.query(`SELECT 1 FROM auth.organization WHERE slug = $1`, [slug]);
+	return !taken.rowCount;
+}
+
+/** Whether people may create organizations themselves (the `organizations.allow_creation` system setting). *
+ * @abac-public an instance setting, the same for everyone
+ */
+export async function isOrgCreationAllowed(): Promise<boolean> {
+	return (await getSetting('organizations.allow_creation')) === 'true';
+}
+
+/**
+ * Creates an organization with the caller as its owner. Goes through
+ * better-auth, which also creates the default roles, so it needs the request's
+ * headers to identify the session. 403 when creation is disabled in system
+ * settings, 409 when the slug is taken.
+ *
+ * @abac-public any signed-in user may create an org unless system settings turn creation off
+ */
+export async function createOrganization(
+	userId: string,
+	input: OrganizationInput,
+	headers: Headers
+): Promise<Organization> {
+	if (!(await isOrgCreationAllowed())) {
+		throw error(403, 'Organization creation is currently disabled.');
+	}
+
+	if (!(await isSlugAvailable(input.slug))) {
+		throw error(409, 'An organization with that slug already exists');
+	}
+
+	const auth = await getAuth();
+	const created = await auth.api.createOrganization({ headers, body: input });
+
+	analytics.capture(userId, 'organization_created', { organization_id: created.id });
+
+	return {
+		id: created.id,
+		name: created.name,
+		slug: created.slug,
+		created_at: String(created.createdAt)
+	};
+}
+
+/**
+ * One organization. 404 unless the caller is a member.
+ *
+ * @abac-public every member reads their own org's name and slug; membership is the check
+ */
+export async function getOrganization(
+	userId: string,
+	orgId: string
+): Promise<Organization & { platform?: PlatformOrgDetail }> {
+	await requireActiveMembership(userId, orgId);
+
+	const result = await POOL.query<Organization>(
+		`SELECT ${COLUMNS} FROM auth.organization o WHERE o.id = $1`,
+		[orgId]
+	);
+	if (result.rowCount === 0) throw error(404, 'Organization not found');
+	return result.rows[0];
+}
+
+/** Replaces an organization's name and slug. 403 without `organization:update`, 409 when the slug is taken. */
+export async function replaceOrganization(
+	userId: string,
+	orgId: string,
+	input: OrganizationInput
+): Promise<Organization> {
+	return updateOrganization(userId, orgId, input);
+}
+
+/** Updates the given fields of an organization and leaves the rest as they are. 403 without `organization:update`, 409 when the slug is taken. */
+export async function updateOrganization(
+	userId: string,
+	orgId: string,
+	input: Partial<OrganizationInput>
+): Promise<Organization> {
+	await requireActiveMembership(userId, orgId);
+	await organizations.require(userId, orgId, orgId, 'update');
+
+	try {
+		const result = await POOL.query<Organization>(
+			`UPDATE auth.organization o
+			 SET name = COALESCE($2, o.name), slug = COALESCE($3, o.slug)
+			 WHERE o.id = $1
+			 RETURNING ${COLUMNS}`,
+			[orgId, input.name ?? null, input.slug ?? null]
+		);
+		if (result.rowCount === 0) throw error(404, 'Organization not found');
+		return result.rows[0];
+	} catch (e) {
+		if ((e as { code?: string })?.code === UNIQUE_VIOLATION) {
+			throw error(409, 'An organization with that slug already exists');
+		}
+		throw e;
+	}
+}

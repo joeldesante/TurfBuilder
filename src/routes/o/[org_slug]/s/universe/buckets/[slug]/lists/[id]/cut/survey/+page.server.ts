@@ -1,9 +1,6 @@
-import { error } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
-import { listBucketSurveys } from '$lib/server/services/surveys.service';
+import { listBucketSurveys } from '$lib/server/services/canvassing/surveys.service';
 
 export async function load({ params, parent, locals }) {
-	if (!can(locals.organization, 'survey', 'read')) throw error(403, 'Forbidden.');
 	const { bucket } = await parent();
 
 	const surveys = await listBucketSurveys(locals.user!.id, bucket.id);

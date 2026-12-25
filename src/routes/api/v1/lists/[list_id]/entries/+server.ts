@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { listListEntries } from '$lib/server/services/lists.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { listListEntries } from '$lib/server/services/lists/lists.service';
 
 /**
  * A list's entries as they were when the list was created, one page at a time. People are ordered by last then first name, locations by city then name.

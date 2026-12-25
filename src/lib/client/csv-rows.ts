@@ -1,5 +1,5 @@
 import Papa from 'papaparse';
-import type { ContactImportRowIndex } from '$lib/shared/types/contact-imports';
+import type { ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
 
 /** Reads bytes `start` up to, not including, `end` of a file. */
 export type ReadRange = (start: number, end: number) => Promise<Uint8Array>;

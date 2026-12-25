@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { listDoorStatuses } from '$lib/server/services/canvass.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { listDoorStatuses } from '$lib/server/services/canvassing/canvass.service';
 
 /**
  * Whether each door on the turf has been visited, and the latest outcome, for

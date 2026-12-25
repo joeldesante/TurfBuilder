@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import UniverseDataContactsPage from './UniverseDataContactsPage.svelte';
-	import type { ContactSchema } from '$lib/shared/types/contact-schemas';
+	import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
 
 	const NAME = '11111111-1111-4111-8111-111111111111';
 	const OPEN = '22222222-2222-4222-8222-222222222222';

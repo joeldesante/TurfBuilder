@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
-import { listBucketLocations } from '$lib/server/services/buckets.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
+import { listBucketLocations } from '$lib/server/services/contacts/buckets.service';
 
 /**
  * The locations a bucket's filter matches, one page at a time, ordered by name. An empty page when the bucket does not include locations.

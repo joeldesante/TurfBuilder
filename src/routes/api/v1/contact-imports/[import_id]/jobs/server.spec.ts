@@ -2,8 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 
 const mocks = vi.hoisted(() => ({ startContactImportJob: vi.fn() }));
+const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
 
-vi.mock('$lib/server/services/contact-import-jobs.service', () => ({
+const SCHEMA = '3f1c2b9e-0000-4000-8000-000000000002';
+
+const body = { schemaId: SCHEMA, mapping: { 'contact.latitude': 3 } };
+
+vi.mock('$lib/server/services/contacts/contact-import-jobs.service', () => ({
 	startContactImportJob: mocks.startContactImportJob,
 	StartContactImportJobSchema: z.object({
 		schemaId: z.uuid(),
@@ -12,10 +17,6 @@ vi.mock('$lib/server/services/contact-import-jobs.service', () => ({
 }));
 
 import { POST } from './+server';
-
-const IMPORT = '3f1c2b9e-0000-4000-8000-000000000001';
-const SCHEMA = '3f1c2b9e-0000-4000-8000-000000000002';
-const body = { schemaId: SCHEMA, mapping: { 'contact.latitude': 3 } };
 
 function call(payload: unknown, locals: unknown = { user: { id: 'u1' } }, id = IMPORT) {
 	const request = new Request('http://localhost/api/v1/contact-imports/x/jobs', {

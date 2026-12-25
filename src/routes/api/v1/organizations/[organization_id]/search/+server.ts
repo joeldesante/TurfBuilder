@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { searchOrganization } from '$lib/server/services/search.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { searchOrganization } from '$lib/server/services/lists/search.service';
 
 /**
  * The staff search box: up to five surveys, turfs, members, locations, and

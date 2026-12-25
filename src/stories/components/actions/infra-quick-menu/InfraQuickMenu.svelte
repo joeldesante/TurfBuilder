@@ -5,7 +5,7 @@
 	import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlassIcon';
 	import BuildingsIcon from 'phosphor-svelte/lib/BuildingsIcon';
 	import { INFRA_NAV_ICONS } from '$components/layout/fragments/infra-nav/icons';
-	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav';
+	import type { InfraNavGroup } from '$lib/shared/utils/infra-nav.util';
 
 	interface Props {
 		/** The infra pages and external tools the admin can open. */

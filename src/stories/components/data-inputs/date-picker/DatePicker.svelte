@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/shared/utils/cn';
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { getContext } from 'svelte';
 	import { DatePicker } from 'bits-ui';
 	import type { DateValue } from '@internationalized/date';

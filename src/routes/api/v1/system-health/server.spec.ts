@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ getSystemHealth: vi.fn(async () => ({ runtime: { nodeVersion: 'v24' } })) }));
-vi.mock('$lib/server/services/system-health.service', () => svc);
+vi.mock('$lib/server/services/platform/system-health.service', () => svc);
 
 import { GET } from './+server';
 

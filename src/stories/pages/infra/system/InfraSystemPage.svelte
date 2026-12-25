@@ -5,19 +5,16 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import CheckCircleIcon from 'phosphor-svelte/lib/CheckCircleIcon';
 	import WarningCircleIcon from 'phosphor-svelte/lib/WarningCircleIcon';
-	import { formatBytes } from '$lib/shared/utils/format-bytes';
-	import { formatDuration } from '$lib/shared/utils/chart-format';
-	import type { SystemHealth } from '$lib/shared/types/system-health';
+	import { formatBytes } from '$lib/shared/utils/format-bytes.util';
+	import { formatDuration } from '$lib/shared/utils/chart-format.util';
+	import type { SystemHealth } from '$lib/shared/types/system-health.types';
 
 	interface Props {
 		health: SystemHealth;
-		/** The viewing admin's infrastructure permissions, to link only to pages they can open. */
-		permissions: string[];
 	}
 
-	let { health, permissions }: Props = $props();
+	let { health }: Props = $props();
 
-	const canSettings = $derived(permissions.includes('settings.manage'));
 	const { status, runtime, database } = $derived(health);
 
 	type LargestTable = SystemHealth['database']['largestTables'][number];
@@ -32,12 +29,12 @@
 		{
 			ok: status.mailConfigured,
 			label: status.mailConfigured ? 'Mail is set up' : 'Mail is not set up',
-			href: canSettings ? '/infra/settings?tab=email' : undefined
+			href: '/infra/settings?tab=email'
 		},
 		{
 			ok: status.storageConfigured,
 			label: status.storageConfigured ? 'Storage is set up' : 'Storage is not set up',
-			href: canSettings ? '/infra/settings?tab=storage' : undefined
+			href: '/infra/settings?tab=storage'
 		},
 		{
 			ok: status.chromiumPathSet,
@@ -52,7 +49,7 @@
 					? 'No failed emails in 24 hours'
 					: `${status.emails24h.failed} failed emails in 24 hours`,
 			href:
-				canSettings && status.emails24h.failed > 0
+				status.emails24h.failed > 0
 					? '/infra/settings/email/log?status=failed'
 					: undefined
 		},

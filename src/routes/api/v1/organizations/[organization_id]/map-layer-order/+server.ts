@@ -1,8 +1,8 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { reorderMapLayers } from '$lib/server/services/map-layers.service';
-import { mapLayerOrderSchema } from '$lib/shared/schemas/map-layers';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { reorderMapLayers } from '$lib/server/services/maps/map-layers.service';
+import { mapLayerOrderSchema } from '$lib/shared/schemas/map-layers.schema';
 
 /**
  * Sets the order of the organization's map layers, top first.

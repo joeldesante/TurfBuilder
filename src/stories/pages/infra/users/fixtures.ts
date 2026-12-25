@@ -3,9 +3,9 @@ import type {
 	PlatformUserRow,
 	UserMembership,
 	UserSession
-} from '$lib/shared/types/platform-users';
-import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity';
-import type { AuditEntry } from '$lib/shared/types/audit';
+} from '$lib/shared/types/platform-users.types';
+import type { ActivityEntry, EmailLogEntry } from '$lib/shared/types/activity.types';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 /** Sample data for the infra user page stories and specs. */
 export const userRows: PlatformUserRow[] = [
@@ -20,8 +20,7 @@ export const userRows: PlatformUserRow[] = [
 		suspended: false,
 		createdAt: '2026-01-04T10:00:00.000Z',
 		lastActiveDay: '2026-10-19',
-		orgCount: 2,
-		isInfraAdmin: true
+		orgCount: 2
 	},
 	{
 		id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567802',
@@ -34,8 +33,7 @@ export const userRows: PlatformUserRow[] = [
 		suspended: true,
 		createdAt: '2026-06-12T10:00:00.000Z',
 		lastActiveDay: null,
-		orgCount: 0,
-		isInfraAdmin: false
+		orgCount: 0
 	}
 ];
 
@@ -47,7 +45,6 @@ export const userDetail: PlatformUserDetail = {
 	suspendedReason: null,
 	suspendedUntil: null,
 	signInMethods: [{ providerId: 'credential', createdAt: '2026-06-12T10:00:00.000Z' }],
-	infraRoles: [],
 	activeSessionCount: 2,
 	deleted: false
 };
@@ -59,7 +56,6 @@ export const memberships: UserMembership[] = [
 		name: 'Riverside Canvass',
 		slug: 'riverside',
 		memberRole: 'owner',
-		roleName: 'Administrator',
 		joinedAt: '2026-06-12T10:00:00.000Z',
 		lastActiveDay: '2026-10-18',
 		suspended: false,

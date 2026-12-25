@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { LocationFieldsSchema } from '$lib/schemas/location';
-import { suggestLocation } from '$lib/server/services/canvass.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { LocationFieldsSchema } from '$lib/schemas/location.schema';
+import { suggestLocation } from '$lib/server/services/canvassing/canvass.service';
 
 /**
  * Adds a location a volunteer found in the field that was not on the turf. It

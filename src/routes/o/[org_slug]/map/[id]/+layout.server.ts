@@ -1,6 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
-import { requireTurfMembership } from '$lib/server/services/canvass.service';
+import { requireTurfMembership } from '$lib/server/services/canvassing/canvass.service';
 
 export async function load({ locals, params }) {
 	if (!locals.user) throw redirect(303, '/auth/signin');

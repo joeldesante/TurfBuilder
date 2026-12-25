@@ -4,7 +4,7 @@ import { LOCATIONS } from './fixtures/data';
 import type { World } from './fixtures';
 
 // What staff learn from canvassing: the dashboard, the metrics page, and
-// search (the header search box and the Quick Search query builder).
+// search (the header search box).
 
 /** Four doors on a turf; two visited (one conversation), two not. */
 async function canvassed(world: World) {
@@ -148,38 +148,5 @@ test.describe('search', () => {
 		const res = await staff.request.get(`/api/v1/organizations/${org.id}/search?q=Liberty`);
 		expect(res.ok()).toBe(true);
 		expect(JSON.stringify(await res.json())).not.toContain('Liberty Bell');
-	});
-
-	test('Quick Search is for infra admins only, and refuses anything but plain names', async ({
-		world
-	}) => {
-		const org = await world.createOrg();
-		const staff = await world.as(org, 'owner');
-
-		expect((await staff.page.goto(`/o/${org.slug}/s/universe/search`))?.status()).toBe(403);
-		const stolen = await staff.request.post(`/api/v1/queries`, {
-			data: { queries: [{ select: ['*'], from: 'auth.account' }] }
-		});
-		expect(stolen.status()).toBe(403);
-
-		const admin = await world.admin();
-		await world.addMember(
-			org,
-			{
-				id: (await world.db.query(`SELECT id FROM auth."user" WHERE email = 'test@example.com'`))
-					.rows[0].id
-			},
-			{ role: 'Administrator' }
-		);
-		const injected = await admin.request.post(`/api/v1/queries`, {
-			data: { queries: [{ select: ['*'], from: 'auth.account' }] }
-		});
-		expect(injected.status()).toBe(400);
-		const ok = await admin.request.post(`/api/v1/queries`, {
-			data: { queries: [{ select: ['code'], from: 'universe.turf' }] }
-		});
-		expect(ok.status()).toBe(200);
-		await gotoHydrated(admin.page, `/o/${org.slug}/s/universe/search`);
-		await expect(admin.page.getByText('Schema Browser')).toBeVisible();
 	});
 });

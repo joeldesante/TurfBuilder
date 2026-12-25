@@ -1,8 +1,8 @@
 import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { getBucketMapViewport } from '$lib/server/services/buckets.service';
-import { bucketMapViewportSchema } from '$lib/shared/schemas/bucket-map';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { getBucketMapViewport } from '$lib/server/services/contacts/buckets.service';
+import { bucketMapViewportSchema } from '$lib/shared/schemas/bucket-map.schema';
 
 /**
  * What the bucket map draws for one viewport. Up to 2000 located matches come back as single points; a fuller viewport comes back as counted bubbles on a grid sized to the zoom (about 60 pixels a cell), with any cell holding one location still a point. A viewport across the antimeridian (west greater than east) is read as two boxes.

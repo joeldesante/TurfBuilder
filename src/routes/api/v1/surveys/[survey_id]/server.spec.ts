@@ -1,4 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { getSurvey, replaceSurvey, updateSurvey, deleteSurvey } = vi.hoisted(() => ({
+	getSurvey: vi.fn(),
+	replaceSurvey: vi.fn(),
+	updateSurvey: vi.fn(),
+	deleteSurvey: vi.fn()
+}));
+
+const SURVEY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { survey_id: SURVEY };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,14 +23,7 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { getSurvey, replaceSurvey, updateSurvey, deleteSurvey } = vi.hoisted(() => ({
-	getSurvey: vi.fn(),
-	replaceSurvey: vi.fn(),
-	updateSurvey: vi.fn(),
-	deleteSurvey: vi.fn()
-}));
-
-vi.mock('$lib/server/services/surveys.service', () => ({
+vi.mock('$lib/server/services/canvassing/surveys.service', () => ({
 	getSurvey,
 	replaceSurvey,
 	updateSurvey,
@@ -26,10 +31,6 @@ vi.mock('$lib/server/services/surveys.service', () => ({
 }));
 
 import { GET, PUT, PATCH, DELETE } from './+server';
-
-const SURVEY = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { survey_id: SURVEY };
-const signedIn = { user: { id: 'u1' } };
 
 function withBody(handler: typeof PUT, body: unknown, locals: unknown = signedIn) {
 	return handler({
@@ -79,7 +80,10 @@ describe('PUT /api/v1/surveys/[survey_id]', () => {
 
 		await withBody(PUT, { name: 'Spring', description: 'Notes' });
 
-		expect(replaceSurvey).toHaveBeenCalledWith('u1', SURVEY, { name: 'Spring', description: 'Notes' });
+		expect(replaceSurvey).toHaveBeenCalledWith('u1', SURVEY, {
+			name: 'Spring',
+			description: 'Notes'
+		});
 	});
 });
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import { goto } from '$app/navigation';
-	import { CalendarDate, today, getLocalTimeZone } from '@internationalized/date';
+	import { today, getLocalTimeZone } from '@internationalized/date';
 	import type { DateValue } from '@internationalized/date';
 	import Button from '$components/actions/button/Button.svelte';
 	import Select from '$components/data-inputs/select/Select.svelte';

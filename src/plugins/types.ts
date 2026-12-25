@@ -10,7 +10,6 @@ import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types
 export interface PluginContext {
 	orgId: string;
 	userId: string;
-	userRole: NonNullable<App.Locals['organization']>['role'];
 	config: Record<string, unknown>;
 }
 
@@ -28,8 +27,6 @@ export interface PluginManifest {
 	name: string;
 	description: string;
 	version: string;
-	/** Permission required to see this plugin's nav entries. If omitted, all staff can see. */
-	requiredPermission?: { resource: string; action: string };
 	/** Nav entries injected into the staff sidebar when this plugin is active */
 	navEntries?: (orgSlug: string) => SidebarNavEntry[];
 	/** Svelte page components keyed by path segment. 'index' maps to the root plugin page */

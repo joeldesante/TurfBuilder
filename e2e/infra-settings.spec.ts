@@ -74,8 +74,8 @@ test('an infra admin with only some permissions sees only what they allow', asyn
 		[`E2E auditor ${user.id.slice(0, 6)}`]
 	);
 	await db.query(
-		`INSERT INTO permission_role_entry (role_id, registered_permission_id, value)
-		 SELECT $1, id, true FROM registered_permission WHERE scope = 'infrastructure' AND key IN ('access', 'audit.read')`,
+		`INSERT INTO permission_role_entry (role_id, permission_key, value)
+		 VALUES ($1, 'access', true), ($1, 'audit.read', true)`,
 		[rows[0].id]
 	);
 	await db.query(`INSERT INTO user_role_membership (user_id, role_id) VALUES ($1, $2)`, [

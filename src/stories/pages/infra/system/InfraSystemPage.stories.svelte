@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import InfraSystemPage from './InfraSystemPage.svelte';
-	import { health, permissions } from './fixtures';
+	import { health } from './fixtures';
 
 	const { Story } = defineMeta({
 		title: 'Pages/Infra/System health',
@@ -11,7 +11,7 @@
 	});
 </script>
 
-<Story name="Healthy" args={{ health, permissions }} />
+<Story name="Healthy" args={{ health }} />
 
 <Story
 	name="Needs attention"
@@ -20,7 +20,6 @@
 			...health,
 			database: { ...health.database, postgisVersion: null },
 			status: { ...health.status, storageConfigured: false, emails24h: { sent: 3, skipped: 0, failed: 4 }, failedDocuments24h: 2 }
-		},
-		permissions
+		}
 	}}
 />

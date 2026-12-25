@@ -1,8 +1,8 @@
 <script lang="ts">
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import Badge from '$components/data-display/badge/Badge.svelte';
-	import { formatDate } from '$lib/shared/utils/format-date';
-	import type { EmailTemplateSummary } from '$lib/shared/types/email-templates';
+	import { formatDate } from '$lib/shared/utils/format-date.util';
+	import type { EmailTemplateSummary } from '$lib/shared/types/email-templates.types';
 
 	interface Props {
 		templates: EmailTemplateSummary[];

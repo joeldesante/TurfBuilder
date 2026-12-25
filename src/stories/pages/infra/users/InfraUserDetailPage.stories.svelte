@@ -2,8 +2,7 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import InfraUserDetailPage from './InfraUserDetailPage.svelte';
 	import { activity, auditEntries, emails, memberships, pageOf, sessions, userDetail } from './fixtures';
-	import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
-
+	
 	const done = async () => {};
 	const actions = {
 		update: done,
@@ -22,7 +21,6 @@
 		user: userDetail,
 		memberships,
 		sessions,
-		permissions: [...INFRA_PERMISSIONS],
 		currentUserId: 'someone-else',
 		actions
 	};
@@ -61,5 +59,3 @@
 		user: { ...userDetail, suspended: true, suspendedReason: 'Sending spam invites', suspendedUntil: '2026-11-01T00:00:00.000Z' }
 	}}
 />
-
-<Story name="Read-only admin" args={{ ...base, tab: 'overview', permissions: ['access'] }} />

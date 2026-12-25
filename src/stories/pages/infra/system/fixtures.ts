@@ -1,4 +1,4 @@
-import type { SystemHealth } from '$lib/shared/types/system-health';
+import type { SystemHealth } from '$lib/shared/types/system-health.types';
 
 export const health: SystemHealth = {
 	runtime: { nodeVersion: 'v24.9.0', uptimeSeconds: 93_600, gitSha: '098b26b' },
@@ -21,4 +21,3 @@ export const health: SystemHealth = {
 	}
 };
 
-export const permissions = ['access', 'settings.manage'];
