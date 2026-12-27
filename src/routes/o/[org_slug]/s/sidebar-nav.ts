@@ -2,6 +2,7 @@ import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types
 import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
 import PersonSimpleWalkIcon from 'phosphor-svelte/lib/PersonSimpleWalkIcon';
 import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+import IdentificationBadgeIcon from 'phosphor-svelte/lib/IdentificationBadgeIcon';
 import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
 import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
 import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
@@ -159,7 +160,8 @@ export function buildStaffNav(
 				label: 'Organization',
 				icon: UsersIcon,
 				items: [
-					{ label: 'Members', href: `/o/${orgSlug}/s/members`, icon: UsersIcon }
+					{ label: 'Members', href: `/o/${orgSlug}/s/members`, icon: UsersIcon },
+					{ label: 'Roles', href: `/o/${orgSlug}/s/roles`, icon: IdentificationBadgeIcon }
 					// Integrations tab hidden from sidebar; page kept for later use.
 					// { label: 'Integrations', href: `/o/${orgSlug}/s/universe/data/integrations`, icon: HardDrivesIcon },
 					// Addons tab hidden from sidebar; page kept for later use.
