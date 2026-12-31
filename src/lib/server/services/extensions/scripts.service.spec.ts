@@ -133,7 +133,15 @@ describe('access', () => {
 	])('%s checks script %s %s', async (_name, run, resourceId, verb) => {
 		await run();
 
-		expect(abacHandle('script').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+		// A check about no one resource says which bucket it is in.
+		const where = resourceId ? [] : [{ bucket_id: BUCKET }];
+		expect(abacHandle('script').require).toHaveBeenCalledWith(
+			'u1',
+			ORG,
+			resourceId,
+			verb,
+			...where
+		);
 	});
 
 	it('createScript gives its creator no grant of their own, so access ends with their roles', async () => {

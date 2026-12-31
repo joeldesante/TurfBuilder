@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { getAuth } from '$lib/auth';
 import type { PoolClient } from 'pg';
 import { POOL, withTransaction } from '$lib/server/services/platform/database.service';
@@ -506,7 +507,7 @@ export async function suspendUser(
 	input: SuspendUserInput
 ): Promise<PlatformUserDetail> {
 	await users.require(userId, 'update');
-	if (userId === targetId) throw error(400, 'You cannot suspend yourself.');
+	requireRule('platform_account:suspend', { self: userId === targetId });
 	await findChangeable(targetId);
 
 	const client = await POOL.connect();
@@ -595,7 +596,7 @@ export async function deleteUser(
 	confirmEmail: string
 ): Promise<void> {
 	await users.require(userId, 'delete');
-	if (userId === targetId) throw error(400, 'You cannot delete your own account here.');
+	requireRule('platform_account:delete', { self: userId === targetId });
 	const user = await findChangeable(targetId);
 	if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
 		throw error(400, 'Type the account email exactly to confirm.');
@@ -608,12 +609,11 @@ export async function deleteUser(
 		// Both checks run inside the transaction that deletes, so a change made
 		// at the same moment cannot slip between the check and the delete.
 		const owned = await soleOwnedOrgs(client, targetId);
-		if (owned.length > 0) {
-			throw error(
-				409,
-				`This user is the only owner of ${owned.map((o) => o.name).join(', ')}. Transfer ownership first.`
-			);
-		}
+		requireRule(
+			'ownership:give_up',
+			{ sole_owner: owned.length > 0 },
+			`This user is the only owner of ${owned.map((o) => o.name).join(', ')}. Transfer ownership first.`
+		);
 		await client.query(
 			`UPDATE auth.user SET
 			   name = 'Deleted user', email = $2, username = $3, display_username = $3, image = NULL,

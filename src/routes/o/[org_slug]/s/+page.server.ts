@@ -1,9 +1,11 @@
 import { getDashboard } from '$lib/server/services/reporting/dashboard.service';
 import { listMapLayers } from '$lib/server/services/maps/map-layers.service';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { parseRange } from '$lib/dashboard-range';
 
 export async function load({ parent, locals, url }) {
-	await parent();
+	const { navAccess } = await parent();
+	requireRule('staff_dashboard:open', { any_access: navAccess.dashboard });
 
 	// ?bucket=<slug>; none (or an unknown slug) means the entire universe.
 	// ?range=7d|30d; none (or unknown) means all time.

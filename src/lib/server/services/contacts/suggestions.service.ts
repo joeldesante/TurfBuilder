@@ -35,16 +35,16 @@ const locations = abacResource('location');
  */
 
 /** Cap on open suggestions per volunteer per turf, to blunt accidental floods. */
-export const MAX_OPEN_SUGGESTIONS = 25;
 
 /**
- * Confirms the turf can still be added to: it has not expired. The caller
- * checks the canvasser's `turf:canvass` grant first.
+ * The turf as an addition needs it: its bounds, and whether it is still `open`
+ * (not expired), which policies.toml judges. The caller checks the canvasser's
+ * `turf:canvass` grant first.
  *
  * This is the first place turf.expires_at is enforced anywhere in the
  * codebase — joining, viewing, and knocking all ignore it today.
  *
- * @returns the turf, or null when it is closed
+ * @returns the turf, or null when there is none
  */
 export async function findWritableTurf(
 	client: PoolClient,
@@ -52,11 +52,10 @@ export async function findWritableTurf(
 	orgId: string
 ): Promise<TurfAccess | null> {
 	const result = await client.query<TurfAccess>(
-		`SELECT t.id, t.bounds
+		`SELECT t.id, t.bounds, (t.expires_at IS NULL OR t.expires_at > now()) AS open
 		   FROM universe.turf t
 		  WHERE t.id = $1
-		    AND t.org_id = $2
-		    AND (t.expires_at IS NULL OR t.expires_at > now())`,
+		    AND t.org_id = $2`,
 		[turfId, orgId]
 	);
 	return result.rows[0] ?? null;
@@ -102,14 +101,11 @@ export async function countOpenSuggestions(
 }
 
 /**
- * Resolves a suggestion the volunteer is still allowed to change.
+ * A volunteer's addition on a turf, with what policies.toml judges a change to
+ * it by: whether it is `mine`, still `unreviewed`, and the turf still `open`.
+ * The caller checks their `turf:canvass` grant first.
  *
- * All three conditions have to hold: they authored it, it has not been
- * approved yet, and the turf has not expired. The caller checks their
- * `turf:canvass` grant first. Once an organizer approves it, or the canvassing
- * window closes, the volunteer loses the handle and this returns null.
- *
- * @returns the live version row id and turf bounds, or null when locked
+ * @returns the live version row id, turf bounds and those facts, or null when there is none
  */
 export async function findEditableSuggestion(
 	client: PoolClient,
@@ -119,7 +115,9 @@ export async function findEditableSuggestion(
 	orgId: string
 ): Promise<EditableSuggestion | null> {
 	const result = await client.query<EditableSuggestion>(
-		`SELECT c.id AS current_version_id, t.bounds
+		`SELECT c.id AS current_version_id, t.bounds,
+		        ls.user_id = $3 AS mine, ls.status = 'tentative' AS unreviewed,
+		        (t.expires_at IS NULL OR t.expires_at > now()) AS open
 		   FROM universe.location_suggestion ls
 		   JOIN universe.turf t
 		     ON t.id = ls.turf_id AND t.org_id = ls.org_id
@@ -128,9 +126,6 @@ export async function findEditableSuggestion(
 		  WHERE ls.entity_id = $1
 		    AND ls.org_id    = $4
 		    AND ls.turf_id   = $2
-		    AND ls.user_id   = $3
-		    AND ls.status    = 'tentative'
-		    AND (t.expires_at IS NULL OR t.expires_at > now())
 		  FOR UPDATE OF c`,
 		[entityId, turfId, userId, orgId]
 	);

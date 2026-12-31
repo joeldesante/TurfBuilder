@@ -39,8 +39,7 @@ const mockingSpecs = [
 	'src/stories/pages/o/map/TurfMapPage.svelte.spec.ts',
 	'src/stories/pages/o/s/universe/data/locations/UniverseDataLocationsPage.svelte.spec.ts',
 	'src/stories/pages/o/s/universe/data/map-editor/MapEditorPage.svelte.spec.ts',
-	'src/stories/pages/o/s/universe/metrics/UniverseMetricsPage.svelte.spec.ts',
-	'src/stories/pages/orgs/OrgPicker.svelte.spec.ts'
+	'src/stories/pages/o/s/universe/metrics/UniverseMetricsPage.svelte.spec.ts'
 ];
 
 export default defineConfig({
@@ -117,7 +116,11 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					setupFiles: ['./vitest.setup.server.ts'],
-					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.{test,spec}.ts', 'eslint-rules/**/*.spec.ts'],
+					include: [
+						'src/**/*.{test,spec}.{js,ts}',
+						'scripts/**/*.{test,spec}.ts',
+						'eslint-rules/**/*.spec.ts'
+					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}

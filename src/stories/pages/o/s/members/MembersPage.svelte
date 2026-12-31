@@ -1,18 +1,9 @@
 <script lang="ts">
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import Button from '$components/actions/button/Button.svelte';
-	import DataTable, {
-		type DataTableColumn
-	} from '$components/data-display/data-table/DataTable.svelte';
-	import Pagination from '$components/data-display/pagination/Pagination.svelte';
+	import MemberTable, { type Member } from '$components/data-display/member-table/MemberTable.svelte';
 	import InviteLinksSection from './InviteLinksSection.svelte';
-	import TrashIcon from 'phosphor-svelte/lib/TrashIcon';
-
-	interface Member {
-		id: string;
-		name: string;
-		email: string;
-	}
+	import { MEMBER_SORTS, type MemberSort } from '$lib/shared/types/member-sort.types';
 
 	interface InviteLink {
 		id: string;
@@ -28,10 +19,16 @@
 		/** 1-based index of the page in `members`. */
 		page?: number;
 		pageSize?: number;
+		/** What the members are filtered by. */
+		search?: string;
+		sort?: MemberSort;
 		inviteLinks: InviteLink[];
 		slugInviteEnabled: boolean;
 		orgSlug: string;
-		onRemove: (userId: string) => Promise<void>;
+		/** The viewer, who is never offered their own removal. */
+		currentUserId?: string;
+		/** Removes the members with these user ids. */
+		onRemove: (userIds: string[]) => Promise<void>;
 		onCreateLink: (expiresAt: string | null) => Promise<void>;
 		onRevokeLink: (id: string) => Promise<void>;
 		onToggleSlugInvite: (enabled: boolean) => Promise<void>;
@@ -42,9 +39,12 @@
 		totalCount: totalCountProp,
 		page = 1,
 		pageSize = 100,
+		search = '',
+		sort = 'name',
 		inviteLinks,
 		slugInviteEnabled,
 		orgSlug,
+		currentUserId,
 		onRemove,
 		onCreateLink,
 		onRevokeLink,
@@ -53,62 +53,49 @@
 
 	const totalCount = $derived(totalCountProp ?? members.length);
 
-	let removingId = $state<string | null>(null);
+	const SORT_LABELS: Record<MemberSort, string> = {
+		name: 'Name',
+		newest: 'Newest members',
+		oldest: 'Oldest members'
+	};
 
-	async function handleRemove(userId: string) {
-		removingId = userId;
-		try {
-			await onRemove(userId);
-		} finally {
-			removingId = null;
-		}
+	/** The address of this list with its search and sort kept. */
+	function listHref(target: { page?: number; sort?: MemberSort }): string {
+		const params = new SvelteURLSearchParams();
+		if (search) params.set('q', search);
+		const order = target.sort ?? sort;
+		if (order !== 'name') params.set('sort', order);
+		if (target.page && target.page > 1) params.set('page', String(target.page));
+		return `?${params}`;
 	}
 
-	const columns = $derived<DataTableColumn<Member>[]>([
-		{ id: 'name', header: 'Name', cell: nameCell, class: 'font-medium' },
-		{ id: 'email', header: 'Email', accessorKey: 'email', class: 'text-on-surface-subtle' },
-		{
-			id: 'actions',
-			header: 'Actions',
-			srOnlyHeader: true,
-			align: 'right' as const,
-			cell: actionsCell
-		}
-	]);
+	const memberHref = (member: Member) => `/o/${orgSlug}/s/members/${member.member_id}`;
 </script>
-
-{#snippet nameCell({ row: member }: { value: unknown; row: Member })}
-	{member.name}
-{/snippet}
-
-{#snippet actionsCell({ row: member }: { value: unknown; row: Member })}
-	<Button
-		variant="ghost"
-		size="sm"
-		iconOnly
-		aria-label="Remove member"
-		loading={removingId === member.id}
-		onclick={() => handleRemove(member.id)}
-	>
-		<TrashIcon />
-	</Button>
-{/snippet}
 
 <PageHeader title="Members" subheading="Manage who has access to this organization." />
 
 <div class="p-6 space-y-6">
-	<div class="rounded-lg border border-outline overflow-hidden">
-		<Pagination {page} {totalCount} {pageSize} noun="members" />
-		<DataTable
-			data={members}
-			{columns}
-			getRowId={(member) => member.id}
-			label="Members"
-			empty="No members yet."
-			bordered={false}
-		/>
-		<Pagination {page} {totalCount} {pageSize} noun="members" />
-	</div>
+	<MemberTable
+		title="All Members"
+		{members}
+		{totalCount}
+		{page}
+		{pageSize}
+		{search}
+		{sort}
+		sortItems={MEMBER_SORTS.map((option) => ({
+			label: SORT_LABELS[option],
+			href: listHref({ sort: option }),
+			active: option === sort
+		}))}
+		{memberHref}
+		empty="No members yet."
+		removeLabel="Remove member"
+		removeDescription="They lose access to this organization and their roles in it."
+		{onRemove}
+		canRemove={(member) => member.id !== currentUserId}
+		pageHref={(target) => listHref({ page: target })}
+	/>
 
 	<InviteLinksSection
 		{inviteLinks}

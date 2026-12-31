@@ -68,9 +68,20 @@ beforeEach(() => {
 });
 
 describe('access', () => {
+	it('listMapLayersWithShapes checks map_editor', async () => {
+		await listMapLayersWithShapes('u1', ORG);
+		expect(abacHandle('map_editor').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
+	});
+
+	it('listMapLayers is empty without map_layer read', async () => {
+		abacHandle('map_layer').can.mockResolvedValueOnce(false);
+
+		await expect(listMapLayers('u1', ORG)).resolves.toEqual([]);
+		expect(abacHandle('map_layer').can).toHaveBeenCalledWith('u1', ORG, null, 'read');
+		expect(sqlRun('FROM public.map_layer')).toBeUndefined();
+	});
+
 	it.each([
-		['listMapLayers', () => listMapLayers('u1', ORG), null, 'read'],
-		['listMapLayersWithShapes', () => listMapLayersWithShapes('u1', ORG), null, 'read'],
 		[
 			'createMapLayer',
 			() => createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson }),

@@ -21,3 +21,8 @@ describe('Separator', () => {
 		expect(el).not.toBeNull();
 	});
 });
+
+it('shows a label as a heading', async () => {
+	const screen = render(Separator, { props: { label: 'Danger Zone' } });
+	await expect.element(screen.getByRole('heading', { name: 'Danger Zone' })).toBeVisible();
+});

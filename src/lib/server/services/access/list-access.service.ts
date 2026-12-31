@@ -1,4 +1,5 @@
 // @abac-public-file finds which org holds a row and checks membership; the access check is the caller's abacResource handle
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
@@ -44,6 +45,20 @@ async function findInMemberOrgs<T>(
 		if (row !== undefined) return { orgId, row };
 	}
 	return null;
+}
+
+/** The org a role belongs to. Throws 404 unless it is in one of the user's orgs. */
+export async function requireRoleOrg(userId: string, roleId: string): Promise<string> {
+	const found = await findInMemberOrgs(userId, async (client, orgId) => {
+		const result = await client.query(
+			`SELECT 1 FROM public.abac_role WHERE id = $1 AND organization_id = $2`,
+			[roleId, orgId]
+		);
+		return result.rowCount ? true : undefined;
+	});
+	if (!found) throw error(404, 'Role not found');
+
+	return found.orgId;
 }
 
 /** The org a list belongs to. Throws 404 unless it is in one of the user's orgs. */
@@ -196,7 +211,7 @@ export async function requireActiveMembership(
 	);
 	const row = result.rows[0];
 	if (!row || row.deleted) throw error(404, 'Organization not found');
-	if (row.suspended) throw error(403, 'This organization has been suspended.');
+	requireRule('organization:enter', { suspended: !!row.suspended });
 	return { role: row.role };
 }
 

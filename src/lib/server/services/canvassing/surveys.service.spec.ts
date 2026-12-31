@@ -92,7 +92,15 @@ describe('access', () => {
 		);
 		await run();
 
-		expect(abacHandle('survey').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
+		// A check about no one resource says which bucket it is in.
+		const where = resourceId ? [] : [{ bucket_id: BUCKET }];
+		expect(abacHandle('survey').require).toHaveBeenCalledWith(
+			'u1',
+			ORG,
+			resourceId,
+			verb,
+			...where
+		);
 	});
 
 	it('deleteSurvey checks survey delete', async () => {

@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import {
 	POOL,
 	withOrgTransaction,
@@ -11,7 +12,6 @@ import { clampPage, pageOffset, PAGE_SIZE, type Page } from '$lib/shared/utils/p
 import type {
 	OrgCounts,
 	OrgFilters,
-	OrgInvitation,
 	OrgInviteLink,
 	OrgMember,
 	PlatformOrgDetail,
@@ -31,7 +31,6 @@ const isOwner = (alias: string) =>
 const ROW_COLUMNS = `
 	o.id, o.name, o.slug, o.created_at, o.suspended_at, o.deleted_at,
 	(SELECT COUNT(*) FROM auth.member m WHERE m.organization_id = o.id) AS member_count,
-	(SELECT COUNT(*) FROM auth.invitation i WHERE i.organization_id = o.id AND i.status = 'pending') AS pending_invitations,
 	(SELECT json_build_object('id', u.id, 'name', u.name)
 	 FROM auth.member m JOIN auth.user u ON u.id = m.user_id
 	 WHERE m.organization_id = o.id AND ${isOwner('m')}
@@ -71,7 +70,6 @@ function toRow(r: OrgRowRecord): PlatformOrgRow {
 		slug: r.slug,
 		createdAt: r.created_at.toISOString(),
 		memberCount: Number(r.member_count),
-		pendingInvitations: Number(r.pending_invitations),
 		owner: r.owner,
 		lastActiveDay: day(r.last_active_day),
 		events30d: Number(r.events_30d),
@@ -301,56 +299,30 @@ export async function listOrgMembers(
 	};
 }
 
-/** Pending invitations and open invite links. 403 without a system grant. */
+/** The open invite links. 403 without a system grant. */
 export async function listOrgInvitations(
 	userId: string,
 	orgId: string
-): Promise<{ invitations: OrgInvitation[]; links: OrgInviteLink[] }> {
+): Promise<{ links: OrgInviteLink[] }> {
 	await organizations.require(userId, 'read');
 	await findOrg(orgId);
 
-	const [invitations, links] = await Promise.all([
-		POOL.query<{
-			id: string;
-			email: string;
-			role: string | null;
-			status: string;
-			inviter_name: string | null;
-			created_at: Date;
-		}>(
-			`SELECT i.id, i.email, i.role, i.status, u.name AS inviter_name, i.created_at
-			 FROM auth.invitation i
-			 LEFT JOIN auth.user u ON u.id = i.inviter_id
-			 WHERE i.organization_id = $1 AND i.status = 'pending'
-			 ORDER BY i.created_at DESC
-			 LIMIT 200`,
-			[orgId]
-		),
-		POOL.query<{
-			id: string;
-			created_by: string | null;
-			created_at: Date;
-			expires_at: Date | null;
-		}>(
-			`SELECT l.id, u.name AS created_by, l.created_at, l.expires_at
+	const links = await POOL.query<{
+		id: string;
+		created_by: string | null;
+		created_at: Date;
+		expires_at: Date | null;
+	}>(
+		`SELECT l.id, u.name AS created_by, l.created_at, l.expires_at
 			 FROM org_invite_link l
 			 LEFT JOIN auth.user u ON u.id = l.created_by
 			 WHERE l.org_id = $1 AND (l.expires_at IS NULL OR l.expires_at > now())
 			 ORDER BY l.created_at DESC
 			 LIMIT 200`,
-			[orgId]
-		)
-	]);
+		[orgId]
+	);
 
 	return {
-		invitations: invitations.rows.map((r) => ({
-			id: r.id,
-			email: r.email,
-			role: r.role,
-			status: r.status,
-			inviterName: r.inviter_name,
-			createdAt: r.created_at.toISOString()
-		})),
 		links: links.rows.map((r) => ({
 			id: r.id,
 			createdBy: r.created_by,
@@ -491,6 +463,14 @@ export async function transferOwnership(
 			[orgId, memberId]
 		);
 		await client.query(`UPDATE auth.member SET role = 'owner' WHERE id = $1`, [memberId]);
+		// The database only hands out roles when a member is added, not on a change.
+		await client.query(
+			`INSERT INTO public.abac_role_member (role_id, user_id, organization_id)
+			 SELECT id, $2, $1 FROM public.abac_role
+			 WHERE organization_id = $1 AND system_key = 'admin'
+			 ON CONFLICT DO NOTHING`,
+			[orgId, target.user_id]
+		);
 
 		await audit(
 			userId,
@@ -536,9 +516,7 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 				`SELECT m.id FROM auth.member m WHERE m.organization_id = $1 AND ${isOwner('m')} FOR UPDATE`,
 				[member.organization_id]
 			);
-			if ((owners.rowCount ?? 0) <= 1) {
-				throw error(409, 'This is the only owner. Transfer ownership to someone else first.');
-			}
+			requireRule('ownership:give_up', { sole_owner: (owners.rowCount ?? 0) <= 1 });
 		}
 		await client.query(`DELETE FROM auth.member WHERE id = $1 AND organization_id = $2`, [
 			memberId,
@@ -557,28 +535,6 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 		userId: member.user_id,
 		orgId: member.organization_id,
 		metadata: { removedBy: userId }
-	});
-}
-
-/** Cancels a pending invitation. */
-export async function cancelInvitation(userId: string, invitationId: string): Promise<void> {
-	await organizations.require(userId, 'update');
-	await withTransaction(async (client) => {
-		const result = await client.query<{ organization_id: string; email: string }>(
-			`UPDATE auth.invitation SET status = 'canceled', updated_at = now()
-			 WHERE id = $1 AND status = 'pending'
-			 RETURNING organization_id, email`,
-			[invitationId]
-		);
-		if (!result.rows[0]) throw error(404, 'No pending invitation with that id.');
-
-		await audit(
-			userId,
-			'org.invitation.cancel',
-			{ type: 'organization', id: result.rows[0].organization_id },
-			{ email: result.rows[0].email },
-			client
-		);
 	});
 }
 

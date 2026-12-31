@@ -1,6 +1,8 @@
 // @abac-public-file answers whether an org is suspended or deleted, before any access check
+import { ruleRefusal } from '$lib/server/services/access/rules.service';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { POOL } from '$lib/server/services/platform/database.service';
+import { requireOrganizationEndpoint } from '$lib/server/services/access/organization-endpoints-guard.service';
 import { checkChangeEmail } from '$lib/server/utils/change-email-guard.util';
 import type { RequestShape, Status } from '$lib/server/types/organization-status-guard.types';
 
@@ -18,13 +20,9 @@ const UNSCOPED = new Set([
 	'/organization/leave'
 ]);
 /**
- * Stops better-auth's organization endpoints from acting on a suspended or
- * deleted organization, the way hooks.server.ts stops its pages and the
- * /api/v1 services stop their routes. A deleted org answers as not found.
- */
-/**
  * Closes better-auth's organization endpoints for suspended (403) and deleted
- * (404) organizations, as the app's own routes are.
+ * (404) organizations, as the app's own routes are, then holds what is left to
+ * the app's policies.
  */
 export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
 	// The one before-hook better-auth runs; the change-email rule rides along.
@@ -34,28 +32,30 @@ export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
 		return;
 	}
 
-	if (!ctx.path.startsWith('/organization/') || UNSCOPED.has(ctx.path)) return;
+	if (!ctx.path.startsWith('/organization/')) return;
 
 	const session = await getSessionFromCtx(ctx).catch(() => null);
 	const active =
 		(session?.session as { activeOrganizationId?: string | null } | undefined)
 			?.activeOrganizationId ?? null;
+	const request = {
+		path: ctx.path,
+		body: ctx.body as Record<string, unknown> | null,
+		query: ctx.query as Record<string, unknown> | null
+	};
 
-	const status = await organizationStatusFor(
-		{
-			path: ctx.path,
-			body: ctx.body as Record<string, unknown> | null,
-			query: ctx.query as Record<string, unknown> | null
-		},
-		active
-	);
-	if (status === 'suspended') {
-		throw new APIError('FORBIDDEN', { message: 'This organization has been suspended.' });
-	}
+	if (!UNSCOPED.has(ctx.path)) await requireOpenOrganization(request, active);
+	await requireOrganizationEndpoint(request);
+});
+
+async function requireOpenOrganization(request: RequestShape, active: string | null) {
+	const status = await organizationStatusFor(request, active);
+	const refusal = ruleRefusal('organization:enter', { suspended: status === 'suspended' });
+	if (refusal) throw new APIError('FORBIDDEN', { message: refusal.message });
 	if (status === 'deleted') {
 		throw new APIError('NOT_FOUND', { message: 'Organization not found.' });
 	}
-});
+}
 
 function text(value: unknown): string | null {
 	return typeof value === 'string' && value.trim() ? value : null;

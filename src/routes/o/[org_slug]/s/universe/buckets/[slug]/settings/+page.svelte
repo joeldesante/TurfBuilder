@@ -2,6 +2,8 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import BucketSettingsPage from '$pages/o/s/universe/buckets/settings/BucketSettingsPage.svelte';
 	import { api, errorMessage } from '$lib/client/api';
+	import type { BucketGrantee } from '$lib/shared/types/bucket-access.types';
+	import type { PermissionState } from '$lib/shared/types/roles.types';
 
 	const { data } = $props();
 
@@ -12,6 +14,21 @@
 			throw new Error(errorMessage(e, 'The bucket could not be renamed.'));
 		}
 		// The sidebar and every page title read the name from the layout.
+		await invalidateAll();
+	}
+
+	const accessPath = (grantee: BucketGrantee) =>
+		`/buckets/${data.bucket.id}/access/${grantee.type}/${grantee.id}`;
+
+	async function handleSetPermission(grantee: BucketGrantee, key: string, state: PermissionState) {
+		const path = `${accessPath(grantee)}/${key}`;
+		if (state === 'inherit') await api(path, { method: 'DELETE' });
+		else await api(path, { method: 'PUT', body: { effect: state } });
+		await invalidateAll();
+	}
+
+	async function handleRemove(grantee: BucketGrantee) {
+		await api(accessPath(grantee), { method: 'DELETE' });
 		await invalidateAll();
 	}
 
@@ -30,4 +47,15 @@
 	<title>Settings | {data.bucket.name} | {data.config?.application_name ?? 'TurfBuilder'}</title>
 </svelte:head>
 
-<BucketSettingsPage bucketName={data.bucket.name} onRename={handleRename} onDelete={handleDelete} />
+{#key data.bucket.id}
+	<BucketSettingsPage
+		bucketName={data.bucket.name}
+		access={data.access}
+		canRename={data.canRename}
+		canDelete={data.canDelete}
+		onRename={handleRename}
+		onDelete={handleDelete}
+		onSetPermission={handleSetPermission}
+		onRemove={handleRemove}
+	/>
+{/key}

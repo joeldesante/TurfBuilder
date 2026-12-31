@@ -17,6 +17,7 @@ const people = abacResource('person');
 const locations = abacResource('location');
 /** Survey answers. Reading a survey does not show its answers: a canvasser reads their turf's survey. */
 const responses = abacResource('response');
+const surveys = abacResource('survey');
 const dateString = z
 	.string()
 	.refine((v) => /^\d{4}-\d{2}-\d{2}$/.test(v), { message: 'Dates must be in YYYY-MM-DD format.' });
@@ -66,6 +67,8 @@ export async function getSurveyResults(
 	const orgId = await requireSurveyOrg(userId, surveyId);
 	await requireActiveMembership(userId, orgId);
 	await responses.require(userId, orgId, null, 'read');
+	// Answers are hidden from anyone the survey is, such as by its bucket.
+	await surveys.require(userId, orgId, surveyId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const bucket = await client.query(

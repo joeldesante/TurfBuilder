@@ -1,11 +1,18 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireMapLayerOrg, requireActiveMembership } from '$lib/server/services/access/list-access.service';
-import type { CreateMapLayerInput, UpdateMapLayerInput } from '$lib/shared/schemas/map-layers.schema';
+import {
+	requireMapLayerOrg,
+	requireActiveMembership
+} from '$lib/server/services/access/list-access.service';
+import type {
+	CreateMapLayerInput,
+	UpdateMapLayerInput
+} from '$lib/shared/schemas/map-layers.schema';
 import type { MapLayer, MapLayerSummary } from '$lib/shared/types/map-layers.types';
 import { abacResource } from '$lib/server/services/access/abac.service';
 
 const mapLayers = abacResource('map_layer');
+const mapEditor = abacResource('map_editor');
 
 /**
  * Map layers are GeoJSON shape sets an organization draws over its maps, each
@@ -20,10 +27,10 @@ const mapLayers = abacResource('map_layer');
 const SUMMARY_COLUMNS = 'id, name, color, label_field, position, created_at, updated_at';
 const COLUMNS = `${SUMMARY_COLUMNS}, geojson`;
 
-/** The org's map layers without their shapes, top first. 404 unless the caller is a member, 403 without staff access. */
+/** The org's map layers without their shapes, top first. 404 unless the caller is a member; none without `map_layer:read`. */
 export async function listMapLayers(userId: string, orgId: string): Promise<MapLayerSummary[]> {
 	await requireActiveMembership(userId, orgId);
-	await mapLayers.require(userId, orgId, null, 'read');
+	if (!(await mapLayers.can(userId, orgId, null, 'read'))) return [];
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayerSummary>(
@@ -39,11 +46,12 @@ export async function listMapLayers(userId: string, orgId: string): Promise<MapL
 
 /**
  * The org's map layers with their shapes, top first, for the map editor, which
- * shows them all. 404 unless the caller is a member, 403 without staff access.
+ * shows them all. 404 unless the caller is a member, 403 without
+ * `map_editor:read`.
  */
 export async function listMapLayersWithShapes(userId: string, orgId: string): Promise<MapLayer[]> {
 	await requireActiveMembership(userId, orgId);
-	await mapLayers.require(userId, orgId, null, 'read');
+	await mapEditor.require(userId, orgId, null, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayer>(
@@ -155,7 +163,11 @@ export async function deleteMapLayer(userId: string, layerId: string): Promise<v
  * layer of the org exactly once. 409 when it does not, which means a layer was
  * added or deleted since the caller loaded the list.
  */
-export async function reorderMapLayers(userId: string, orgId: string, ids: string[]): Promise<void> {
+export async function reorderMapLayers(
+	userId: string,
+	orgId: string,
+	ids: string[]
+): Promise<void> {
 	await requireActiveMembership(userId, orgId);
 	await mapLayers.require(userId, orgId, null, 'update');
 

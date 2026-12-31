@@ -97,7 +97,7 @@ export async function createListTurfs(
 	input: CreateTurfsInput
 ): Promise<CreatedTurf[]> {
 	const orgId = await requireListOrg(userId, listId);
-	await turfs.require(userId, orgId, null, 'create');
+	await turfs.require(userId, orgId, null, 'create', { list_id: listId });
 
 	const expiresAt = input.expires_at ?? new Date(Date.now() + 7 * 86_400_000);
 
@@ -148,7 +148,7 @@ export async function createListTurfs(
 /** A list's turfs with their outlines as GeoJSON text, newest first. 404 when the list is in none of the caller's orgs, 403 without staff access. */
 export async function listListTurfs(userId: string, listId: string): Promise<ListTurf[]> {
 	const orgId = await requireListOrg(userId, listId);
-	await turfs.require(userId, orgId, null, 'read');
+	await turfs.require(userId, orgId, null, 'read', { list_id: listId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
@@ -219,7 +219,7 @@ export async function listListLocations(userId: string, listId: string): Promise
 /** A turf's outline and doors with the latest outcome at each, for the map preview. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function getTurfPreview(userId: string, turfId: string): Promise<TurfPreview> {
 	const orgId = await requireTurfOrg(userId, turfId);
-	await turfs.require(userId, orgId, null, 'read');
+	await turfs.require(userId, orgId, null, 'read', { turf_id: turfId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		const turf = await client.query<TurfPreview['turf']>(
@@ -265,7 +265,7 @@ export async function getTurfReport(
 	bucketSlug: string
 ): Promise<TurfReport> {
 	await requireActiveMembership(userId, orgId);
-	await turfs.require(userId, orgId, null, 'read');
+	await turfs.require(userId, orgId, null, 'read', { turf_id: turfId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		const turf = await client.query<TurfReport['turf']>(

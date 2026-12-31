@@ -23,7 +23,7 @@ test('the organizations list finds an org and opens it with its figures', async 
 	await expect(page.getByRole('heading', { name: org.name })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Figures' })).toContainText('Members');
 
-	for (const tab of ['Members', 'Invitations', 'Activity', 'Audit']) {
+	for (const tab of ['Members', 'Invite Links', 'Activity', 'Audit']) {
 		// Scoped: the panel's sidebar has its own Members and Audit links.
 		await page
 			.getByLabel('Organization sections')
@@ -112,18 +112,10 @@ test('transferring ownership makes another member the owner', async ({ world, db
 	expect(rows.map((r) => r.user_id)).toEqual([heir.id]);
 });
 
-test('an admin removes a member, cancels an invitation, and turns off an invite link', async ({
-	world,
-	db
-}) => {
+test('an admin removes a member and turns off an invite link', async ({ world, db }) => {
 	const org = await world.createOrg();
 	const leaver = await world.createUser();
 	await world.addMember(org, leaver);
-	await db.query(
-		`INSERT INTO auth.invitation (organization_id, email, role, status, inviter_id)
-		 VALUES ($1, 'invitee@example.test', 'member', 'pending', $2)`,
-		[org.id, org.owner.id]
-	);
 	await db.query(`INSERT INTO org_invite_link (id, org_id, created_by) VALUES ($1, $2, $3)`, [
 		`infra${org.id.slice(0, 8)}`,
 		org.id,
@@ -149,8 +141,6 @@ test('an admin removes a member, cancels an invitation, and turns off an invite 
 	).toBe(0);
 
 	await gotoHydrated(page, `/infra/orgs/${org.id}?tab=invitations`);
-	await page.getByRole('button', { name: 'Cancel invitation for invitee@example.test' }).click();
-	await expect(page.getByText('Invitation cancelled.')).toBeVisible();
 	await page.getByRole('button', { name: /^Turn off link made/ }).click();
 	await expect(page.getByText('Invite link turned off.')).toBeVisible();
 

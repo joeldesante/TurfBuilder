@@ -84,7 +84,7 @@ import {
 	InvalidBucketFiltersError,
 	UnconvertibleBucketError
 } from '$lib/server/services/contacts/buckets.service';
-import { abacHandle } from '$lib/server/testing/abac.mock';
+import { abacHandle, setGrantActions } from '$lib/server/testing/abac.mock';
 
 /** Answers membership, the bucket-in-org lookup, and everything else with `rest`. */
 function stub(rest: (sql: string, values?: unknown[]) => unknown = () => found, member = true) {
@@ -135,10 +135,27 @@ describe('access', () => {
 		expect(abacHandle('bucket').require).toHaveBeenCalledWith('u1', ORG, resourceId, verb);
 	});
 
-	it('createBucket gives its creator no grant of their own, so access ends with their roles', async () => {
+	it('createBucket gives its creator every permission inside the new bucket', async () => {
 		await createBucket('u1', ORG, { name: 'A', slug: 'a', filters: stored });
 
-		expect(abacHandle('bucket').grant).not.toHaveBeenCalled();
+		const creator = { type: 'user', id: 'u1' };
+		for (const [type, verbs] of [
+			['bucket', ['read', 'update', 'delete']],
+			['list', ['create', 'read', 'update', 'delete', 'print']],
+			['turf', ['create', 'read', 'update', 'delete']],
+			['survey', ['create', 'read', 'update', 'delete']],
+			['script', ['create', 'read', 'update', 'delete']]
+		]) {
+			expect(setGrantActions).toHaveBeenCalledWith(
+				expect.anything(),
+				ORG,
+				creator,
+				BUCKET,
+				type,
+				verbs,
+				'allow'
+			);
+		}
 	});
 
 	it.each([

@@ -54,12 +54,13 @@ describe('countOpenSuggestions', () => {
 });
 
 describe('findEditableSuggestion', () => {
-	it('locks the current version of a tentative suggestion the caller wrote on an open turf', async () => {
+	it('locks the current version of a suggestion and reports what may change it', async () => {
 		client.query.mockResolvedValueOnce({ rows: [] });
 
 		expect(await findEditableSuggestion(client as never, 'e1', 't1', 'u1', 'o1')).toBeNull();
 		const [sql, values] = client.query.mock.calls[0];
-		expect(sql).toContain("ls.status    = 'tentative'");
+		expect(sql).toContain('ls.user_id = $3 AS mine');
+		expect(sql).toContain("ls.status = 'tentative' AS unreviewed");
 		expect(sql).toContain('FOR UPDATE OF c');
 		expect(values).toEqual(['e1', 't1', 'u1', 'o1']);
 	});

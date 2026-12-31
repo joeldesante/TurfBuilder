@@ -1,6 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
-import { requireBucketOrg, requireScriptOrg } from '$lib/server/services/access/list-access.service';
+import {
+	requireBucketOrg,
+	requireScriptOrg
+} from '$lib/server/services/access/list-access.service';
 import type { CreateScriptInput, UpdateScriptInput } from '$lib/shared/schemas/scripts.schema';
 import type { Script, ScriptSummary } from '$lib/shared/types/scripts.types';
 import { abacResource } from '$lib/server/services/access/abac.service';
@@ -17,10 +20,9 @@ export async function listBucketScripts(
 	bucketId: string
 ): Promise<ScriptSummary[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await scripts.require(userId, orgId, null, 'read');
+	await scripts.require(userId, orgId, null, 'read', { bucket_id: bucketId });
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<ScriptSummary>(
 			`SELECT ${SUMMARY_COLUMNS}
 			 FROM universe.script
@@ -44,10 +46,9 @@ export async function createScript(
 	input: CreateScriptInput
 ): Promise<Script> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await scripts.require(userId, orgId, null, 'create');
+	await scripts.require(userId, orgId, null, 'create', { bucket_id: bucketId });
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Script>(
 			`INSERT INTO universe.script (name, contents, bucket, org_id)
 			 VALUES ($1, $2, $3, $4)
@@ -65,7 +66,6 @@ export async function getScript(userId: string, scriptId: string): Promise<Scrip
 	await scripts.require(userId, orgId, scriptId, 'read');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Script>(
 			`SELECT ${SCRIPT_COLUMNS} FROM universe.script WHERE id = $1 AND org_id = $2`,
 			[scriptId, orgId]
@@ -85,7 +85,6 @@ export async function updateScript(
 	await scripts.require(userId, orgId, scriptId, 'update');
 
 	return withOrgTransaction(orgId, async (client) => {
-
 		const result = await client.query<Script>(
 			`UPDATE universe.script
 			 SET name = COALESCE($3, name),

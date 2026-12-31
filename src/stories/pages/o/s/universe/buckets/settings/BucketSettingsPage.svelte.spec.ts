@@ -116,3 +116,17 @@ describe('BucketSettingsPage', () => {
 		});
 	});
 });
+
+describe('BucketSettingsPage permissions', () => {
+	it('hides deleting from someone who cannot delete the bucket', async () => {
+		render(BucketSettingsPage, { props: { ...baseProps, canDelete: false } });
+		await expect
+			.element(page.getByRole('button', { name: 'Delete Bucket' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('hides renaming from someone who cannot edit the bucket', async () => {
+		render(BucketSettingsPage, { props: { ...baseProps, canRename: false } });
+		await expect.element(page.getByLabelText('Bucket name')).not.toBeInTheDocument();
+	});
+});

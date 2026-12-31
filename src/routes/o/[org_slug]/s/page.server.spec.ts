@@ -18,7 +18,7 @@ describe('the staff dashboard load', () => {
 		listMapLayers.mockResolvedValue([{ id: 'w1', name: 'Wards' }]);
 
 		const data = await load({
-			parent: async () => ({}),
+			parent: async () => ({ navAccess: { dashboard: true } }),
 			locals: { user: { id: 'u1' }, organization: { id: ORG } },
 			url: new URL('https://x/o/acme/s?bucket=voters&range=7d')
 		} as never);
@@ -30,5 +30,16 @@ describe('the staff dashboard load', () => {
 		});
 		expect(getDashboard).toHaveBeenCalledWith('u1', ORG, 'voters', '7d');
 		expect(listMapLayers).toHaveBeenCalledWith('u1', ORG);
+	});
+
+	it('refuses someone with nothing on the staff side, before loading anything', async () => {
+		await expect(
+			load({
+				parent: async () => ({ navAccess: { dashboard: false } }),
+				locals: { user: { id: 'u1' }, organization: { id: ORG } },
+				url: new URL('https://x/o/acme/s')
+			} as never)
+		).rejects.toMatchObject({ status: 403 });
+		expect(getDashboard).not.toHaveBeenCalled();
 	});
 });

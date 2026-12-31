@@ -164,7 +164,6 @@ Location photos are private objects. The browser asks for an upload link, sends 
 | GET | /api/v1/organizations/[organization_id]/activity-events | access |
 | GET | /api/v1/organizations/[organization_id]/audit-events | access |
 | DELETE | /api/v1/members/[member_id] | orgs.manage |
-| DELETE | /api/v1/invitations/[invitation_id] | orgs.manage |
 | DELETE | /api/v1/invite-links/[invite_link_id] | orgs.manage |
 
 ### Platform

@@ -55,7 +55,9 @@ describe('access', () => {
 	it('listBucketLists checks list read on the type', async () => {
 		await listBucketLists('u1', BUCKET);
 
-		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'read', {
+			bucket_id: BUCKET
+		});
 	});
 
 	it('listListEntries checks list read on the list', async () => {
@@ -70,7 +72,9 @@ describe('access', () => {
 		await expect(
 			createBucketList('u1', BUCKET, { name: 'L', entity_type: 'locations' } as never)
 		).rejects.toThrow('denied');
-		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'create');
+		expect(abacHandle('list').require).toHaveBeenCalledWith('u1', ORG, null, 'create', {
+			bucket_id: BUCKET
+		});
 		expect(mockClient.query.mock.calls.some((c) => String(c[0]).includes('INSERT'))).toBe(false);
 	});
 });

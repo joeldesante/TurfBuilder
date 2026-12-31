@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import {
@@ -375,7 +376,8 @@ export async function deleteContactSchema(userId: string, schemaId: string): Pro
 				 WHERE schema_id = $1 AND org_id = $2`,
 				[schemaId, orgId]
 			);
-			if (used.rows[0].count > 0) throw error(409, inUse(used.rows[0].count));
+			const { count } = used.rows[0];
+			requireRule('in_use:delete_contact_schema', { in_use: count > 0 }, inUse(count));
 
 			await client.query(`DELETE FROM universe.contact_schema WHERE id = $1 AND org_id = $2`, [
 				schemaId,

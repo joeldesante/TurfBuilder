@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import {
 	requireBucketOrg,
@@ -20,7 +21,7 @@ const surveys = abacResource('survey');
 /** The surveys in a bucket, by name. 404 when it is in none of the caller's orgs. */
 export async function listBucketSurveys(userId: string, bucketId: string): Promise<Survey[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await surveys.require(userId, orgId, null, 'read');
+	await surveys.require(userId, orgId, null, 'read', { bucket_id: bucketId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<Survey>(
@@ -64,7 +65,7 @@ export async function createSurvey(
 	input: SurveyInput
 ): Promise<Survey> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await surveys.require(userId, orgId, null, 'create');
+	await surveys.require(userId, orgId, null, 'create', { bucket_id: bucketId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<Survey>(
@@ -145,7 +146,7 @@ export async function deleteSurvey(userId: string, surveyId: string): Promise<vo
 			`SELECT 1 FROM universe.turf WHERE survey_id = $1 AND org_id = $2 LIMIT 1`,
 			[surveyId, orgId]
 		);
-		if (turfs.rowCount) throw error(409, 'A turf uses this survey');
+		requireRule('in_use:delete_survey', { in_use: !!turfs.rowCount });
 
 		const result = await client.query(`DELETE FROM universe.survey WHERE id = $1 AND org_id = $2`, [
 			surveyId,

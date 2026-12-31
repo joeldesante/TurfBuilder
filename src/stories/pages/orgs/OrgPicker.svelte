@@ -1,48 +1,42 @@
 <script lang="ts">
-	import { onDestroy, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import Button from '$components/actions/button/Button.svelte';
 	import UserMenu from '$components/actions/user-menu/UserMenu.svelte';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import { authClient } from '$lib/client';
 	import { pageLoader } from '$lib/client/page-loader.svelte';
 	import { PlusIcon, UsersThreeIcon } from 'phosphor-svelte';
+	import type { OrganizationSummary } from '$lib/shared/types/organizations.types';
 
 	interface Props {
+		/** The organizations the signed-in user belongs to. */
+		organizations: OrganizationSummary[];
 		allowCreation?: boolean;
 		/** The signed-in user's name; its initials fill the account menu avatar. */
 		name?: string;
 		/** The signed-in user's email. With `onsignout`, adds the account menu in the top right. */
 		email?: string;
 		onsignout?: () => void | Promise<void>;
-		onSelect: (org: any) => void | Promise<void>;
-		/** How long the organizations may take before the full-screen loader comes up. */
-		loaderDelayMs?: number;
+		onSelect: (org: OrganizationSummary) => void | Promise<void>;
 	}
 
 	const FADE_MS = 200;
 
 	const {
+		organizations,
 		allowCreation = false,
 		name,
 		email,
 		onsignout,
-		onSelect,
-		loaderDelayMs = 200
+		onSelect
 	}: Props = $props();
-	const organizations = authClient.useListOrganizations();
-	// Organizations deleted from the infra panel stay in the table but not here.
-	const visibleOrgs = $derived(
-		($organizations.data ?? []).filter((org) => !(org as { deletedAt?: unknown }).deletedAt)
-	);
 
 	// Two-line buttons: a short intent, then what it does. The default button height is fixed.
 	const choiceClass = 'w-full text-center h-auto! md:h-auto! py-3!';
 
-	// The root layout's loader is shared with the navigation into an org, so there is only ever one.
-	// It comes up only if the organizations are still loading after loaderDelayMs, so a cached list
-	// shows at once. Once up, the logo stays for a moment so it never blinks.
-	let raisedLoader = false;
+	// A loader raised before this page mounted (on sign-in, before the redirect) is this page's to
+	// put away. Client only: the loader is a module singleton, shared between requests on the server.
+	onMount(() => pageLoader.hide());
 
 	// The floating + on phones opens a small menu: create an organization (if allowed) or join one.
 	let addMenuOpen = $state(false);
@@ -55,33 +49,6 @@
 	function closeAddMenuOnEscape(event: KeyboardEvent) {
 		if (event.key === 'Escape') addMenuOpen = false;
 	}
-
-	// Client only: the loader is a module singleton, which would leak between requests on the server.
-	let checkedForLoader = false;
-	$effect(() => {
-		// A loader already up when this page mounted (raised on sign-in, before the redirect) is this
-		// page's to put away once the organizations are here, so the list never fills in under it.
-		if (!checkedForLoader) {
-			checkedForLoader = true;
-			if (untrack(() => pageLoader.active)) raisedLoader = true;
-		}
-		if (!$organizations.isPending) {
-			if (raisedLoader) pageLoader.hide();
-			raisedLoader = false;
-			return;
-		}
-		if (raisedLoader) return;
-		const timer = setTimeout(() => {
-			pageLoader.show({ logoMinMs: 700 });
-			raisedLoader = true;
-		}, loaderDelayMs);
-		return () => clearTimeout(timer);
-	});
-
-	// Leaving while still loading must not leave the cover up.
-	onDestroy(() => {
-		if (raisedLoader) pageLoader.hide();
-	});
 </script>
 
 {#snippet accountMenu()}
@@ -99,24 +66,7 @@
 
 <svelte:window onpointerdown={closeAddMenuOnOutsidePress} onkeydown={closeAddMenuOnEscape} />
 
-{#if $organizations.isPending}
-	<!-- Nothing to show until the loader has faded out. -->
-{:else if $organizations.error}
-	<!-- A failed request is not the same as having no organizations, so never offer join or create. -->
-	<div
-		class="relative min-h-dvh flex items-center justify-center p-6"
-		in:fade={{ duration: FADE_MS }}
-	>
-		<div class="absolute top-4 right-4">{@render accountMenu()}</div>
-		<div class="flex flex-col items-center gap-2 text-center max-w-sm" role="alert">
-			<h1 class="text-2xl font-bold text-on-surface">Something went wrong</h1>
-			<p class="text-lg text-on-surface-subtle">
-				<span class="block">Your organizations failed to load.</span>
-				<span class="block">Reload the page or try again later.</span>
-			</p>
-		</div>
-	</div>
-{:else if visibleOrgs.length}
+{#if organizations.length}
 	<div class="px-4" in:fade={{ duration: FADE_MS }}>
 		<div>
 			<!-- pt-3 puts the row's centre 32px down, level with the account menu on the join pages. -->
@@ -138,7 +88,7 @@
 		</div>
 
 		<div class="flex flex-col lg:flex-row gap-3 lg:gap-3">
-			{#each visibleOrgs as organization}
+			{#each organizations as organization (organization.id)}
 				<div
 					class="flex items-center gap-4 p-4 border lg:aspect-1 rounded-sm cursor-pointer transition-colors hover:bg-surface-container-high hover:border-primary active:bg-surface-container-high active:border-primary"
 					role="button"

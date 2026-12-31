@@ -1,4 +1,5 @@
 // @abac-public-file resolves the request's org from its slug, before any access check
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { error } from '@sveltejs/kit';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
 import type { OrgRow, RequestOrganization } from '$lib/server/types/request-organization.types';
@@ -37,9 +38,7 @@ export async function resolveRequestOrganization(
 	const org = found.rows[0];
 	if (!org) return null;
 
-	if (org.suspended_at) {
-		throw error(403, 'This organization has been suspended. Contact support for help.');
-	}
+	requireRule('organization:enter', { suspended: !!org.suspended_at });
 
 	return withMembership(userId, org);
 }
@@ -59,7 +58,7 @@ export async function requireRequestOrganization(
 	);
 	const org = found.rows[0];
 	if (!org) throw error(404, 'Organization not found');
-	if (org.suspended_at) throw error(403, 'This organization has been suspended.');
+	requireRule('organization:enter', { suspended: !!org.suspended_at });
 
 	const resolved = await withMembership(userId, org);
 	if (!resolved) throw error(404, 'Organization not found');

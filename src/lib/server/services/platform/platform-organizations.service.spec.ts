@@ -21,7 +21,6 @@ const orgRow = {
 	deleted_at: null,
 	suspended_reason: null,
 	member_count: '12',
-	pending_invitations: '1',
 	owner: { id: 'u1', name: 'Grace' },
 	last_active_day: '2026-10-19',
 	events_30d: '40'
@@ -108,7 +107,6 @@ describe('listing organizations', () => {
 		const page = await queryOrgsPage({}, 1);
 		expect(page.items[0]).toMatchObject({
 			memberCount: 12,
-			pendingInvitations: 1,
 			events30d: 40,
 			suspended: false
 		});

@@ -64,7 +64,11 @@
 		bucketRouteMatch && bucketRouteMatch[1] !== 'new' ? bucketRouteMatch[1] : null
 	);
 	const activeBucket = $derived(
-		activeBucketSlug ? data.buckets.find((b: { id: string; name: string; slug: string }) => b.slug === activeBucketSlug) ?? null : null
+		activeBucketSlug
+			? (data.buckets.find(
+					(b: { id: string; name: string; slug: string }) => b.slug === activeBucketSlug
+				) ?? null)
+			: null
 	);
 
 	// The bucket layout streams its location count, so the sidebar badge fills in once it arrives
@@ -89,9 +93,10 @@
 					data.organization.slug,
 					activeBucket.slug,
 					activeBucket.filter,
-					locationCount
+					locationCount,
+					{ ...data.navAccess, ...activeBucket.access }
 				)
-			: buildStaffNav(data.organization.slug, data.activePlugins, data.buckets)
+			: buildStaffNav(data.organization.slug, data.activePlugins, data.buckets, data.navAccess)
 	);
 	const panelTitle = $derived(activeBucket ? activeBucket.name : undefined);
 
@@ -106,7 +111,10 @@
 	bind:this={searchDialog}
 	class="w-screen h-screen max-w-none max-h-none bg-scrim p-0 border-0 [animation:dialog-fade-in_75ms_ease] [&.closing]:[animation:dialog-fade-out_75ms_ease]"
 	onclick={handleDialogClick}
-	oncancel={(e) => { e.preventDefault(); closeSearch(); }}
+	oncancel={(e) => {
+		e.preventDefault();
+		closeSearch();
+	}}
 >
 	<div class="w-full h-full flex justify-center items-start pt-[20%]">
 		<div bind:this={searchContent} class="w-3/4">
@@ -121,13 +129,13 @@
 
 <div class="flex h-dvh">
 	<Sidebar
-		nav={nav}
+		{nav}
 		currentPath={$page.url.pathname}
 		username={data.user.name}
 		applicationName={data.config?.application_name ?? 'TurfBuilder'}
 		theme={themeStore.theme}
 		onthemechange={themeStore.setTheme}
-		panelTitle={panelTitle}
+		{panelTitle}
 		onpanelback={activeBucket ? handlePanelBack : undefined}
 		bind:mobileOpen
 		orgsHref="/orgs"

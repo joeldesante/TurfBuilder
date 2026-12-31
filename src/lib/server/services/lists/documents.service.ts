@@ -18,7 +18,7 @@ import type {
 } from '$lib/server/types/documents.types';
 
 /** A document is part of its list: reading or making one needs read on the list, deleting one update. */
-const lists = abacResource('list');
+const lists = abacResource<'print'>('list');
 
 /**
  * The list's current documents (generated PDFs), newest first, at most 20.
@@ -55,6 +55,7 @@ export async function createDocument(
 ): Promise<CreatedDocument> {
 	const orgId = await requireListOrg(userId, listId);
 	await lists.require(userId, orgId, listId, 'read');
+	await lists.require(userId, orgId, listId, 'print');
 
 	const document = await withOrgTransaction(orgId, async (client) => {
 		await requireListAccess(client, userId, orgId, listId);
