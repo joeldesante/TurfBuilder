@@ -50,7 +50,17 @@ vi.mock('$app/server', () => ({
 	}
 }));
 
-import { abacResource, abacSystemResource } from '$lib/server/services/access/abac.service';
+import {
+	abacResource,
+	abacSystemResource,
+	isActionAllowed,
+	loadAbacPolicies
+} from '$lib/server/services/access/abac.service';
+import {
+	AbacResource,
+	AbacResourceGrantee,
+	AbacSubject
+} from '$lib/server/types/abac-entities.types';
 import type { Grant } from '$lib/server/types/abac.types';
 
 /**
@@ -123,6 +133,42 @@ describe('require', () => {
 		const [sql, values] = queriesOf('FROM public.abac_grant')[0];
 		expect(sql).toContain(`resource_type IN ($2, '*')`);
 		expect(values).toEqual([ORG, 'survey', SURVEY]);
+	});
+});
+
+describe('rank over several roles', () => {
+	const ADMIN_ISH = 'a2b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+	/** The user holds roles of weight 5 and 2, plus 'everyone'; the role asked about is `weight`. */
+	function holds(weight: number) {
+		mockClient.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('FROM public.abac_grant')) {
+				return { rows: [{ grantee_type: 'role', grantee_id: ROLE, actions: ['role:update'] }] };
+			}
+			if (sql.includes('FROM public.abac_role_member')) {
+				return {
+					rows: [
+						{ role_id: ROLE, weight: 5, system_key: null },
+						{ role_id: ADMIN_ISH, weight: 2, system_key: null },
+						{ role_id: SURVEY, weight: 0, system_key: 'everyone' }
+					]
+				};
+			}
+			if (sql.includes('FROM public.abac_role')) {
+				return { rows: [{ weight, built_in: false }] };
+			}
+			return { rows: [] };
+		});
+	}
+
+	it('uses the most senior role held, and never everyone', async () => {
+		holds(2);
+		await expect(abacResource('role').require(USER, ORG, LIST, 'update')).resolves.toBeUndefined();
+
+		holds(1);
+		await expect(abacResource('role').require(USER, ORG, LIST, 'update')).rejects.toMatchObject({
+			status: 403
+		});
 	});
 });
 
@@ -270,10 +316,22 @@ describe('expired list', () => {
 });
 
 describe('system resources', () => {
-	const all = { resource_type: '*', grantee_type: 'user', grantee_id: USER, actions: ['*'] } as Grant;
+	const all = {
+		resource_type: '*',
+		grantee_type: 'user',
+		grantee_id: USER,
+		actions: ['*']
+	} as Grant;
 
 	it('allows a user holding a system grant of the action', async () => {
-		stub([{ resource_type: 'system_setting', grantee_type: 'user', grantee_id: USER, actions: ['system_setting:read'] } as Grant]);
+		stub([
+			{
+				resource_type: 'system_setting',
+				grantee_type: 'user',
+				grantee_id: USER,
+				actions: ['system_setting:read']
+			} as Grant
+		]);
 		await expect(settings.require(USER, 'read')).resolves.toBeUndefined();
 		await expect(settings.require(USER, 'update')).rejects.toMatchObject({ status: 403 });
 	});
@@ -299,7 +357,14 @@ describe('system resources', () => {
 	});
 
 	it('ignores a grant on another type', async () => {
-		stub([{ resource_type: 'email_log', grantee_type: 'user', grantee_id: USER, actions: ['*'] } as Grant]);
+		stub([
+			{
+				resource_type: 'email_log',
+				grantee_type: 'user',
+				grantee_id: USER,
+				actions: ['*']
+			} as Grant
+		]);
 		expect(await settings.can(USER, 'read')).toBe(false);
 	});
 
@@ -321,9 +386,41 @@ describe('system resources', () => {
 
 		const [sql, values] = queriesOf('INSERT INTO public.abac_grant')[0];
 		expect(sql).toContain('VALUES (NULL, $1, NULL');
-		expect(values).toEqual(['system_setting', USER, ['system_setting:read', 'system_setting:update']]);
+		expect(values).toEqual([
+			'system_setting',
+			USER,
+			['system_setting:read', 'system_setting:update']
+		]);
 
 		await settings.can(USER, 'read');
 		expect(queriesOf('FROM public.abac_grant')).toHaveLength(2);
+	});
+});
+
+/** What policies.toml says about managing roles, for someone granted all of it. */
+function allowed(rank: number, weight: number, action = 'role:update', builtIn = false) {
+	const role = new AbacResource(
+		'role-1',
+		[new AbacResourceGrantee('mine', 'role', ['role:update', 'role:delete', '*'])],
+		new Map<string, unknown>([
+			['weight', weight],
+			['built_in', builtIn]
+		])
+	);
+	return isActionAllowed(loadAbacPolicies(), new AbacSubject('u1', ['mine'], rank), role, action);
+}
+
+describe('role policies', () => {
+	it('reaches roles at and below the subject, not above', () => {
+		expect(allowed(4, 3)).toBe(false);
+		expect(allowed(4, 4)).toBe(true);
+		expect(allowed(4, 9)).toBe(true);
+		expect(allowed(4, 3, 'role:delete')).toBe(false);
+	});
+
+	it('lets an admin reach every role but the built-in ones', () => {
+		expect(allowed(0, 1)).toBe(true);
+		expect(allowed(0, 0, 'role:update', true)).toBe(false);
+		expect(allowed(0, 0, 'role:delete', true)).toBe(false);
 	});
 });

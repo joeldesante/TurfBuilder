@@ -50,7 +50,8 @@ export const policiesEnvironment = new Environment()
 	.registerType('Subject', {
 		fields: {
 			uuid: 'string',
-			roles: 'list<string>'
+			roles: 'list<string>',
+			rank: 'double'
 		},
 		ctor: AbacSubject
 	})

@@ -33,7 +33,8 @@ const ATTRIBUTE_LOADERS: Record<
 	(client: PoolClient, orgId: string, resourceId: string) => Promise<Map<string, unknown>>
 > = {
 	turf: (client, orgId, turfId) => loadExpiry(client, 'universe.turf', orgId, turfId),
-	list: (client, orgId, listId) => loadExpiry(client, 'universe.list', orgId, listId)
+	list: (client, orgId, listId) => loadExpiry(client, 'universe.list', orgId, listId),
+	role: loadRoleRank
 };
 
 export function loadAbacPolicies(): Array<AbacPolicy> {
@@ -70,14 +71,12 @@ export function isActionAllowed(
 	resource: AbacResource,
 	action: string
 ): boolean {
-
-	let policyMatches: Array<"allow" | "deny"> = [];
+	let policyMatches: Array<'allow' | 'deny'> = [];
 	for (let index = 0; index < policies.length; index++) {
 		const policy = policies[index];
-		if (
-			(policy.actions.includes("*") == false) &&
-			(policy.actions.includes(action) == false)
-		) { continue; }
+		if (policy.actions.includes('*') == false && policy.actions.includes(action) == false) {
+			continue;
+		}
 
 		const policyMatched = policy.condition({
 			subject,
@@ -90,10 +89,12 @@ export function isActionAllowed(
 		// non-matching polices would make every action a DENY... its not the case.
 		// If the policy matches, only then does it say ALLOW or DENY... DUH...
 		// at that point if a deny is in the match list its because it's meant to be there... Trust brotha...
-		if(policyMatched) { policyMatches.push(policy.effect) }
+		if (policyMatched) {
+			policyMatches.push(policy.effect);
+		}
 	}
 
-	return (policyMatches.length > 0) && (policyMatches.includes('deny') === false);
+	return policyMatches.length > 0 && policyMatches.includes('deny') === false;
 }
 
 /**
@@ -125,7 +126,11 @@ function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
 }
 
 /** Grants on this resource and on every resource of its type (or of every type). */
-function loadGrants(orgId: string, type: string, resourceId: string | null): Promise<AbacGrantRow[]> {
+function loadGrants(
+	orgId: string,
+	type: string,
+	resourceId: string | null
+): Promise<AbacGrantRow[]> {
 	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}`, () =>
 		withOrgTransaction(orgId, async (client) => {
 			const result = await client.query<AbacGrantRow>(
@@ -192,15 +197,52 @@ function loadAttributes(
 	);
 }
 
-/** The ids of the roles the user holds in the org. */
-function loadRoleIds(orgId: string, userId: string): Promise<string[]> {
+/** Where one role sits, and whether it came with the org. */
+async function loadRoleRank(
+	client: PoolClient,
+	orgId: string,
+	roleId: string
+): Promise<Map<string, unknown>> {
+	const result = await client.query<{ weight: number; built_in: boolean }>(
+		`SELECT weight, system_key IS NOT NULL AS built_in
+		 FROM public.abac_role
+		 WHERE id = $1 AND organization_id = $2`,
+		[roleId, orgId]
+	);
+	const row = result.rows[0];
+	return row
+		? new Map<string, unknown>([
+				['weight', row.weight],
+				['built_in', row.built_in]
+			])
+		: new Map();
+}
+
+/**
+ * The roles the user holds in the org, and the rank they give. Every member
+ * holds 'everyone', which ranks nobody.
+ */
+function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank: number }> {
 	return memoized(`roles:${orgId}:${userId}`, () =>
 		withOrgTransaction(orgId, async (client) => {
-			const result = await client.query<{ role_id: string }>(
-				`SELECT role_id FROM public.abac_role_member WHERE organization_id = $1 AND user_id = $2`,
+			const result = await client.query<{
+				role_id: string;
+				weight: number;
+				system_key: string | null;
+			}>(
+				`SELECT m.role_id, r.weight, r.system_key
+				 FROM public.abac_role_member m
+				 JOIN public.abac_role r ON r.id = m.role_id AND r.organization_id = m.organization_id
+				 WHERE m.organization_id = $1 AND m.user_id = $2`,
 				[orgId, userId]
 			);
-			return result.rows.map((row) => row.role_id);
+			const weights = result.rows.flatMap((row) =>
+				row.system_key !== 'everyone' && typeof row.weight === 'number' ? [row.weight] : []
+			);
+			return {
+				ids: result.rows.map((row) => row.role_id),
+				rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights)
+			};
 		})
 	);
 }
@@ -212,13 +254,19 @@ async function decide(
 	resourceId: string | null,
 	action: string
 ): Promise<boolean> {
-	const [grants, roleIds, attributes] = await Promise.all([
+	const [grants, held, attributes] = await Promise.all([
 		loadGrants(orgId, type, resourceId),
-		loadRoleIds(orgId, userId),
+		loadRoles(orgId, userId),
 		loadAttributes(orgId, type, resourceId)
 	]);
 
-	return evaluate(new AbacSubject(userId, roleIds), resourceId ?? `${type}:*`, grants, attributes, action);
+	return evaluate(
+		new AbacSubject(userId, held.ids, held.rank),
+		resourceId ?? `${type}:*`,
+		grants,
+		attributes,
+		action
+	);
 }
 
 /** Runs the policies against what was loaded for one check. */
@@ -303,13 +351,7 @@ export function abacSystemResource<Extra extends string = never>(
 		const grants = (await loadSystemGrants(userId)).filter(
 			(grant) => grant.resource_type === type || grant.resource_type === '*'
 		);
-		return evaluate(
-			new AbacSubject(userId, []),
-			`${type}:*`,
-			grants,
-			new Map(),
-			`${type}:${verb}`
-		);
+		return evaluate(new AbacSubject(userId, []), `${type}:*`, grants, new Map(), `${type}:${verb}`);
 	};
 
 	return {
@@ -337,4 +379,64 @@ export function abacSystemResource<Extra extends string = never>(
 			requestMemo()?.clear();
 		}
 	};
+}
+
+/**
+ * Whether the user may perform `type:verb` on every resource of the type, for
+ * code that handles types it does not own, such as the roles page.
+ */
+export function holdsAction(
+	userId: string,
+	orgId: string,
+	type: string,
+	verb: string
+): Promise<boolean> {
+	return decide(userId, orgId, type, null, `${type}:${verb}`);
+}
+
+/** Gives a role `verbs` on every resource of a type, inside the caller's transaction. */
+export async function grantRoleActions(
+	client: PoolClient,
+	orgId: string,
+	roleId: string,
+	type: string,
+	verbs: string[]
+): Promise<void> {
+	await client.query(
+		`INSERT INTO public.abac_grant
+		   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
+		 VALUES ($1, $2, NULL, 'role', $3, $4)
+		 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+		 DO UPDATE SET actions = ARRAY(
+		   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
+		 )`,
+		[orgId, type, roleId, verbs.map((verb) => `${type}:${verb}`)]
+	);
+	requestMemo()?.clear();
+}
+
+/** Takes `verbs` on a type away from a role. A grant left with no actions is removed. */
+export async function revokeRoleActions(
+	client: PoolClient,
+	orgId: string,
+	roleId: string,
+	type: string,
+	verbs: string[]
+): Promise<void> {
+	const target = `organization_id = $1 AND resource_type = $2 AND resource_id IS NULL
+		   AND grantee_type = 'role' AND grantee_id = $3`;
+	const values = [orgId, type, roleId, verbs.map((verb) => `${type}:${verb}`)];
+
+	// The delete goes first: a grant may not be left holding an empty list.
+	await client.query(
+		`DELETE FROM public.abac_grant WHERE ${target} AND actions <@ $4::text[]`,
+		values
+	);
+	await client.query(
+		`UPDATE public.abac_grant
+		 SET actions = ARRAY(SELECT a FROM unnest(actions) a WHERE a <> ALL($4::text[]))
+		 WHERE ${target}`,
+		values
+	);
+	requestMemo()?.clear();
 }

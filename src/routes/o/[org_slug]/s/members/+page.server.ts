@@ -11,7 +11,11 @@ export async function load({ locals, url }) {
 
 	const [members, invites] = await Promise.all([
 		listMembers(userId, orgId, requestedPage(url)),
-		listInviteLinks(userId, orgId)
+		// Viewing members does not take access to invites: without it there are none to show.
+		listInviteLinks(userId, orgId).catch((e) => {
+			if (e?.status !== 403) throw e;
+			return { links: [], slugInviteEnabled: false };
+		})
 	]);
 
 	return {

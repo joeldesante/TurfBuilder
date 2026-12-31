@@ -68,9 +68,13 @@ beforeEach(() => {
 });
 
 describe('access', () => {
+	it('listMapLayersWithShapes checks map_editor', async () => {
+		await listMapLayersWithShapes('u1', ORG);
+		expect(abacHandle('map_editor').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
+	});
+
 	it.each([
 		['listMapLayers', () => listMapLayers('u1', ORG), null, 'read'],
-		['listMapLayersWithShapes', () => listMapLayersWithShapes('u1', ORG), null, 'read'],
 		[
 			'createMapLayer',
 			() => createMapLayer('u1', ORG, { name: 'W', color: '#2f6fed', label_field: null, geojson }),

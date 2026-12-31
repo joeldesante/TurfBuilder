@@ -9,7 +9,9 @@ export class AbacResourceGrantee {
 export class AbacSubject {
 	constructor(
 		public uuid: string,
-		public roles: Array<string> // Array of UUID's
+		public roles: Array<string>, // Array of UUID's
+		/** The lowest weight among the roles held, so 0 is highest. Huge for someone with no ranked role. */
+		public rank: number = Number.MAX_SAFE_INTEGER
 	) {}
 }
 

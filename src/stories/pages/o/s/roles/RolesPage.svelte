@@ -1,82 +1,129 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import Button from '$components/actions/button/Button.svelte';
 	import { PlusIcon } from 'phosphor-svelte';
 	import ReorderList from '$components/layout/reorder-list/ReorderList.svelte';
-	import RoleForm, { type RoleValues } from '$components/data-inputs/role-form/RoleForm.svelte';
+	import RoleForm from '$components/data-inputs/role-form/RoleForm.svelte';
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
-
-	interface Role {
-		id: string;
-		name: string;
-		description: string;
-		/** Rank: the lower the number, the higher the role. */
-		weight: number;
-		access?: RoleValues['access'];
-		map?: RoleValues['map'];
-		members?: RoleValues['members'];
-		listPdf?: boolean;
-	}
+	import { errorMessage } from '$lib/client/api';
+	import {
+		LINKED_PERMISSIONS,
+		dependentsOf
+	} from '$lib/shared/registries/role-permissions.registry';
+	import type { RoleDetails } from '$lib/shared/schemas/roles.schema';
+	import type { Role } from '$lib/shared/types/roles.types';
 
 	interface Props {
 		roles?: Role[];
+		onCreate: () => Promise<Role>;
+		onUpdate: (roleId: string, values: RoleDetails) => Promise<void>;
+		onDelete: (roleId: string) => Promise<void>;
+		onReorder: (roleIds: string[]) => Promise<void>;
+		onSetPermission: (roleId: string, key: string, enabled: boolean) => Promise<void>;
 	}
 
-	const { roles = [] }: Props = $props();
+	const { roles = [], onCreate, onUpdate, onDelete, onReorder, onSetPermission }: Props = $props();
 
-	const adminRole: Role = {
-		id: 'admin',
-		name: 'Administrator',
-		description: 'Full access to the organization.',
-		weight: 0
-	};
-
-	// The top role that can be edited; Administrator cannot.
 	let selectedId = $state<string | null>(
-		untrack(() => roles.toSorted((a, b) => a.weight - b.weight)[0]?.id ?? null)
+		untrack(() => roles.find((role) => role.editable)?.id ?? null)
 	);
-	// Edits and reordering are not saved yet; new `roles` replace them.
-	let draft = $derived([adminRole, ...roles].toSorted((a, b) => a.weight - b.weight));
-	const selected = $derived(draft.find((role) => role.id === selectedId));
-	const movableIds = $derived(
-		draft.filter((role) => role.id !== adminRole.id).map((role) => role.id)
-	);
+	/** The roles as shown: `roles`, with what has been changed since. */
+	let draft = $derived([...roles]);
+	const selected = $derived(draft.find((role) => role.id === selectedId && role.editable));
+	const builtIn = $derived(draft.filter((role) => role.system_key));
+	const movableIds = $derived(draft.filter((role) => !role.system_key).map((role) => role.id));
 
-	function updateRole(id: string, changes: Partial<Role>) {
-		draft = draft.map((role) => (role.id === id ? { ...role, ...changes } : role));
+	function change(id: string, update: (role: Role) => Partial<Role>) {
+		draft = draft.map((role) => (role.id === id ? { ...role, ...update(role) } : role));
 	}
 
-	function reorder(ids: string[]) {
-		draft = draft
-			.map((role) =>
-				role.id === adminRole.id ? role : { ...role, weight: ids.indexOf(role.id) + 1 }
-			)
-			.toSorted((a, b) => a.weight - b.weight);
+	async function reorder(ids: string[]) {
+		try {
+			await onReorder(ids);
+		} catch (e) {
+			toast.error(errorMessage(e));
+			// The list puts the old order back.
+			throw e;
+		}
+		const moved = ids.flatMap((id) => draft.find((role) => role.id === id) ?? []);
+		draft = [...builtIn, ...moved.map((role, i) => ({ ...role, weight: i + 1 }))];
 	}
 
 	/** The role just added, whose name field takes focus. */
 	let newId = $state<string | null>(null);
-	let added = 0;
+	let adding = $state(false);
 
-	function addRole() {
-		const id = `new-${++added}`;
-		const weight = Math.max(...draft.map((role) => role.weight)) + 1;
-		draft = [...draft, { id, name: '', description: '', weight }];
-		selectedId = id;
-		newId = id;
+	async function addRole() {
+		adding = true;
+		try {
+			const role = await onCreate();
+			draft = [...draft, role];
+			selectedId = role.id;
+			newId = role.id;
+		} catch (e) {
+			toast.error(errorMessage(e));
+		} finally {
+			adding = false;
+		}
+	}
+
+	/** `roleId:key` for each switch being saved. */
+	let saving = $state<string[]>([]);
+	const pending = $derived(
+		saving.filter((s) => s.startsWith(`${selectedId}:`)).map((s) => s.slice(s.indexOf(':') + 1))
+	);
+
+	/** Shows the switch as pressed at once, and puts it back if the server refuses. */
+	async function setPermission(roleId: string, key: string, enabled: boolean) {
+		const entry = `${roleId}:${key}`;
+		if (saving.includes(entry)) return;
+
+		const linked = [key, ...(LINKED_PERMISSIONS[key] ?? [])];
+		const touched = enabled ? linked : linked.flatMap((k) => [k, ...dependentsOf(k)]);
+		const before = draft.find((role) => role.id === roleId)?.permissions ?? [];
+		const changed = touched.filter((k) => before.includes(k) !== enabled);
+		const apply = (keys: string[], on: boolean) =>
+			change(roleId, (role) => ({
+				permissions: on
+					? [...new Set([...role.permissions, ...keys])]
+					: role.permissions.filter((k) => !keys.includes(k))
+			}));
+
+		saving = [...saving, entry];
+		apply(changed, enabled);
+		try {
+			await onSetPermission(roleId, key, enabled);
+		} catch (e) {
+			apply(changed, !enabled);
+			toast.error(errorMessage(e));
+		} finally {
+			saving = saving.filter((s) => s !== entry);
+		}
 	}
 
 	let confirmingDelete = $state(false);
+	let deleting = $state(false);
 
-	function deleteRole(id: string) {
-		draft = draft.filter((role) => role.id !== id);
-		selectedId = draft.find((role) => role.id !== adminRole.id)?.id ?? null;
-		newId = null;
+	async function deleteSelected() {
+		if (!selected) return;
+		const { id } = selected;
+		deleting = true;
+		try {
+			await onDelete(id);
+			draft = draft.filter((role) => role.id !== id);
+			selectedId = draft.find((role) => role.editable)?.id ?? null;
+			newId = null;
+			confirmingDelete = false;
+		} catch (e) {
+			toast.error(errorMessage(e));
+		} finally {
+			deleting = false;
+		}
 	}
 
-	function nameOf(id: string) {
-		return draft.find((role) => role.id === id)?.name.trim() || 'Untitled role';
-	}
+	const byId = (id: string) => draft.find((role) => role.id === id);
+	const nameOf = (id: string) => byId(id)?.name.trim() || 'Untitled role';
 </script>
 
 <div class="flex gap-6">
@@ -91,23 +138,18 @@
 					iconOnly={true}
 					aria-label="Add role"
 					onclick={addRole}
+					loading={adding}
 				>
 					<PlusIcon />
 				</Button>
 			</div>
 
 			<div class="flex flex-col gap-1">
-				<Button
-					type="button"
-					variant="ghost"
-					size="sm"
-					class="w-full justify-start"
-					disabled={true}
-					aria-pressed={selectedId === adminRole.id}
-					onclick={() => (selectedId = adminRole.id)}
-				>
-					{nameOf(adminRole.id)}
-				</Button>
+				{#each builtIn as role (role.id)}
+					<Button type="button" variant="ghost" size="sm" class="w-full justify-start" disabled>
+						{role.name}
+					</Button>
+				{/each}
 				<ReorderList
 					ids={movableIds}
 					onReorder={reorder}
@@ -122,6 +164,7 @@
 							size="sm"
 							class="w-full justify-start"
 							aria-pressed={selectedId === id}
+							disabled={!byId(id)?.editable}
 							onclick={() => {
 								selectedId = id;
 								newId = null;
@@ -142,8 +185,12 @@
 			{#key selected.id}
 				<RoleForm
 					initialValues={selected}
+					permissions={selected.permissions}
+					{pending}
 					focusName={selected.id === newId}
-					onChange={(values) => updateRole(selected.id, values)}
+					onChange={(values) => change(selected.id, () => values)}
+					onSave={(values) => onUpdate(selected.id, values)}
+					onToggle={(key, enabled) => setPermission(selected.id, key, enabled)}
 					onDelete={() => (confirmingDelete = true)}
 				/>
 			{/key}
@@ -157,9 +204,7 @@
 	description="This role and its permissions will be removed. This cannot be undone."
 	confirmLabel="Delete Role"
 	destructive
-	onConfirm={() => {
-		if (selected) deleteRole(selected.id);
-		confirmingDelete = false;
-	}}
+	loading={deleting}
+	onConfirm={deleteSelected}
 	onCancel={() => (confirmingDelete = false)}
 />

@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import RolesPage from './RolesPage.svelte';
+	import type { Role } from '$lib/shared/types/roles.types';
 
 	const { Story } = defineMeta({
 		title: 'Pages/O/S/Roles',
@@ -14,12 +15,29 @@
 		}
 	});
 
-	const sampleRoles = [
-		{ id: '1', name: 'Organizer', description: 'Manages turfs, surveys and members.', weight: 1 },
-		{ id: '2', name: 'Canvasser', description: 'Knocks doors and submits surveys.', weight: 2 }
-	];
+	const role = (id: string, name: string, weight: number): Role => ({
+		id,
+		name,
+		description: '',
+		weight,
+		system_key: null,
+		editable: true,
+		permissions: []
+	});
+	const admin: Role = { ...role('0', 'Admin', 0), system_key: 'admin', editable: false };
+
+	const actions = {
+		onCreate: async () => role(crypto.randomUUID(), 'New role', 9),
+		onUpdate: async () => {},
+		onDelete: async () => {},
+		onReorder: async () => {},
+		onSetPermission: async () => {}
+	};
 </script>
 
-<Story name="Default" args={{ roles: sampleRoles }} />
+<Story
+	name="Default"
+	args={{ ...actions, roles: [admin, role('1', 'Organizer', 1), role('2', 'Canvasser', 2)] }}
+/>
 
-<Story name="Empty" args={{ roles: [] }} />
+<Story name="Only the admin role" args={{ ...actions, roles: [admin] }} />

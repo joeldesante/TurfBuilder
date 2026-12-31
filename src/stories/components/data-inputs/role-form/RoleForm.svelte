@@ -1,52 +1,5 @@
-<script module lang="ts">
-	/**
-	 * What a role may do with one resource. `read`, `update` and `delete` cover all of it,
-	 * so the last two need `read`. `create` stands alone: a creator can see what they made.
-	 */
-	export interface Access {
-		read: boolean;
-		create: boolean;
-		update: boolean;
-		delete: boolean;
-	}
-
-	export type Resource =
-		| 'buckets'
-		| 'contacts'
-		| 'schemas'
-		| 'lists'
-		| 'turfs'
-		| 'surveys'
-		| 'scripts';
-
-	export interface MapAccess {
-		editor: boolean;
-		layers: boolean;
-	}
-
-	export interface MemberAccess {
-		view: boolean;
-		/** Needs `view`. */
-		kick: boolean;
-		invites: boolean;
-		/** Needs `invites`. */
-		slugInvite: boolean;
-		roles: boolean;
-	}
-
-	export interface RoleValues {
-		name: string;
-		description: string;
-		access: Record<Resource, Access>;
-		map: MapAccess;
-		members: MemberAccess;
-		listPdf: boolean;
-	}
-</script>
-
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { z } from 'zod';
+	import { onMount, untrack } from 'svelte';
 	import { Form } from '$lib/client/formstorm/form.svelte';
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
@@ -56,179 +9,74 @@
 	import PermissionGroup from '$components/layout/permission-group/PermissionGroup.svelte';
 	import PermissionSection from '$components/layout/permission-section/PermissionSection.svelte';
 	import Button from '$components/actions/button/Button.svelte';
+	import { roleDetailsSchema, type RoleDetails } from '$lib/shared/schemas/roles.schema';
+	import { ROLE_PERMISSIONS, dependentsOf } from '$lib/shared/registries/role-permissions.registry';
 
 	interface Props {
 		/** Values the fields start with. Remount (`{#key}`) to show another role. */
-		initialValues?: Partial<RoleValues>;
-		/** Called with every field whenever one changes. */
-		onChange?: (values: RoleValues) => void;
+		initialValues?: Partial<RoleDetails>;
+		/** The switches that are on, as ROLE_PERMISSIONS keys. */
+		permissions?: string[];
+		/** Switches still being saved, which cannot be pressed again. */
+		pending?: string[];
+		/** Called on every keystroke. */
+		onChange?: (values: RoleDetails) => void;
+		/** Called when a field is left with a new, valid value. A rejection is shown in the form. */
+		onSave?: (values: RoleDetails) => Promise<void>;
+		onToggle?: (key: string, enabled: boolean) => void;
 		/** Focuses the name field when the form appears. */
 		focusName?: boolean;
 		/** Adds the delete section, and is called when its button is pressed. */
 		onDelete?: () => void;
 	}
 
-	const { initialValues, onChange, focusName = false, onDelete }: Props = $props();
+	const {
+		initialValues,
+		permissions = [],
+		pending = [],
+		onChange,
+		onSave,
+		onToggle,
+		focusName = false,
+		onDelete
+	}: Props = $props();
 
-	const accessSchema = z.object({
-		read: z.boolean(),
-		create: z.boolean(),
-		update: z.boolean(),
-		delete: z.boolean()
-	});
+	const start = untrack(() => ({
+		name: initialValues?.name ?? '',
+		description: initialValues?.description ?? ''
+	}));
+	let saved = JSON.stringify(start);
 
-	const schema = z.object({
-		name: z.string().trim().min(1, 'Enter a role name.'),
-		description: z.string(),
-		access: z.object({
-			buckets: accessSchema,
-			contacts: accessSchema,
-			schemas: accessSchema,
-			lists: accessSchema,
-			turfs: accessSchema,
-			surveys: accessSchema,
-			scripts: accessSchema
-		}),
-		listPdf: z.boolean(),
-		map: z.object({ editor: z.boolean(), layers: z.boolean() }),
-		members: z.object({
-			view: z.boolean(),
-			kick: z.boolean(),
-			invites: z.boolean(),
-			slugInvite: z.boolean(),
-			roles: z.boolean()
-		})
-	});
+	const form = new Form(
+		roleDetailsSchema,
+		async (values) => {
+			const next = JSON.stringify(values);
+			if (next === saved) return;
+			await onSave?.(values);
+			saved = next;
+		},
+		start
+	);
+
+	/** A switch waits for itself, the one it needs, and the ones that need it. */
+	function isDisabled(key: string): boolean {
+		const { requires } = ROLE_PERMISSIONS[key];
+		if (requires && !permissions.includes(requires)) return true;
+		return [key, requires, ...dependentsOf(key)].some((k) => k && pending.includes(k));
+	}
 
 	const resources = [
-		{
-			key: 'buckets',
-			label: 'Bucket',
-			plural: 'buckets',
-			noun: 'all buckets',
-			viewLabel: 'View Any Bucket'
-		},
-		{
-			key: 'contacts',
-			label: 'Contact',
-			plural: 'contacts',
-			noun: 'all contacts',
-			viewLabel: 'View Any Contact'
-		},
-		{
-			key: 'schemas',
-			label: 'Contact Schema',
-			plural: 'contact schemas',
-			noun: 'all contact schemas',
-			viewLabel: 'View Any Contact Schema'
-		},
-		{ key: 'lists', label: 'List', plural: 'lists', noun: 'all lists', viewLabel: 'View Any List' },
-		{ key: 'turfs', label: 'Turf', plural: 'turfs', noun: 'all turfs', viewLabel: 'View Any Turf' },
-		{
-			key: 'surveys',
-			label: 'Survey',
-			plural: 'surveys',
-			noun: 'all surveys',
-			viewLabel: 'View Any Survey'
-		},
-		{
-			key: 'scripts',
-			label: 'Script',
-			plural: 'scripts',
-			noun: 'all scripts',
-			viewLabel: 'View Any Script'
-		}
+		{ type: 'bucket', label: 'Bucket', plural: 'buckets' },
+		{ type: 'contact', label: 'Contact', plural: 'contacts' },
+		{ type: 'contact_schema', label: 'Contact Schema', plural: 'contact schemas' },
+		{ type: 'list', label: 'List', plural: 'lists' },
+		{ type: 'turf', label: 'Turf', plural: 'turfs' },
+		{ type: 'survey', label: 'Survey', plural: 'surveys' },
+		{ type: 'script', label: 'Script', plural: 'scripts' }
 	] as const;
 
 	// Everything from here on in `resources` lives inside a bucket.
-	const bucketStart = resources.findIndex((resource) => resource.key === 'lists');
-
-	const mapOptions = [
-		{
-			key: 'editor',
-			label: 'Access Map Editor',
-			description: 'Allows user to open the map editor'
-		},
-		{
-			key: 'layers',
-			label: 'Manage Map Layers',
-			description: 'Allows user to create, edit, and delete map layers'
-		}
-	] as const;
-
-	const organizationOptions = [
-		{
-			key: 'invites',
-			label: 'Manage Organization Invites',
-			description: 'Allows user to create and delete organization invites'
-		},
-		{
-			key: 'roles',
-			label: 'Manage Roles',
-			description: 'Allows user to create, edit, and delete roles'
-		}
-	] as const;
-
-	function setMember(key: keyof MemberAccess, checked: boolean) {
-		const members = form.values.members;
-		members[key] = checked;
-		if (key === 'view' && !checked) members.kick = false;
-		if (key === 'invites' && !checked) members.slugInvite = false;
-		emit();
-	}
-
-	const actions = [
-		{ key: 'update', label: 'Edit Any' },
-		{ key: 'delete', label: 'Delete Any' }
-	] as const;
-
-	function accessFor(resource: Resource): Access {
-		return {
-			read: false,
-			create: false,
-			update: false,
-			delete: false,
-			...initialValues?.access?.[resource]
-		};
-	}
-
-	// Nothing saves a role yet, so submitting only validates.
-	const form = new Form(schema, async () => {}, {
-		name: initialValues?.name ?? '',
-		description: initialValues?.description ?? '',
-		access: {
-			buckets: accessFor('buckets'),
-			contacts: accessFor('contacts'),
-			schemas: accessFor('schemas'),
-			lists: accessFor('lists'),
-			turfs: accessFor('turfs'),
-			surveys: accessFor('surveys'),
-			scripts: accessFor('scripts')
-		},
-		listPdf: initialValues?.listPdf ?? false,
-		map: { editor: false, layers: false, ...initialValues?.map },
-		members: {
-			view: false,
-			kick: false,
-			invites: false,
-			slugInvite: false,
-			roles: false,
-			...initialValues?.members
-		}
-	});
-
-	function emit() {
-		onChange?.($state.snapshot(form.values));
-	}
-
-	function setAccess(resource: Resource, action: keyof Access, checked: boolean) {
-		const access = form.values.access[resource];
-		access[action] = checked;
-		if (action === 'read' && !checked) {
-			access.update = access.delete = false;
-		}
-		emit();
-	}
+	const bucketStart = resources.findIndex((resource) => resource.type === 'list');
 
 	let formElement: HTMLFormElement;
 
@@ -237,39 +85,33 @@
 	});
 </script>
 
-{#snippet resourceGroup({ key, label, plural, noun, viewLabel }: (typeof resources)[number])}
+{#snippet permission(key: string, label: string, description?: string)}
+	<PermissionRow
+		{label}
+		{description}
+		sub={!!ROLE_PERMISSIONS[key].requires}
+		checked={permissions.includes(key)}
+		disabled={isDisabled(key)}
+		onCheckedChange={(enabled) => onToggle?.(key, enabled)}
+	/>
+{/snippet}
+
+{#snippet resourceGroup({ type, label, plural }: (typeof resources)[number])}
 	<PermissionGroup>
-		<PermissionRow
-			label="Create New {label}s"
-			description="Allows user to create {plural} and view the ones they created"
-			checked={form.values.access[key].create}
-			onCheckedChange={(checked) => setAccess(key, 'create', checked)}
-		/>
-		<PermissionRow
-			label={viewLabel}
-			description="Allows user to view {noun}"
-			checked={form.values.access[key].read}
-			onCheckedChange={(checked) => setAccess(key, 'read', checked)}
-		/>
-		{#each actions as action (action.key)}
-			<PermissionRow
-				sub
-				label="{action.label} {label}"
-				disabled={!form.values.access[key].read}
-				checked={form.values.access[key][action.key]}
-				onCheckedChange={(checked) => setAccess(key, action.key, checked)}
-			/>
-		{/each}
-		{#if key === 'lists'}
-			<PermissionRow
-				label="Generate Printable Walk Lists"
-				description="Allows user to generate printable walk lists"
-				checked={form.values.listPdf}
-				onCheckedChange={(checked) => {
-					form.values.listPdf = checked;
-					emit();
-				}}
-			/>
+		{@render permission(
+			`${type}.create`,
+			`Create New ${label}s`,
+			`Allows user to create ${plural} and view the ones they created`
+		)}
+		{@render permission(`${type}.read`, `View Any ${label}`, `Allows user to view all ${plural}`)}
+		{@render permission(`${type}.update`, `Edit Any ${label}`)}
+		{@render permission(`${type}.delete`, `Delete Any ${label}`)}
+		{#if type === 'list'}
+			{@render permission(
+				'list.print',
+				'Generate Printable Walk Lists',
+				'Allows user to generate printable walk lists'
+			)}
 		{/if}
 	</PermissionGroup>
 {/snippet}
@@ -277,7 +119,8 @@
 <form
 	bind:this={formElement}
 	class="flex flex-col gap-4"
-	oninput={emit}
+	oninput={() => onChange?.({ ...form.values })}
+	onfocusout={() => form.submit()}
 	onsubmit={(e) => {
 		e.preventDefault();
 		form.submit();
@@ -295,13 +138,17 @@
 		<Textarea bind:value={form.values.description} rows={4} />
 	</FormField>
 
+	{#if form.errorMessage}
+		<p role="alert" class="text-sm text-error">{form.errorMessage}</p>
+	{/if}
+
 	<Separator label="Resource Access" />
 
 	<div class="flex flex-col gap-8">
 		<PermissionSection title="Buckets">
 			{@render resourceGroup(resources[0])}
 			<PermissionSection title="Inside Buckets" description="These settings apply to all buckets.">
-				{#each resources.slice(bucketStart) as resource (resource.key)}
+				{#each resources.slice(bucketStart) as resource (resource.type)}
 					<div class="flex flex-col gap-2">
 						<h6 class="text-sm font-bold">{resource.label}s</h6>
 						{@render resourceGroup(resource)}
@@ -311,64 +158,55 @@
 		</PermissionSection>
 
 		<PermissionSection title="Contacts">
-			{#each resources.slice(1, bucketStart) as resource (resource.key)}
+			{#each resources.slice(1, bucketStart) as resource (resource.type)}
 				{@render resourceGroup(resource)}
 			{/each}
 		</PermissionSection>
 
 		<PermissionSection title="Map">
 			<PermissionGroup>
-				{#each mapOptions as { key, label, description } (key)}
-					<PermissionRow
-						{label}
-						{description}
-						checked={form.values.map[key]}
-						onCheckedChange={(checked) => {
-							form.values.map[key] = checked;
-							emit();
-						}}
-					/>
-				{/each}
+				{@render permission(
+					'map_editor.read',
+					'Access Map Editor',
+					'Allows user to open the map editor'
+				)}
+				{@render permission(
+					'map_layer.manage',
+					'Manage Map Layers',
+					'Allows user to create, edit, and delete map layers'
+				)}
 			</PermissionGroup>
 		</PermissionSection>
 	</div>
 
 	<PermissionSection main title="Organization">
 		<PermissionGroup>
-			<PermissionRow
-				label="View Members"
-				description="Allows user to view organization members"
-				checked={form.values.members.view}
-				onCheckedChange={(checked) => setMember('view', checked)}
-			/>
-			<PermissionRow
-				sub
-				label="Kick Members"
-				disabled={!form.values.members.view}
-				checked={form.values.members.kick}
-				onCheckedChange={(checked) => setMember('kick', checked)}
-			/>
+			{@render permission(
+				'member.read',
+				'View Members',
+				'Allows user to view organization members'
+			)}
+			{@render permission('member.delete', 'Kick Members')}
 		</PermissionGroup>
-		{#each organizationOptions as { key, label, description } (key)}
-			<PermissionGroup>
-				<PermissionRow
-					{label}
-					{description}
-					checked={form.values.members[key]}
-					onCheckedChange={(checked) => setMember(key, checked)}
-				/>
-				{#if key === 'invites'}
-					<PermissionRow
-						sub
-						label="Manage Public Slug Invite"
-						description="Allows user to enable and disable the public slug invite"
-						disabled={!form.values.members.invites}
-						checked={form.values.members.slugInvite}
-						onCheckedChange={(checked) => setMember('slugInvite', checked)}
-					/>
-				{/if}
-			</PermissionGroup>
-		{/each}
+		<PermissionGroup>
+			{@render permission(
+				'invite_link.manage',
+				'Manage Organization Invites',
+				'Allows user to create and delete organization invites'
+			)}
+			{@render permission(
+				'invite_link.update',
+				'Manage Public Slug Invite',
+				'Allows user to enable and disable the public slug invite'
+			)}
+		</PermissionGroup>
+		<PermissionGroup>
+			{@render permission(
+				'role.manage',
+				'Manage Roles',
+				'Allows user to create, edit, and delete roles'
+			)}
+		</PermissionGroup>
 	</PermissionSection>
 
 	{#if onDelete}

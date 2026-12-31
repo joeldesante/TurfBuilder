@@ -2,73 +2,70 @@ import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import RoleForm from './RoleForm.svelte';
 
-test('starts with the given values', async () => {
+const role = { name: 'Organizer', description: 'Manages turfs.' };
+const toggle = (name: string) => ({ name, exact: true });
+
+test('starts with the given values and switches', async () => {
 	const screen = render(RoleForm, {
-		props: { initialValues: { name: 'Organizer', description: 'Manages turfs.' } }
+		props: { initialValues: role, permissions: ['bucket.read'] }
 	});
 	await expect.element(screen.getByLabelText('Role Name')).toHaveValue('Organizer');
-	await expect.element(screen.getByLabelText('Role Description')).toHaveValue('Manages turfs.');
+	await expect.element(screen.getByRole('switch', toggle('View Any Bucket'))).toBeChecked();
+	await expect.element(screen.getByRole('switch', toggle('View Any List'))).not.toBeChecked();
 });
 
-test('asks for a name when it is left empty', async () => {
-	const screen = render(RoleForm);
+test('saves a field once it is left with a new value', async () => {
+	const onSave = vi.fn(async () => {});
+	const screen = render(RoleForm, { props: { initialValues: role, onSave } });
+
 	await screen.getByLabelText('Role Name').click();
 	await screen.getByLabelText('Role Description').click();
+	expect(onSave).not.toHaveBeenCalled();
+
+	await screen.getByLabelText('Role Description').fill('Cuts turfs.');
+	await screen.getByLabelText('Role Name').click();
+	await vi.waitFor(() =>
+		expect(onSave).toHaveBeenCalledWith({ name: 'Organizer', description: 'Cuts turfs.' })
+	);
+});
+
+test('does not save an empty name', async () => {
+	const onSave = vi.fn(async () => {});
+	const screen = render(RoleForm, { props: { initialValues: role, onSave } });
+	await screen.getByLabelText('Role Name').fill('');
+	await screen.getByLabelText('Role Description').click();
 	await expect.element(screen.getByText('Enter a role name.')).toBeVisible();
+	expect(onSave).not.toHaveBeenCalled();
 });
 
-test('create does not need View Any, update does', async () => {
-	const onChange = vi.fn();
-	const screen = render(RoleForm, { props: { onChange } });
-	await expect.element(screen.getByRole('switch', { name: 'Edit Any Bucket' })).toBeDisabled();
-
-	await screen.getByRole('switch', { name: 'Create New Buckets' }).click();
-	expect(onChange.mock.lastCall?.[0].access.buckets).toEqual({
-		read: false,
-		create: true,
-		update: false,
-		delete: false
+test('shows why a save failed', async () => {
+	const onSave = vi.fn(async () => {
+		throw new Error('A role with that name already exists.');
 	});
+	const screen = render(RoleForm, { props: { initialValues: role, onSave } });
+	await screen.getByLabelText('Role Name').fill('Canvasser');
+	await screen.getByLabelText('Role Description').click();
+	await expect.element(screen.getByText('A role with that name already exists.')).toBeVisible();
 });
 
-test('turning off View Any turns off and disables every action', async () => {
-	const screen = render(RoleForm);
-	const manage = screen.getByRole('switch', { name: 'View Any Contact', exact: true });
-	const remove = screen.getByRole('switch', { name: 'Delete Any Contact', exact: true });
-	await manage.click();
-	await remove.click();
-	await manage.click();
-	await expect.element(remove).not.toBeChecked();
-	await expect.element(remove).toBeDisabled();
+test('reports a switch being pressed', async () => {
+	const onToggle = vi.fn();
+	const screen = render(RoleForm, { props: { onToggle } });
+	await screen.getByRole('switch', toggle('Access Map Editor')).click();
+	expect(onToggle).toHaveBeenCalledWith('map_editor.read', true);
 });
 
-test('reports the map editor switch', async () => {
-	const onChange = vi.fn();
-	const screen = render(RoleForm, { props: { onChange } });
-	await screen.getByRole('switch', { name: 'Access Map Editor' }).click();
-	expect(onChange.mock.lastCall?.[0].map).toEqual({ editor: true, layers: false });
+test('disables a setting until the one above it is on', async () => {
+	const screen = render(RoleForm, { props: { permissions: ['member.read'] } });
+	await expect.element(screen.getByRole('switch', toggle('Kick Members'))).toBeEnabled();
+	await expect.element(screen.getByRole('switch', toggle('Edit Any Bucket'))).toBeDisabled();
 });
 
-test('kicking members needs viewing them', async () => {
-	const screen = render(RoleForm);
-	const view = screen.getByRole('switch', { name: 'View Members' });
-	const kick = screen.getByRole('switch', { name: 'Kick Members' });
-	await expect.element(kick).toBeDisabled();
-	await view.click();
-	await kick.click();
-	await view.click();
-	await expect.element(kick).not.toBeChecked();
-	await expect.element(kick).toBeDisabled();
-});
-
-test('the public slug invite needs organization invites', async () => {
-	const screen = render(RoleForm);
-	const invites = screen.getByRole('switch', { name: 'Manage Organization Invites' });
-	const slug = screen.getByRole('switch', { name: 'Manage Public Slug Invite' });
-	await expect.element(slug).toBeDisabled();
-	await invites.click();
-	await slug.click();
-	await invites.click();
-	await expect.element(slug).not.toBeChecked();
-	await expect.element(slug).toBeDisabled();
+test('locks a switch and its relatives while one is saving', async () => {
+	const screen = render(RoleForm, {
+		props: { permissions: ['bucket.read'], pending: ['bucket.read'] }
+	});
+	await expect.element(screen.getByRole('switch', toggle('View Any Bucket'))).toBeDisabled();
+	await expect.element(screen.getByRole('switch', toggle('Delete Any Bucket'))).toBeDisabled();
+	await expect.element(screen.getByRole('switch', toggle('View Any List'))).toBeEnabled();
 });

@@ -46,6 +46,20 @@ async function findInMemberOrgs<T>(
 	return null;
 }
 
+/** The org a role belongs to. Throws 404 unless it is in one of the user's orgs. */
+export async function requireRoleOrg(userId: string, roleId: string): Promise<string> {
+	const found = await findInMemberOrgs(userId, async (client, orgId) => {
+		const result = await client.query(
+			`SELECT 1 FROM public.abac_role WHERE id = $1 AND organization_id = $2`,
+			[roleId, orgId]
+		);
+		return result.rowCount ? true : undefined;
+	});
+	if (!found) throw error(404, 'Role not found');
+
+	return found.orgId;
+}
+
 /** The org a list belongs to. Throws 404 unless it is in one of the user's orgs. */
 export async function requireListOrg(userId: string, listId: string): Promise<string> {
 	const found = await findInMemberOrgs(userId, async (client, orgId) => {

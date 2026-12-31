@@ -3,6 +3,10 @@
 #   subject   The actor making the request.
 #     subject.uuid       string        User id.
 #     subject.roles      list<string>  Role ids (UUIDs) the user holds.
+#     subject.rank       double        The weight of the most senior role held: with
+#                                      several roles, the lowest number wins (0 is
+#                                      highest). 'everyone' ranks nobody. Huge with
+#                                      no ranked role.
 #
 #   resource  The resource the action targets.
 #     resource.uuid      string        Resource id.
@@ -15,6 +19,8 @@
 #                                           Empty for a type-level check, so test
 #                                           with has() first.
 #       turf, list: expired  bool      expires_at has passed.
+#       role: weight         double    Its rank; 0 is highest.
+#             built_in       bool      Came with the organization.
 #
 #   action    string      The action being attempted (lowercase), e.g. "survey:delete".
 #
@@ -61,3 +67,19 @@ has(resource.attributes.expired) && resource.attributes.expired == true
 	(g.uuid == subject.uuid || g.uuid in subject.roles)
 	&& ("list:access_expired" in g.authorizedActions || "*" in g.authorizedActions))
 '''
+
+# Managing roles only reaches down: a role ranked above the subject's own cannot
+# be changed, moved or deleted, whatever they are granted. Their own rank and
+# everything below it is open to them.
+[[policy]]
+name = "Subject may not manage a role ranked above their own"
+effect = "deny"
+actions = ["role:update", "role:delete"]
+condition = 'has(resource.attributes.weight) && resource.attributes.weight < subject.rank'
+
+# The admin and everyone roles are part of every organization, admins included.
+[[policy]]
+name = "Subject may not change or delete a built-in role"
+effect = "deny"
+actions = ["role:update", "role:delete"]
+condition = 'has(resource.attributes.built_in) && resource.attributes.built_in'
