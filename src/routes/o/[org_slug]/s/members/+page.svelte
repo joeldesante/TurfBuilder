@@ -9,22 +9,23 @@
 	const orgSlug = $derived($page.params.org_slug!);
 	const orgId = $derived(data.organization.id);
 
-	/** The page names members by user id; the API addresses the membership. */
-	function memberId(userId: string): string {
-		const member = data.members.find((m) => m.id === userId);
-		if (!member) throw new Error('That member is no longer on this page.');
-		return member.member_id;
-	}
-
 	// The members table does not show errors itself, so these report them as toasts.
-	async function handleRemove(userId: string) {
-		try {
-			await api(`/members/${memberId(userId)}`, { method: 'DELETE' });
-			toast.success('Member removed.');
-			await invalidateAll();
-		} catch (e) {
-			toast.error(errorMessage(e, 'The member could not be removed.'));
+	async function handleRemove(userIds: string[]) {
+		// The page names members by user id; the API addresses the membership.
+		const chosen = data.members.filter((m) => userIds.includes(m.id));
+		let removed = 0;
+		let failure: string | null = null;
+		for (const { member_id } of chosen) {
+			try {
+				await api(`/members/${member_id}`, { method: 'DELETE' });
+				removed++;
+			} catch (e) {
+				failure ??= errorMessage(e, 'The member could not be removed.');
+			}
 		}
+		if (removed) toast.success(removed === 1 ? 'Member removed.' : `${removed} members removed.`);
+		if (failure) toast.error(failure);
+		await invalidateAll();
 	}
 
 	async function handleCreateLink(expiresAt: string | null) {
@@ -52,12 +53,15 @@
 
 <MembersPage
 	members={data.members}
+	search={data.search}
+	sort={data.sort}
 	totalCount={data.totalCount}
 	page={data.page}
 	pageSize={data.pageSize}
 	inviteLinks={data.inviteLinks}
 	slugInviteEnabled={data.slugInviteEnabled}
 	{orgSlug}
+	currentUserId={data.user.id}
 	onRemove={handleRemove}
 	onCreateLink={handleCreateLink}
 	onRevokeLink={handleRevokeLink}

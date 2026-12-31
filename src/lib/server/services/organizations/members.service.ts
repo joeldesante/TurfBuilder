@@ -9,16 +9,38 @@ import { recordEvent } from '$lib/server/services/platform/activity.service';
 import { clampPage, pageOffset, PAGE_SIZE } from '$lib/shared/utils/pagination.util';
 import type { Page } from '$lib/shared/utils/pagination.util';
 import { abacResource } from '$lib/server/services/access/abac.service';
-import type { MemberRow } from '$lib/server/types/members.types';
+import type { MemberDetails, MemberRow } from '$lib/server/types/members.types';
+import type { MemberSort } from '$lib/shared/types/member-sort.types';
 
 const members = abacResource('member');
+const roles = abacResource('role');
+const turfs = abacResource('turf');
 
-/** One page of the org's members by name. For callers that already hold an org transaction. */
+/** Each ends in the user id, so pages cannot repeat or skip a row. */
+const ORDER_BY: Record<MemberSort, string> = {
+	name: 'lower(u.name), u.id',
+	newest: 'm.created_at DESC, u.id',
+	oldest: 'm.created_at, u.id'
+};
+
+const ROLE_NAMES = `ARRAY(
+	SELECT r.name FROM public.abac_role_member rm
+	  JOIN public.abac_role r ON r.id = rm.role_id AND r.organization_id = rm.organization_id
+	 WHERE rm.organization_id = m.organization_id AND rm.user_id = m.user_id
+	   AND r.system_key IS DISTINCT FROM 'everyone'
+	 ORDER BY r.weight, r.name)`;
+
+/** One page of the org's members, by name unless `sort` says otherwise. For callers that already hold an org transaction. */
 export async function queryMembersPage(
 	client: PoolClient,
 	orgId: string,
 	requested: number,
-	q?: string
+	q?: string,
+	{
+		sort = 'name',
+		withRoles = false,
+		roleId
+	}: { sort?: MemberSort; withRoles?: boolean; roleId?: string } = {}
 ): Promise<Page<MemberRow>> {
 	// An optional search by name or email, with LIKE's own wildcards escaped.
 	const pattern = q?.trim()
@@ -27,12 +49,20 @@ export async function queryMembersPage(
 				.toLowerCase()
 				.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 		: null;
-	const search = `($2::text IS NULL OR lower(u.name) LIKE $2 OR lower(u.email) LIKE $2)`;
+	// Narrowed to one role's members when asked, which takes a third parameter.
+	const filters = roleId ? [orgId, pattern, roleId] : [orgId, pattern];
+	const held = roleId
+		? ` AND EXISTS (
+			SELECT 1 FROM public.abac_role_member held
+			 WHERE held.organization_id = m.organization_id AND held.user_id = m.user_id
+			   AND held.role_id = $3)`
+		: '';
+	const search = `($2::text IS NULL OR lower(u.name) LIKE $2 OR lower(u.email) LIKE $2)${held}`;
 
 	const countResult = await client.query<{ count: string }>(
 		`SELECT COUNT(*)::text AS count FROM auth.member m JOIN auth."user" u ON u.id = m.user_id
 		 WHERE m.organization_id = $1 AND ${search}`,
-		[orgId, pattern]
+		filters
 	);
 	const totalCount = parseInt(countResult.rows[0].count, 10);
 	const page = clampPage(requested, totalCount);
@@ -40,14 +70,16 @@ export async function queryMembersPage(
 	const rows = await client.query<MemberRow>(
 		`SELECT u.id, u.name, u.email,
 		        m.id AS member_id, m.role AS member_role, m.created_at AS joined_at,
+		        u.created_at AS account_created_at,
+		        ${withRoles ? ROLE_NAMES : 'NULL::text[]'} AS roles,
 		        (SELECT to_char(max(d.day), 'YYYY-MM-DD') FROM user_activity_day d
 		         WHERE d.user_id = m.user_id AND d.org_key = m.organization_id::text) AS last_active_day
 		   FROM auth.member m
 		   JOIN auth."user" u ON u.id = m.user_id
 		  WHERE m.organization_id = $1 AND ${search}
-		  ORDER BY lower(u.name), u.id
-		  LIMIT $3 OFFSET $4`,
-		[orgId, pattern, PAGE_SIZE, pageOffset(page)]
+		  ORDER BY ${ORDER_BY[sort]}
+		  LIMIT $${filters.length + 1} OFFSET $${filters.length + 2}`,
+		[...filters, PAGE_SIZE, pageOffset(page)]
 	);
 
 	return { items: rows.rows, totalCount, page, pageSize: PAGE_SIZE };
@@ -60,12 +92,120 @@ export async function listMembers(
 	userId: string,
 	orgId: string,
 	requested: number,
-	q?: string
+	q?: string,
+	sort?: MemberSort
 ): Promise<Page<MemberRow>> {
 	await requireActiveMembership(userId, orgId);
 	await members.require(userId, orgId, null, 'read');
+	const withRoles = await roles.can(userId, orgId, null, 'read');
 
-	return withOrgTransaction(orgId, (client) => queryMembersPage(client, orgId, requested, q));
+	return withOrgTransaction(orgId, (client) =>
+		queryMembersPage(client, orgId, requested, q, { sort, withRoles })
+	);
+}
+
+/** One member of the org. 404 for anyone who may not view them, or who is not in this org. */
+export async function getMember(
+	userId: string,
+	orgId: string,
+	memberId: string
+): Promise<MemberDetails> {
+	await requireActiveMembership(userId, orgId);
+	await members.require(userId, orgId, memberId, 'read');
+
+	const [seesRoles, seesTurfs] = await Promise.all([
+		roles.can(userId, orgId, null, 'read'),
+		turfs.can(userId, orgId, null, 'read')
+	]);
+
+	const found = await withOrgTransaction(orgId, async (client) => {
+		const result = await client.query<
+			Omit<MemberDetails, 'removable' | 'roles' | 'activity' | 'canvassing'> & {
+				user_id: string;
+			}
+		>(
+			`SELECT m.id AS member_id, u.id AS user_id, u.name,
+			        COALESCE(u.display_username, u.username) AS username, u.email,
+			        u.email_verified, u.image,
+			        COALESCE(u.two_factor_enabled, false) AS two_factor_enabled,
+			        m.created_at AS joined_at, u.created_at AS account_created_at
+			   FROM auth.member m
+			   JOIN auth."user" u ON u.id = m.user_id
+			  WHERE m.id = $1 AND m.organization_id = $2`,
+			[memberId, orgId]
+		);
+		const person = result.rows[0];
+		if (!person) return null;
+		const values = [orgId, person.user_id];
+
+		const assigned = seesRoles
+			? await client.query<{ name: string }>(
+					`SELECT r.name FROM public.abac_role_member rm
+					   JOIN public.abac_role r ON r.id = rm.role_id AND r.organization_id = rm.organization_id
+					  WHERE rm.organization_id = $1 AND rm.user_id = $2
+					    AND r.system_key IS DISTINCT FROM 'everyone'
+					  ORDER BY r.weight, r.name`,
+					values
+				)
+			: null;
+
+		// A day with a mark and no recorded events still counts once.
+		const activity = await client.query<{ day: string; count: number }>(
+			`SELECT to_char(day, 'YYYY-MM-DD') AS day, GREATEST(SUM(n), 1)::int AS count
+			   FROM (
+			     SELECT day, 0 AS n FROM user_activity_day WHERE org_key = $1::text AND user_id = $2
+			     UNION ALL
+			     SELECT (occurred_at AT TIME ZONE 'UTC')::date, 1 FROM activity_event
+			      WHERE org_id = $1::uuid AND user_id = $2
+			   ) marks
+			  WHERE day > (now() AT TIME ZONE 'UTC')::date - 371
+			  GROUP BY day ORDER BY day`,
+			values
+		);
+
+		const totals = await client.query<Omit<MemberDetails['canvassing'], 'turfs'>>(
+			`SELECT
+			   (SELECT COUNT(*) FROM universe.turf_location_attempt
+			     WHERE org_id = $1 AND user_id = $2)::int AS "doorAttempts",
+			   (SELECT COUNT(*) FROM universe.turf_location_attempt
+			     WHERE org_id = $1 AND user_id = $2 AND contact_made)::int AS "contactsMade",
+			   (SELECT COUNT(*) FROM universe.location_suggestion
+			     WHERE org_id = $1 AND user_id = $2)::int AS "locationSuggestions",
+			   (SELECT COUNT(*) FROM universe.location_edit_suggestion
+			     WHERE org_id = $1 AND user_id = $2)::int AS "editSuggestions"`,
+			values
+		);
+
+		const joined = seesTurfs
+			? await client.query<{ id: string; code: string; joined_at: Date }>(
+					`SELECT t.id, t.code, tu.created_at AS joined_at
+					   FROM universe.turf_user tu
+					   JOIN universe.turf t ON t.id = tu.turf_id AND t.org_id = tu.org_id
+					  WHERE tu.org_id = $1 AND tu.user_id = $2
+					  ORDER BY tu.created_at DESC LIMIT 100`,
+					values
+				)
+			: null;
+
+		return {
+			person,
+			roles: assigned?.rows.map((r) => r.name) ?? null,
+			activity: activity.rows,
+			canvassing: { ...totals.rows[0], turfs: joined?.rows ?? null }
+		};
+	});
+	if (!found) throw error(404, 'Member not found');
+
+	const { user_id, ...person } = found.person;
+	// Nobody removes themselves, whatever they are granted.
+	const removable = user_id !== userId && (await members.can(userId, orgId, memberId, 'delete'));
+	return {
+		...person,
+		roles: found.roles,
+		activity: found.activity,
+		canvassing: found.canvassing,
+		removable
+	};
 }
 
 /**

@@ -19,6 +19,12 @@
 		permissions?: string[];
 		/** Switches still being saved, which cannot be pressed again. */
 		pending?: string[];
+		/** Shows the role without letting the name or description be typed in. */
+		readOnly?: boolean;
+		/** Switches the user may not press. */
+		locked?: string[];
+		/** Why switches are locked, shown above them. */
+		note?: string;
 		/** Called on every keystroke. */
 		onChange?: (values: RoleDetails) => void;
 		/** Called when a field is left with a new, valid value. A rejection is shown in the form. */
@@ -34,6 +40,9 @@
 		initialValues,
 		permissions = [],
 		pending = [],
+		readOnly = false,
+		locked = [],
+		note,
 		onChange,
 		onSave,
 		onToggle,
@@ -61,6 +70,7 @@
 	/** A switch waits for itself, the one it needs, and the ones that need it. */
 	function isDisabled(key: string): boolean {
 		const { requires } = ROLE_PERMISSIONS[key];
+		if (locked.includes(key)) return true;
 		if (requires && !permissions.includes(requires)) return true;
 		return [key, requires, ...dependentsOf(key)].some((k) => k && pending.includes(k));
 	}
@@ -126,23 +136,29 @@
 		form.submit();
 	}}
 >
-	<FormField
-		label="Role Name"
-		errors={form.touched.name ? (form.errors.name ?? []) : []}
-		dirty={form.dirty}
-	>
-		<TextInput bind:value={form.values.name} onfocusout={() => form.touch('name')} />
-	</FormField>
+	<fieldset disabled={readOnly} class="contents">
+		<FormField
+			label="Role Name"
+			errors={form.touched.name ? (form.errors.name ?? []) : []}
+			dirty={form.dirty}
+		>
+			<TextInput bind:value={form.values.name} onfocusout={() => form.touch('name')} />
+		</FormField>
 
-	<FormField label="Role Description">
-		<Textarea bind:value={form.values.description} rows={4} />
-	</FormField>
+		<FormField label="Role Description">
+			<Textarea bind:value={form.values.description} rows={4} />
+		</FormField>
+	</fieldset>
 
 	{#if form.errorMessage}
 		<p role="alert" class="text-sm text-error">{form.errorMessage}</p>
 	{/if}
 
 	<Separator label="Resource Access" />
+
+	{#if note}
+		<p class="text-sm text-on-surface-subtle">{note}</p>
+	{/if}
 
 	<div class="flex flex-col gap-8">
 		<PermissionSection title="Buckets">
@@ -204,7 +220,7 @@
 			{@render permission(
 				'role.manage',
 				'Manage Roles',
-				'Allows user to create, edit, and delete roles'
+				'Allows user to create, edit, delete, and assign roles'
 			)}
 		</PermissionGroup>
 	</PermissionSection>

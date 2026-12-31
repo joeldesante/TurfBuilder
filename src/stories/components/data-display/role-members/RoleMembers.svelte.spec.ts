@@ -1,0 +1,46 @@
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import { expect, test, vi } from 'vitest';
+import RoleMembers from './RoleMembers.svelte';
+
+const person = {
+	id: 'u1',
+	member_id: 'm1',
+	name: 'Person 1',
+	email: 'p1@example.com',
+	joined_at: '2026-03-04T12:00:00Z',
+	account_created_at: '2026-01-02T12:00:00Z',
+	roles: ['Organizer'],
+	last_active_day: null,
+	removable: true
+};
+const found = async () => ({ items: [person], totalCount: 150, page: 1, pageSize: 100 });
+const memberHref = () => '/members/m1';
+
+test('fetches the first page, then others without leaving', async () => {
+	const load = vi.fn(found);
+	const screen = render(RoleMembers, { props: { load, memberHref, onRemove: vi.fn() } });
+	await expect.element(screen.getByRole('link', { name: 'Person 1', exact: true })).toBeVisible();
+	await expect.element(screen.getByText('Member Since')).not.toBeInTheDocument();
+	await screen.getByRole('button', { name: 'Next page' }).click();
+	expect(load).toHaveBeenLastCalledWith({ page: 2, q: '', sort: 'name' });
+});
+
+test('removes a member from the role once confirmed, then reloads', async () => {
+	const load = vi.fn(found);
+	const onRemove = vi.fn(async () => {});
+	const screen = render(RoleMembers, { props: { load, memberHref, onRemove } });
+	await screen.getByRole('button', { name: 'More for Person 1' }).click();
+	await page.getByRole('menuitem', { name: 'Remove from role' }).click();
+	await page.getByRole('button', { name: 'Remove', exact: true }).click();
+	await expect.poll(() => load.mock.calls.length).toBe(2);
+	expect(onRemove).toHaveBeenCalledWith(person);
+});
+
+test('shows why the members could not be loaded', async () => {
+	const load = async () => {
+		throw new Error('nope');
+	};
+	const screen = render(RoleMembers, { props: { load, memberHref, onRemove: vi.fn() } });
+	await expect.element(screen.getByRole('alert')).toBeVisible();
+});

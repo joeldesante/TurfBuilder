@@ -15,9 +15,36 @@
 	});
 
 	const sampleMembers = [
-		{ id: '1', name: 'Alice Johnson', email: 'alice@example.com' },
-		{ id: '2', name: 'Bob Smith', email: 'bob@example.com' },
-		{ id: '3', name: 'Carol White', email: 'carol@example.com' }
+		{
+			id: '1',
+			member_id: 'm1',
+			name: 'Alice Johnson',
+			email: 'alice@example.com',
+			joined_at: new Date('2026-03-01T15:30:00Z'),
+			account_created_at: new Date('2025-11-11T09:00:00Z'),
+			roles: ['Administrator', 'Organizer'],
+			last_active_day: '2026-12-30'
+		},
+		{
+			id: '2',
+			member_id: 'm2',
+			name: 'Bob Smith',
+			email: 'bob@example.com',
+			joined_at: new Date('2026-03-02T15:30:00Z'),
+			account_created_at: new Date('2025-11-12T09:00:00Z'),
+			roles: ['Canvass Lead'],
+			last_active_day: '2026-12-12'
+		},
+		{
+			id: '3',
+			member_id: 'm3',
+			name: 'Carol White',
+			email: 'carol@example.com',
+			joined_at: new Date('2026-03-03T15:30:00Z'),
+			account_created_at: new Date('2025-11-13T09:00:00Z'),
+			roles: [],
+			last_active_day: null
+		}
 	];
 
 	const sampleLinks = [

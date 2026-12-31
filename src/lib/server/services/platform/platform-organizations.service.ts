@@ -491,6 +491,14 @@ export async function transferOwnership(
 			[orgId, memberId]
 		);
 		await client.query(`UPDATE auth.member SET role = 'owner' WHERE id = $1`, [memberId]);
+		// The database only hands out roles when a member is added, not on a change.
+		await client.query(
+			`INSERT INTO public.abac_role_member (role_id, user_id, organization_id)
+			 SELECT id, $2, $1 FROM public.abac_role
+			 WHERE organization_id = $1 AND system_key = 'admin'
+			 ON CONFLICT DO NOTHING`,
+			[orgId, target.user_id]
+		);
 
 		await audit(
 			userId,

@@ -98,7 +98,7 @@
 		getRowId,
 		empty = 'Nothing to show.',
 		label,
-		bordered = true,
+		bordered = false,
 		rowClass,
 		class: className = ''
 	}: Props = $props();

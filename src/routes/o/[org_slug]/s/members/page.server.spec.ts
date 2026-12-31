@@ -38,7 +38,7 @@ describe('members page load', () => {
 
 		const result = await load(event('3'));
 
-		expect(svc.listMembers).toHaveBeenCalledWith('u1', ORG_ID, 3);
+		expect(svc.listMembers).toHaveBeenCalledWith('u1', ORG_ID, 3, '', 'name');
 		expect(result).toMatchObject({ members, totalCount: 250, page: 3, pageSize: 100 });
 	});
 
@@ -47,5 +47,12 @@ describe('members page load', () => {
 
 		expect(svc.listInviteLinks).toHaveBeenCalledWith('u1', ORG_ID);
 		expect(result).toMatchObject({ inviteLinks: [{ id: 'l1' }], slugInviteEnabled: true });
+	});
+
+	it('passes the search and a known sort on', async () => {
+		const url = new URL('https://x/o/acme/s/members?q=%20al%20&sort=newest&page=2');
+		await load({ locals, url } as unknown as Parameters<typeof load>[0]);
+
+		expect(svc.listMembers).toHaveBeenCalledWith('u1', ORG_ID, 2, 'al', 'newest');
 	});
 });

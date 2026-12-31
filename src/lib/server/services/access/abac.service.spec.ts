@@ -424,3 +424,104 @@ describe('role policies', () => {
 		expect(allowed(0, 0, 'role:delete', true)).toBe(false);
 	});
 });
+
+describe('removing a member', () => {
+	/** The user holds a role of weight 2; the member asked about ranks `weight`. */
+	function holds(weight: number | null) {
+		mockClient.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('FROM public.abac_grant')) {
+				return { rows: [{ grantee_type: 'role', grantee_id: ROLE, actions: ['member:delete'] }] };
+			}
+			if (sql.includes('FROM auth.member m\n')) return { rows: [{ weight }] };
+			if (sql.includes('FROM public.abac_role_member')) {
+				return { rows: [{ role_id: ROLE, weight: 2, system_key: null }] };
+			}
+			return { rows: [] };
+		});
+	}
+
+	const remove = () => abacResource('member').require(USER, ORG, LIST, 'delete');
+
+	it.each([0, 2])('refuses one ranked %s, at or above the subject', async (weight) => {
+		holds(weight);
+		await expect(remove()).rejects.toMatchObject({ status: 403 });
+	});
+
+	it.each([5, null])('allows one ranked %s', async (weight) => {
+		holds(weight);
+		await expect(remove()).resolves.toBeUndefined();
+	});
+});
+
+describe('moving a role', () => {
+	/** Someone of rank 4 moves a role of weight `from` to the place weighing `to`. */
+	function moves(from: number, to: number) {
+		const role = new AbacResource(
+			'role-1',
+			[new AbacResourceGrantee('mine', 'role', ['role:update'])],
+			new Map<string, unknown>([
+				['weight', from],
+				['new_weight', to]
+			])
+		);
+		const subject = new AbacSubject('u1', ['mine'], 4);
+		return isActionAllowed(loadAbacPolicies(), subject, role, 'role:update');
+	}
+
+	it('refuses one from below that would pass the subject', () => {
+		expect(moves(7, 4)).toBe(false);
+		expect(moves(7, 2)).toBe(false);
+	});
+
+	it('allows moves that stay below the subject, and the subject’s own role moving down', () => {
+		expect(moves(7, 5)).toBe(true);
+		expect(moves(5, 9)).toBe(true);
+		expect(moves(4, 7)).toBe(true);
+	});
+});
+
+describe('assigning a role', () => {
+	/** A subject of rank 2, granted role:assign, on a role ranked `weight`. */
+	function assignable(weight: number) {
+		const role = new AbacResource(
+			'role-1',
+			[new AbacResourceGrantee('mine', 'role', ['role:assign'])],
+			new Map<string, unknown>([['weight', weight]])
+		);
+		const subject = new AbacSubject('u1', ['mine'], 2);
+		return isActionAllowed(loadAbacPolicies(), subject, role, 'role:assign');
+	}
+
+	it('lets the owner assign their own rank', () => {
+		const role = new AbacResource(
+			'role-1',
+			[new AbacResourceGrantee('mine', 'role', ['role:assign'])],
+			new Map<string, unknown>([['weight', 0]])
+		);
+		const owner = new AbacSubject('u1', ['mine'], 0, true);
+		expect(isActionAllowed(loadAbacPolicies(), owner, role, 'role:assign')).toBe(true);
+	});
+
+	it('keeps the owner from leaving the Administrator role, and only that', () => {
+		const may = (builtIn: boolean, attributes: [string, boolean][]) =>
+			isActionAllowed(
+				loadAbacPolicies(),
+				new AbacSubject('u1', ['mine'], 0, true),
+				new AbacResource(
+					'role-1',
+					[new AbacResourceGrantee('mine', 'role', ['role:assign'])],
+					new Map<string, unknown>([['weight', 0], ['built_in', builtIn], ...attributes])
+				),
+				'role:assign'
+			);
+		expect(may(true, [['removing_self', true]])).toBe(false);
+		expect(may(false, [['removing_self', true]])).toBe(true);
+		expect(may(true, [])).toBe(true);
+	});
+
+	it('reaches only roles ranked below the subject', () => {
+		expect(assignable(1)).toBe(false);
+		expect(assignable(2)).toBe(false);
+		expect(assignable(3)).toBe(true);
+	});
+});

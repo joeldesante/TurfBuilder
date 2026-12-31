@@ -51,7 +51,8 @@ export const policiesEnvironment = new Environment()
 		fields: {
 			uuid: 'string',
 			roles: 'list<string>',
-			rank: 'double'
+			rank: 'double',
+			owner: 'bool'
 		},
 		ctor: AbacSubject
 	})
@@ -94,11 +95,24 @@ export interface AbacHandle<Verb extends string> {
 	 * Throws unless the user may perform `verb` on the resource. A null
 	 * `resourceId` checks the type as a whole (listing, creating), where only
 	 * grants on every resource of the type count. A denied `read` of one
-	 * resource answers 404, anything else denied 403.
+	 * resource answers 404, anything else denied 403. `context` adds attributes
+	 * about the request itself, such as where a role is being moved to.
 	 */
-	require(userId: string, orgId: string, resourceId: string | null, verb: Verb): Promise<void>;
+	require(
+		userId: string,
+		orgId: string,
+		resourceId: string | null,
+		verb: Verb,
+		context?: Record<string, unknown>
+	): Promise<void>;
 	/** Whether `require` would pass, for showing only what the user may see. */
-	can(userId: string, orgId: string, resourceId: string | null, verb: Verb): Promise<boolean>;
+	can(
+		userId: string,
+		orgId: string,
+		resourceId: string | null,
+		verb: Verb,
+		context?: Record<string, unknown>
+	): Promise<boolean>;
 	/**
 	 * Grants `verbs` on one resource (or, with a null `resourceId`, on every
 	 * resource of the type) inside the caller's transaction, adding to any

@@ -40,7 +40,7 @@ export const ROLE_PERMISSIONS: Record<string, RolePermission> = {
 	'member.delete': { type: 'member', verbs: ['delete'], requires: 'member.read' },
 	'invite_link.manage': { type: 'invite_link', verbs: ['create', 'read', 'delete'] },
 	'invite_link.update': { type: 'invite_link', verbs: ['update'], requires: 'invite_link.manage' },
-	'role.manage': { type: 'role', verbs: ['create', 'read', 'update', 'delete'] }
+	'role.manage': { type: 'role', verbs: ['create', 'read', 'update', 'delete', 'assign'] }
 };
 
 /** Switches that are saved with another one and have none of their own. */

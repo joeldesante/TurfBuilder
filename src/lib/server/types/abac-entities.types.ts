@@ -11,7 +11,9 @@ export class AbacSubject {
 		public uuid: string,
 		public roles: Array<string>, // Array of UUID's
 		/** The lowest weight among the roles held, so 0 is highest. Huge for someone with no ranked role. */
-		public rank: number = Number.MAX_SAFE_INTEGER
+		public rank: number = Number.MAX_SAFE_INTEGER,
+		/** Whether they own the organization. */
+		public owner: boolean = false
 	) {}
 }
 

@@ -22,15 +22,19 @@
 		weight,
 		system_key: null,
 		editable: true,
+		deletable: true,
 		permissions: []
 	});
-	const admin: Role = { ...role('0', 'Admin', 0), system_key: 'admin', editable: false };
+	const admin: Role = { ...role('0', 'Administrator', 0), system_key: 'admin', editable: false, deletable: false };
 
 	const actions = {
 		onCreate: async () => role(crypto.randomUUID(), 'New role', 9),
 		onUpdate: async () => {},
 		onDelete: async () => {},
 		onReorder: async () => {},
+		memberHref: () => '#',
+		onRemoveMember: async () => {},
+		onLoadMembers: async () => ({ items: [], totalCount: 0, page: 1, pageSize: 100 }),
 		onSetPermission: async () => {}
 	};
 </script>

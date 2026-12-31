@@ -34,7 +34,8 @@ const ATTRIBUTE_LOADERS: Record<
 > = {
 	turf: (client, orgId, turfId) => loadExpiry(client, 'universe.turf', orgId, turfId),
 	list: (client, orgId, listId) => loadExpiry(client, 'universe.list', orgId, listId),
-	role: loadRoleRank
+	role: loadRoleRank,
+	member: loadMemberRank
 };
 
 export function loadAbacPolicies(): Array<AbacPolicy> {
@@ -219,18 +220,45 @@ async function loadRoleRank(
 }
 
 /**
+ * How high a member ranks: the lowest weight among their roles. No attributes
+ * for someone with no ranked role, so anyone may reach them.
+ */
+async function loadMemberRank(
+	client: PoolClient,
+	orgId: string,
+	memberId: string
+): Promise<Map<string, unknown>> {
+	const result = await client.query<{ weight: number | null }>(
+		`SELECT MIN(r.weight) AS weight
+		 FROM auth.member m
+		 JOIN public.abac_role_member rm
+		   ON rm.user_id = m.user_id AND rm.organization_id = m.organization_id
+		 JOIN public.abac_role r
+		   ON r.id = rm.role_id AND r.organization_id = rm.organization_id
+		 WHERE m.id = $1 AND m.organization_id = $2 AND r.system_key IS DISTINCT FROM 'everyone'`,
+		[memberId, orgId]
+	);
+	const weight = result.rows[0]?.weight;
+	return typeof weight === 'number' ? new Map([['weight', weight]]) : new Map();
+}
+
+/**
  * The roles the user holds in the org, and the rank they give. Every member
  * holds 'everyone', which ranks nobody.
  */
-function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank: number }> {
+function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank: number; owner: boolean }> {
 	return memoized(`roles:${orgId}:${userId}`, () =>
 		withOrgTransaction(orgId, async (client) => {
 			const result = await client.query<{
 				role_id: string;
 				weight: number;
 				system_key: string | null;
+				owner: boolean;
 			}>(
-				`SELECT m.role_id, r.weight, r.system_key
+				`SELECT m.role_id, r.weight, r.system_key,
+				        EXISTS (SELECT 1 FROM auth.member am
+				                 WHERE am.organization_id = m.organization_id AND am.user_id = m.user_id
+				                   AND 'owner' = ANY(string_to_array(replace(am.role, ' ', ''), ','))) AS owner
 				 FROM public.abac_role_member m
 				 JOIN public.abac_role r ON r.id = m.role_id AND r.organization_id = m.organization_id
 				 WHERE m.organization_id = $1 AND m.user_id = $2`,
@@ -241,7 +269,8 @@ function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank
 			);
 			return {
 				ids: result.rows.map((row) => row.role_id),
-				rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights)
+				rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights),
+				owner: result.rows.some((row) => row.owner === true)
 			};
 		})
 	);
@@ -252,7 +281,8 @@ async function decide(
 	orgId: string,
 	type: string,
 	resourceId: string | null,
-	action: string
+	action: string,
+	context: Record<string, unknown> = {}
 ): Promise<boolean> {
 	const [grants, held, attributes] = await Promise.all([
 		loadGrants(orgId, type, resourceId),
@@ -261,10 +291,10 @@ async function decide(
 	]);
 
 	return evaluate(
-		new AbacSubject(userId, held.ids, held.rank),
+		new AbacSubject(userId, held.ids, held.rank, held.owner),
 		resourceId ?? `${type}:*`,
 		grants,
-		attributes,
+		new Map([...attributes, ...Object.entries(context)]),
 		action
 	);
 }
@@ -300,16 +330,21 @@ function evaluate(
 export function abacResource<Extra extends string = never>(
 	type: string
 ): AbacHandle<CrudVerb | Extra> {
-	const can = (userId: string, orgId: string, resourceId: string | null, verb: string) =>
-		decide(userId, orgId, type, resourceId, `${type}:${verb}`);
+	const can = (
+		userId: string,
+		orgId: string,
+		resourceId: string | null,
+		verb: string,
+		context?: Record<string, unknown>
+	) => decide(userId, orgId, type, resourceId, `${type}:${verb}`, context);
 
 	return {
 		type,
 
 		can,
 
-		async require(userId, orgId, resourceId, verb) {
-			if (await can(userId, orgId, resourceId, verb)) return;
+		async require(userId, orgId, resourceId, verb, context) {
+			if (await can(userId, orgId, resourceId, verb, context)) return;
 			const action = `${type}:${verb}`;
 
 			logger.info({ organizationId: orgId, action }, 'Access denied by policy');
