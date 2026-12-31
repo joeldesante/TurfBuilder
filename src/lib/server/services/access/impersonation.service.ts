@@ -48,10 +48,15 @@ export async function startImpersonation(
 	// record. If the record cannot be written, end the session: no
 	// impersonation runs unrecorded.
 	try {
-		await audit(userId, 'user.impersonate.start', { type: 'user', id: targetId }, {
-			name: target.rows[0].name,
-			email: target.rows[0].email
-		});
+		await audit(
+			userId,
+			'user.impersonate.start',
+			{ type: 'user', id: targetId },
+			{
+				name: target.rows[0].name,
+				email: target.rows[0].email
+			}
+		);
 	} catch (e) {
 		await POOL.query(`DELETE FROM auth.session WHERE id = $1`, [result.sessionId]).catch(() => {});
 		throw e;
@@ -79,7 +84,8 @@ export async function stopImpersonation(
 		await auth.api.stopImpersonating({ headers });
 	} catch (e) {
 		const status = statusOf(e);
-		if (status && status < 500) throw error(409, 'The impersonation could not be ended. Sign out and sign in again.');
+		if (status && status < 500)
+			throw error(409, 'The impersonation could not be ended. Sign out and sign in again.');
 		throw e;
 	}
 
