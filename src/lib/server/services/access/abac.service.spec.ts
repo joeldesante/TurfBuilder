@@ -132,7 +132,7 @@ describe('require', () => {
 		await surveys.require(USER, ORG, SURVEY, 'read').catch(() => {});
 		const [sql, values] = queriesOf('FROM public.abac_grant')[0];
 		expect(sql).toContain(`resource_type IN ($2, '*')`);
-		expect(values).toEqual([ORG, 'survey', SURVEY]);
+		expect(values).toEqual([ORG, 'survey', SURVEY, null]);
 	});
 });
 
@@ -523,5 +523,70 @@ describe('assigning a role', () => {
 		expect(assignable(1)).toBe(false);
 		expect(assignable(2)).toBe(false);
 		expect(assignable(3)).toBe(true);
+	});
+});
+
+describe('allow, deny and inherit', () => {
+	const EVERYONE = 'e0000000-0000-0000-0000-000000000001';
+	const BUCKET = 'b0000000-0000-0000-0000-000000000001';
+	const OTHER = 'a0000000-0000-0000-0000-000000000002';
+
+	type Row = Partial<Grant> & { denied?: string[]; bucket_id?: string };
+	const role = (grantee_id: string, row: Row) => ({
+		grantee_type: 'role',
+		grantee_id,
+		actions: [],
+		denied: [],
+		...row
+	});
+	const member = (row: Row) => ({ ...role(USER, row), grantee_type: 'user' });
+	const allow = { actions: ['list:read'] };
+	const deny = { denied: ['list:read'] };
+
+	/** Whether someone holding ROLE, OTHER and Everyone may read lists in the bucket. */
+	function may(grants: unknown[], admin = false) {
+		mockClient.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('FROM public.abac_grant')) return { rows: grants };
+			if (sql.includes('FROM public.abac_role_member')) {
+				return {
+					rows: [
+						{ role_id: ROLE, weight: 1, system_key: null },
+						{ role_id: OTHER, weight: 2, system_key: admin ? 'admin' : null },
+						{ role_id: EVERYONE, weight: 0, system_key: 'everyone' }
+					]
+				};
+			}
+			return { rows: [] };
+		});
+		return lists.can(USER, ORG, null, 'read', { bucket_id: BUCKET });
+	}
+
+	it('lets an allow beat a deny between roles', async () => {
+		expect(await may([role(ROLE, deny), role(OTHER, allow)])).toBe(true);
+	});
+
+	it('lets a role override what Everyone is set to, both ways', async () => {
+		expect(await may([role(EVERYONE, allow), role(ROLE, deny)])).toBe(false);
+		expect(await may([role(EVERYONE, deny), role(ROLE, allow)])).toBe(true);
+	});
+
+	it('lets a bucket setting override the organization one, both ways', async () => {
+		expect(await may([role(ROLE, allow), role(ROLE, { ...deny, bucket_id: BUCKET })])).toBe(false);
+		expect(await may([role(ROLE, deny), role(ROLE, { ...allow, bucket_id: BUCKET })])).toBe(true);
+	});
+
+	it('lets a member setting override their roles, both ways', async () => {
+		const bucket = { bucket_id: BUCKET };
+		expect(await may([role(ROLE, { ...allow, ...bucket }), member({ ...deny, ...bucket })])).toBe(
+			false
+		);
+		expect(await may([role(ROLE, { ...deny, ...bucket }), member({ ...allow, ...bucket })])).toBe(
+			true
+		);
+	});
+
+	it('never denies an administrator', async () => {
+		const grants = [role(OTHER, { actions: ['*'] }), member({ ...deny, bucket_id: BUCKET })];
+		expect(await may(grants, true)).toBe(true);
 	});
 });

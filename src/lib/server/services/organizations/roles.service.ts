@@ -79,7 +79,8 @@ export async function listRoles(userId: string, orgId: string): Promise<Role[]> 
 			actions: string[];
 		}>(
 			`SELECT grantee_id, resource_type, actions FROM public.abac_grant
-			 WHERE organization_id = $1 AND grantee_type = 'role' AND resource_id IS NULL`,
+			 WHERE organization_id = $1 AND grantee_type = 'role' AND resource_id IS NULL
+			   AND bucket_id IS NULL`,
 			[orgId]
 		);
 		const held = new Set(
@@ -320,7 +321,8 @@ export async function setRolePermission(
 			const result = await client.query(
 				`SELECT 1 FROM public.abac_grant
 				 WHERE organization_id = $1 AND resource_type = $2 AND resource_id IS NULL
-				   AND grantee_type = 'role' AND grantee_id = $3 AND actions @> $4::text[]`,
+				   AND bucket_id IS NULL AND grantee_type = 'role' AND grantee_id = $3
+				   AND actions @> $4::text[]`,
 				[orgId, needed.type, roleId, needed.verbs.map((verb) => `${needed.type}:${verb}`)]
 			);
 			if (!result.rowCount) throw error(409, 'Turn on the setting above this one first.');
@@ -355,7 +357,7 @@ async function holdsRole(userId: string, orgId: string, roleId: string): Promise
 		client.query<{ resource_type: string; actions: string[] }>(
 			`SELECT resource_type, actions FROM public.abac_grant
 			 WHERE organization_id = $1 AND grantee_type = 'role' AND grantee_id = $2
-			   AND resource_id IS NULL`,
+			   AND resource_id IS NULL AND bucket_id IS NULL`,
 			[orgId, roleId]
 		)
 	);

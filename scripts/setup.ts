@@ -219,7 +219,7 @@ async function grantSystemAccess(db: pg.Pool | pg.PoolClient, userId: string): P
 	await db.query(
 		`INSERT INTO public.abac_grant (organization_id, resource_type, grantee_type, grantee_id, actions)
 		 VALUES (NULL, '*', 'user', $1, ARRAY['*'])
-		 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+		 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
 		 DO UPDATE SET actions = EXCLUDED.actions`,
 		[userId]
 	);

@@ -43,7 +43,10 @@ export const policiesEnvironment = new Environment()
 		fields: {
 			uuid: 'string',
 			type: 'string',
-			authorizedActions: 'list<string>'
+			authorizedActions: 'list<string>',
+			deniedActions: 'list<string>',
+			inBucket: 'bool',
+			onResource: 'bool'
 		},
 		ctor: AbacResourceGrantee
 	})
@@ -52,7 +55,9 @@ export const policiesEnvironment = new Environment()
 			uuid: 'string',
 			roles: 'list<string>',
 			rank: 'double',
-			owner: 'bool'
+			owner: 'bool',
+			admin: 'bool',
+			everyone: 'string'
 		},
 		ctor: AbacSubject
 	})
@@ -82,6 +87,12 @@ export interface AbacGrantRow {
 	grantee_type: 'user' | 'role';
 	grantee_id: string;
 	actions: string[];
+	/** Actions this grant takes away. */
+	denied?: string[];
+	/** Set when the grant is about one resource. */
+	resource_id?: string | null;
+	/** Set when the grant only counts inside one bucket. */
+	bucket_id?: string | null;
 }
 
 /**

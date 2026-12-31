@@ -126,21 +126,26 @@ function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
 	return value;
 }
 
-/** Grants on this resource and on every resource of its type (or of every type). */
+/**
+ * Grants on this resource and on every resource of its type (or of every type),
+ * with those of the bucket the check is inside, if any.
+ */
 function loadGrants(
 	orgId: string,
 	type: string,
-	resourceId: string | null
+	resourceId: string | null,
+	bucketId: string | null
 ): Promise<AbacGrantRow[]> {
-	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}`, () =>
+	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}:${bucketId ?? '-'}`, () =>
 		withOrgTransaction(orgId, async (client) => {
 			const result = await client.query<AbacGrantRow>(
-				`SELECT grantee_type, grantee_id, actions
+				`SELECT grantee_type, grantee_id, actions, denied, resource_id, bucket_id
 				 FROM public.abac_grant
 				 WHERE organization_id = $1
 				   AND resource_type IN ($2, '*')
-				   AND (resource_id IS NULL OR resource_id = $3)`,
-				[orgId, type, resourceId]
+				   AND (resource_id IS NULL OR resource_id = $3)
+				   AND (bucket_id IS NULL OR bucket_id = $4)`,
+				[orgId, type, resourceId, bucketId]
 			);
 			return result.rows;
 		})
@@ -242,11 +247,20 @@ async function loadMemberRank(
 	return typeof weight === 'number' ? new Map([['weight', weight]]) : new Map();
 }
 
+interface HeldRoles {
+	ids: string[];
+	rank: number;
+	owner: boolean;
+	/** The role every member holds, or '' for none. */
+	everyoneId: string;
+	admin: boolean;
+}
+
 /**
  * The roles the user holds in the org, and the rank they give. Every member
  * holds 'everyone', which ranks nobody.
  */
-function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank: number; owner: boolean }> {
+function loadRoles(orgId: string, userId: string): Promise<HeldRoles> {
 	return memoized(`roles:${orgId}:${userId}`, () =>
 		withOrgTransaction(orgId, async (client) => {
 			const result = await client.query<{
@@ -270,7 +284,9 @@ function loadRoles(orgId: string, userId: string): Promise<{ ids: string[]; rank
 			return {
 				ids: result.rows.map((row) => row.role_id),
 				rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights),
-				owner: result.rows.some((row) => row.owner === true)
+				owner: result.rows.some((row) => row.owner === true),
+				everyoneId: result.rows.find((row) => row.system_key === 'everyone')?.role_id ?? '',
+				admin: result.rows.some((row) => row.system_key === 'admin')
 			};
 		})
 	);
@@ -284,14 +300,17 @@ async function decide(
 	action: string,
 	context: Record<string, unknown> = {}
 ): Promise<boolean> {
+	// A bucket is inside itself; anything else says which one it is in.
+	const bucketId =
+		type === 'bucket' ? resourceId : ((context.bucket_id as string | undefined) ?? null);
 	const [grants, held, attributes] = await Promise.all([
-		loadGrants(orgId, type, resourceId),
+		loadGrants(orgId, type, resourceId, bucketId),
 		loadRoles(orgId, userId),
 		loadAttributes(orgId, type, resourceId)
 	]);
 
 	return evaluate(
-		new AbacSubject(userId, held.ids, held.rank, held.owner),
+		new AbacSubject(userId, held.ids, held.rank, held.owner, held.admin, held.everyoneId),
 		resourceId ?? `${type}:*`,
 		grants,
 		new Map([...attributes, ...Object.entries(context)]),
@@ -309,7 +328,17 @@ function evaluate(
 ): boolean {
 	const resource = new AbacResource(
 		resourceId,
-		grants.map((g) => new AbacResourceGrantee(g.grantee_id, g.grantee_type, g.actions)),
+		grants.map(
+			(g) =>
+				new AbacResourceGrantee(
+					g.grantee_id,
+					g.grantee_type,
+					g.actions,
+					g.denied ?? [],
+					!!g.bucket_id,
+					!!g.resource_id
+				)
+		),
 		attributes
 	);
 	return isActionAllowed(POLICIES, subject, resource, action);
@@ -358,7 +387,7 @@ export function abacResource<Extra extends string = never>(
 				`INSERT INTO public.abac_grant
 				   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
 				 VALUES ($1, $2, $3, $4, $5, $6)
-				 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+				 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
 				 DO UPDATE SET actions = ARRAY(
 				   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
 				 )`,
@@ -405,7 +434,7 @@ export function abacSystemResource<Extra extends string = never>(
 				`INSERT INTO public.abac_grant
 				   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
 				 VALUES (NULL, $1, NULL, 'user', $2, $3)
-				 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+				 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
 				 DO UPDATE SET actions = ARRAY(
 				   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
 				 )`,
@@ -441,7 +470,7 @@ export async function grantRoleActions(
 		`INSERT INTO public.abac_grant
 		   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
 		 VALUES ($1, $2, NULL, 'role', $3, $4)
-		 ON CONFLICT (organization_id, resource_type, resource_id, grantee_type, grantee_id)
+		 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
 		 DO UPDATE SET actions = ARRAY(
 		   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
 		 )`,
@@ -459,12 +488,13 @@ export async function revokeRoleActions(
 	verbs: string[]
 ): Promise<void> {
 	const target = `organization_id = $1 AND resource_type = $2 AND resource_id IS NULL
-		   AND grantee_type = 'role' AND grantee_id = $3`;
+		   AND bucket_id IS NULL AND grantee_type = 'role' AND grantee_id = $3`;
 	const values = [orgId, type, roleId, verbs.map((verb) => `${type}:${verb}`)];
 
 	// The delete goes first: a grant may not be left holding an empty list.
 	await client.query(
-		`DELETE FROM public.abac_grant WHERE ${target} AND actions <@ $4::text[]`,
+		`DELETE FROM public.abac_grant
+		 WHERE ${target} AND actions <@ $4::text[] AND cardinality(denied) = 0`,
 		values
 	);
 	await client.query(

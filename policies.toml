@@ -9,6 +9,8 @@
 #                                      no ranked role.
 #
 #     subject.owner      bool          Whether they own the organization.
+#     subject.admin      bool          Whether they hold the Administrator role.
+#     subject.everyone   string        Id of the Everyone role.
 #
 #   resource  The resource the action targets.
 #     resource.uuid      string        Resource id.
@@ -16,6 +18,9 @@
 #       grantee.uuid               string        User or role id.
 #       grantee.type               string        "user" or "role".
 #       grantee.authorizedActions  list<string>  Actions this grantee may perform; "*" means all.
+#       grantee.deniedActions      list<string>  Actions set to Deny.
+#       grantee.inBucket           bool          Only counts inside one bucket.
+#       grantee.onResource         bool          About one resource, not the whole type.
 #     resource.attributes map<string, dyn>  Facts about this one resource, by type
 #                                           (ATTRIBUTE_LOADERS in abac.service.ts).
 #                                           Empty for a type-level check, so test
@@ -45,6 +50,31 @@ name = "Subject may act upon resources they are granted through an assigned role
 effect = "allow"
 actions = ["*"]
 condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && (action in g.authorizedActions || "*" in g.authorizedActions))'
+
+# Allow, Deny and Inherit. A grant can deny an action on the roles page or on a
+# bucket. How specific a grant is, most specific first:
+#
+#   0  about one resource
+#   1, 2, 3  inside a bucket: the member, their roles, Everyone
+#   4, 5, 6  across the organization: the member, their roles, Everyone
+#
+# The most specific level that says anything decides, and an allow there beats a
+# deny. So a deny holds only if nothing as specific, or more, allows the action.
+# A level that says nothing is inherited. Administrators are never denied.
+[[policy]]
+name = "Subject may not do what is set to Deny for them"
+effect = "deny"
+actions = ["*"]
+condition = '''
+!subject.admin && resource.grantees.exists(d,
+	(d.type == "user" ? d.uuid == subject.uuid : d.uuid in subject.roles)
+	&& action in d.deniedActions
+	&& !resource.grantees.exists(a,
+		(a.type == "user" ? a.uuid == subject.uuid : a.uuid in subject.roles)
+		&& (action in a.authorizedActions || "*" in a.authorizedActions)
+		&& (a.onResource ? 0 : (a.inBucket ? 1 : 4) + (a.type == "user" ? 0 : a.uuid == subject.everyone ? 2 : 1))
+			<= (d.onResource ? 0 : (d.inBucket ? 1 : 4) + (d.type == "user" ? 0 : d.uuid == subject.everyone ? 2 : 1))))
+'''
 
 # Joining a turf by its code grants turf:read and turf:canvass for good. Once
 # the turf expires those grants stop working. Organizers who still need the
