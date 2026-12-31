@@ -98,6 +98,7 @@ Lists and turfs are snapshots: their entries and doors show the contact and addr
 
 | Method | Path | Permission |
 |---|---|---|
+| GET | /api/v1/buckets/[bucket_id]/report | response.read, turf.read |
 | GET, POST | /api/v1/lists/[list_id]/turfs | staff, turf.create |
 | GET | /api/v1/lists/[list_id]/locations | staff |
 | GET | /api/v1/turfs/[turf_id] | staff |
