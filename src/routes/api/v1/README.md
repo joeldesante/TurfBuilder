@@ -98,6 +98,7 @@ Lists and turfs are snapshots: their entries and doors show the contact and addr
 
 | Method | Path | Permission |
 |---|---|---|
+| GET | /api/v1/buckets/[bucket_id]/report | response.read, turf.read |
 | GET, POST | /api/v1/lists/[list_id]/turfs | staff, turf.create |
 | GET | /api/v1/lists/[list_id]/locations | staff |
 | GET | /api/v1/turfs/[turf_id] | staff |
@@ -122,7 +123,6 @@ Location photos are private objects. The browser asks for an upload link, sends 
 |---|---|---|
 | GET | /api/v1/organizations/[organization_id]/search | staff; each kind needs its read permission |
 | GET | /api/v1/organizations/[organization_id]/universe-stats | staff |
-| GET | /api/v1/surveys/[survey_id]/results | response.read |
 
 ## Infrastructure endpoints
 
