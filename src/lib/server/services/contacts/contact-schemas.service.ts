@@ -66,8 +66,8 @@ const FIELD_NAME_TAKEN = 'Field names must be different, whatever their capital 
 /** Longest search text used; more is cut off rather than refused. */
 export const MAX_SEARCH_LENGTH = 200;
 
-/** The joins every contact list reads, so search can see the identifier and the address. */
-const CONTACT_FROM = `
+/** The joins every contact list reads, so search can see the identifier and the address. Internal to services. */
+export const CONTACT_FROM = `
 	FROM universe.org_contact c
 	LEFT JOIN universe.contact_schema cs ON cs.id = c.schema_id AND cs.org_id = c.org_id
 	${currentAddressLeftJoin('c', 'a')}`;
@@ -401,9 +401,9 @@ function escapeLike(text: string): string {
  * to a schema, a search, and filters. The caller adds its own placeholders with
  * `param()`, which continues the numbering. The filters are compiled by the same
  * code that builds buckets, then used as a subquery on the current contact
- * versions.
+ * versions. Internal to services.
  */
-function contactWhere(
+export function contactWhere(
 	orgId: string,
 	schemaId: string | null,
 	options: ContactListOptions
