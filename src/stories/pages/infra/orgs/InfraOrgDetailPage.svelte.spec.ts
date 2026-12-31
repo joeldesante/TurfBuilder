@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { describe, expect, test, vi } from 'vitest';
 import InfraOrgDetailPage, { type OrgActions } from './InfraOrgDetailPage.svelte';
-import { orgDetail, members, invitations, inviteLinks, pageOf } from './fixtures';
+import { orgDetail, members, inviteLinks, pageOf } from './fixtures';
 const base = { org: orgDetail, tab: 'overview' as const, members: pageOf(members) };
 
 function actions(): OrgActions {
@@ -20,7 +20,6 @@ function actions(): OrgActions {
 		remove: vi.fn(async () => {}),
 		restore: vi.fn(async () => {}),
 		removeMember: vi.fn(async () => {}),
-		cancelInvitation: vi.fn(async () => {}),
 		revokeLink: vi.fn(async () => {})
 	};
 }
@@ -115,19 +114,17 @@ describe('InfraOrgDetailPage', () => {
 		expect(a.removeMember).toHaveBeenCalledWith(members[1].memberId);
 	});
 
-	test('cancels an invitation and turns off a link', async () => {
+	test('turns off a link', async () => {
 		const a = actions();
 		const { getByRole } = render(InfraOrgDetailPage, {
 			props: {
 				...base,
 				tab: 'invitations',
-				invitations: { invitations, links: inviteLinks },
+				invitations: { links: inviteLinks },
 				actions: a
 			}
 		});
 
-		await getByRole('button', { name: /Cancel invitation for new.volunteer/ }).click();
-		expect(a.cancelInvitation).toHaveBeenCalledWith(invitations[0].id);
 		await getByRole('button', { name: /Turn off link/ }).click();
 		expect(a.revokeLink).toHaveBeenCalledWith(inviteLinks[0].id);
 	});

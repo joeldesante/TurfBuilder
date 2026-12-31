@@ -1,5 +1,4 @@
 import type {
-	OrgInvitation,
 	OrgInviteLink,
 	OrgMember,
 	PlatformOrgDetail,
@@ -14,7 +13,6 @@ export const orgRows: PlatformOrgRow[] = [
 		slug: 'riverside',
 		createdAt: '2026-02-01T10:00:00.000Z',
 		memberCount: 128,
-		pendingInvitations: 3,
 		owner: { id: 'a1b2c3d4-e5f6-4890-abcd-ef1234567801', name: 'Grace Hopper' },
 		lastActiveDay: '2026-10-19',
 		events30d: 2140,
@@ -27,7 +25,6 @@ export const orgRows: PlatformOrgRow[] = [
 		slug: 'old-town',
 		createdAt: '2025-11-20T10:00:00.000Z',
 		memberCount: 4,
-		pendingInvitations: 0,
 		owner: null,
 		lastActiveDay: '2026-03-02',
 		events30d: 0,
@@ -43,10 +40,17 @@ export const orgDetail: PlatformOrgDetail = {
 	deletedAt: null,
 	leaders: [
 		{ userId: orgRows[0].owner!.id, name: 'Grace Hopper', email: 'grace@example.com', owner: true },
-		{ userId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567803', name: 'Ada Lovelace', email: 'ada@example.com', owner: false }
+		{
+			userId: 'a1b2c3d4-e5f6-4890-abcd-ef1234567803',
+			name: 'Ada Lovelace',
+			email: 'ada@example.com',
+			owner: false
+		}
 	],
 	createdBy: { id: orgRows[0].owner!.id, name: 'Grace Hopper' },
-	plugins: [{ slug: 'rapid-response-alert-feed', enabled: true, installedAt: '2026-05-01T10:00:00.000Z' }],
+	plugins: [
+		{ slug: 'rapid-response-alert-feed', enabled: true, installedAt: '2026-05-01T10:00:00.000Z' }
+	],
 	counts: {
 		members: 128,
 		activeMembers30d: 41,
@@ -84,19 +88,13 @@ export const members: OrgMember[] = [
 	}
 ];
 
-export const invitations: OrgInvitation[] = [
-	{
-		id: 'c1b2c3d4-e5f6-4890-abcd-ef1234567801',
-		email: 'new.volunteer@example.com',
-		role: 'member',
-		status: 'pending',
-		inviterName: 'Grace Hopper',
-		createdAt: '2026-10-15T10:00:00.000Z'
-	}
-];
-
 export const inviteLinks: OrgInviteLink[] = [
-	{ id: 'Xk29dLq0', createdBy: 'Grace Hopper', createdAt: '2026-10-01T10:00:00.000Z', expiresAt: null }
+	{
+		id: 'Xk29dLq0',
+		createdBy: 'Grace Hopper',
+		createdAt: '2026-10-01T10:00:00.000Z',
+		expiresAt: null
+	}
 ];
 
 export function pageOf<T>(items: T[], pageSize = 100) {

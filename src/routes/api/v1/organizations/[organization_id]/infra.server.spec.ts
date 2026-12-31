@@ -1,4 +1,4 @@
-// The organization endpoints, and the flat ones for its members, invitations,
+// The organization endpoints, and the flat ones for its members,
 // and invite links. Each answers 401 signed out, 400 for a bad id or body, and
 // otherwise hands its input to the service.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -11,11 +11,10 @@ const svc = vi.hoisted(() => ({
 	unsuspendOrg: vi.fn(async () => undefined),
 	transferOwnership: vi.fn(async () => undefined),
 	listOrgMembers: vi.fn(async () => ({ items: [] })),
-	listOrgInvitations: vi.fn(async () => ({ invitations: [], links: [] })),
+	listOrgInvitations: vi.fn(async () => ({ links: [] })),
 	listOrgActivity: vi.fn(async () => ({ items: [] })),
 	listOrgAudit: vi.fn(async () => ({ items: [] })),
 	removeMember: vi.fn(async () => undefined),
-	cancelInvitation: vi.fn(async () => undefined),
 	revokeInviteLink: vi.fn(async () => undefined)
 }));
 const ORG = 'a1b2c3d4-e5f6-4890-abcd-ef1234567890';
@@ -55,7 +54,6 @@ import * as invitations from './invitations/+server';
 import * as activity from './activity-events/+server';
 import * as auditEvents from './audit-events/+server';
 import * as member from '../../members/[member_id]/+server';
-import * as invitation from '../../invitations/[invitation_id]/+server';
 import * as inviteLink from '../../invite-links/[invite_link_id]/+server';
 
 type Handler = (e: never) => Response | Promise<Response>;
@@ -130,14 +128,6 @@ describe('flat endpoints', () => {
 		const res = await call(member.DELETE, { member_id: MEMBER });
 		expect(svc.removeMember).toHaveBeenCalledWith('u1', MEMBER);
 		expect(res.status).toBe(204);
-	});
-
-	it('cancels an invitation', async () => {
-		await expect(call(invitation.DELETE, { invitation_id: 'x' })).rejects.toMatchObject({
-			status: 400
-		});
-		await call(invitation.DELETE, { invitation_id: MEMBER });
-		expect(svc.cancelInvitation).toHaveBeenCalledWith('u1', MEMBER);
 	});
 
 	it('revokes an invite link by its token id', async () => {

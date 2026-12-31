@@ -17,13 +17,21 @@ const denied = { status: 403 };
 
 const CASES: [string, string, () => Promise<unknown>][] = [
 	['audit_log:read', 'listAuditEvents', () => audit.listAuditEvents(U, {}, 1)],
-	['audit_log:read', 'listAuditEventsFor', () => audit.listAuditEventsFor(U, { type: 'user', id: T }, 1)],
+	[
+		'audit_log:read',
+		'listAuditEventsFor',
+		() => audit.listAuditEventsFor(U, { type: 'user', id: T }, 1)
+	],
 	['email_log:read', 'listEmailLog', () => emailLog.listEmailLog(U, {}, 1)],
 	['email_log:read', 'emailLogTemplates', () => emailLog.emailLogTemplates(U)],
 	['email_log:read', 'listUserEmails', () => users.listUserEmails(U, T, 1)],
 	['email_template:read', 'listEmailTemplates', () => templates.listEmailTemplates(U)],
 	['email_template:read', 'getEmailTemplate', () => templates.getEmailTemplate(U, 'k')],
-	['email_template:update', 'updateEmailTemplate', () => templates.updateEmailTemplate(U, 'k', { subject: 's', htmlBody: 'b' })],
+	[
+		'email_template:update',
+		'updateEmailTemplate',
+		() => templates.updateEmailTemplate(U, 'k', { subject: 's', htmlBody: 'b' })
+	],
 	['email_template:update', 'resetEmailTemplate', () => templates.resetEmailTemplate(U, 'k')],
 	['email_template:update', 'sendTemplateTest', () => templates.sendTemplateTest(U, 'k')],
 	['platform_organization:read', 'listOrgs', () => orgs.listOrgs(U, {}, 1)],
@@ -38,7 +46,6 @@ const CASES: [string, string, () => Promise<unknown>][] = [
 	['platform_organization:update', 'restoreOrg', () => orgs.restoreOrg(U, T)],
 	['platform_organization:update', 'transferOwnership', () => orgs.transferOwnership(U, T, T)],
 	['platform_organization:update', 'removeMember', () => orgs.removeMember(U, T)],
-	['platform_organization:update', 'cancelInvitation', () => orgs.cancelInvitation(U, T)],
 	['platform_organization:update', 'revokeInviteLink', () => orgs.revokeInviteLink(U, 'l')],
 	['platform_organization:delete', 'deleteOrg', () => orgs.deleteOrg(U, T, 's')],
 	['platform_user:read', 'listUsers', () => users.listUsers(U, {}, 1)],
@@ -58,14 +65,26 @@ const CASES: [string, string, () => Promise<unknown>][] = [
 	['platform_user:update', 'suspendUser', () => users.suspendUser(U, T, { reason: 'r' })],
 	['platform_user:update', 'unsuspendUser', () => users.unsuspendUser(U, T)],
 	['platform_user:delete', 'deleteUser', () => users.deleteUser(U, T, 'e')],
-	['platform_user:impersonate', 'startImpersonation', () => impersonation.startImpersonation(U, T, new Headers())],
-	['platform_metric:read', 'getPlatformMetric', () => metrics.getPlatformMetric(U, 'signups', '7d', 'day')],
+	[
+		'platform_user:impersonate',
+		'startImpersonation',
+		() => impersonation.startImpersonation(U, T, new Headers())
+	],
+	[
+		'platform_metric:read',
+		'getPlatformMetric',
+		() => metrics.getPlatformMetric(U, 'signups', '7d', 'day')
+	],
 	['platform_metric:read', 'getPlatformMetrics', () => metrics.getPlatformMetrics(U, '7d', 'day')],
 	['platform_metric:read', 'getPlatformOverview', () => metrics.getPlatformOverview(U)],
 	['system_health:read', 'getSystemHealth', () => health.getSystemHealth(U)],
 	['system_setting:update', 'sendTestMail', () => tests.sendTestMail(U)],
 	['system_setting:update', 'testStorageConnection', () => tests.testStorageConnection(U)],
-	['system_setting:update', 'setIntegrationEnabled', () => integrations.setIntegrationEnabled(U, 'x', true)]
+	[
+		'system_setting:update',
+		'setIntegrationEnabled',
+		() => integrations.setIntegrationEnabled(U, 'x', true)
+	]
 ];
 
 vi.mock('$env/dynamic/private', () => ({ env: {} }));

@@ -45,7 +45,7 @@ export const organizationStatusGuard = createAuthMiddleware(async (ctx) => {
 	};
 
 	if (!UNSCOPED.has(ctx.path)) await requireOpenOrganization(request, active);
-	await requireOrganizationEndpoint(request, session?.user.id ?? null, active);
+	await requireOrganizationEndpoint(request);
 });
 
 async function requireOpenOrganization(request: RequestShape, active: string | null) {

@@ -6,6 +6,7 @@ import { POOL } from '$lib/server/services/platform/database.service';
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 import { abacResource } from '$lib/server/services/access/abac.service';
+import type { OrganizationSummary } from '$lib/shared/types/organizations.types';
 import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations.types';
 import type { Organization, OrganizationInput } from '$lib/server/types/organizations.types';
 
@@ -25,6 +26,23 @@ const organizations = abacResource('organization');
 export async function isSlugAvailable(slug: string): Promise<boolean> {
 	const taken = await POOL.query(`SELECT 1 FROM auth.organization WHERE slug = $1`, [slug]);
 	return !taken.rowCount;
+}
+
+/**
+ * The organizations the caller belongs to, in the order they joined them. Ones
+ * deleted from the infra panel stay in the table but are left out.
+ *
+ * @abac-public only the caller's own memberships
+ */
+export async function listMyOrganizations(userId: string): Promise<OrganizationSummary[]> {
+	const result = await POOL.query<OrganizationSummary>(
+		`SELECT o.id, o.name, o.slug FROM auth.member m
+		   JOIN auth.organization o ON o.id = m.organization_id
+		  WHERE m.user_id = $1 AND o.deleted_at IS NULL
+		  ORDER BY m.created_at, o.id`,
+		[userId]
+	);
+	return result.rows;
 }
 
 /** Whether people may create organizations themselves (the `organizations.allow_creation` system setting). *

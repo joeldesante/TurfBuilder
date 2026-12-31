@@ -5,7 +5,6 @@ export interface PlatformOrgRow {
 	slug: string;
 	createdAt: string;
 	memberCount: number;
-	pendingInvitations: number;
 	/** An owner, for the list; an org can have several. */
 	owner: { id: string; name: string } | null;
 	/** The last day any member used the org (YYYY-MM-DD), or null. */
@@ -52,15 +51,6 @@ export interface OrgMember {
 	memberRole: string;
 	joinedAt: string;
 	lastActiveDay: string | null;
-}
-
-export interface OrgInvitation {
-	id: string;
-	email: string;
-	role: string | null;
-	status: string;
-	inviterName: string | null;
-	createdAt: string;
 }
 
 export interface OrgInviteLink {

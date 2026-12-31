@@ -14,6 +14,7 @@
 </svelte:head>
 
 <OrgPicker
+	organizations={data.organizations}
 	allowCreation={data.allowCreation}
 	name={data.user.name}
 	email={data.user.email}

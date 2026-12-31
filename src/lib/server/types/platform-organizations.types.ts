@@ -6,7 +6,6 @@ export interface OrgRowRecord {
 	suspended_at: Date | null;
 	deleted_at: Date | null;
 	member_count: string;
-	pending_invitations: string;
 	owner: { id: string; name: string } | null;
 	last_active_day: string | Date | null;
 	events_30d: string;

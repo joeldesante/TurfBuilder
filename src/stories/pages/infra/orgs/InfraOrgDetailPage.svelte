@@ -21,7 +21,6 @@
 		remove: (confirmSlug: string) => Promise<void>;
 		restore: () => Promise<void>;
 		removeMember: (memberId: string) => Promise<void>;
-		cancelInvitation: (invitationId: string) => Promise<void>;
 		revokeLink: (linkId: string) => Promise<void>;
 	}
 </script>
@@ -54,7 +53,6 @@
 	import type { Page } from '$lib/shared/utils/pagination.util';
 	import type { TimeSeries } from '$lib/shared/types/charts.types';
 	import type {
-		OrgInvitation,
 		OrgInviteLink,
 		OrgMember,
 		PlatformOrgDetail
@@ -67,7 +65,7 @@
 		tab: OrgTab;
 		/** The page of members; only loaded on the members tab. */
 		members?: Page<OrgMember> | null;
-		invitations?: { invitations: OrgInvitation[]; links: OrgInviteLink[] } | null;
+		invitations?: { links: OrgInviteLink[] } | null;
 		activity?: Page<ActivityEntry> | null;
 		audit?: Page<AuditEntry> | null;
 		/** Visits and active members over the last 90 days, for the overview chart. */
@@ -124,9 +122,8 @@
 		{ id: 'members', label: 'Members', href: '?tab=members', count: org.counts.members },
 		{
 			id: 'invitations',
-			label: 'Invitations',
-			href: '?tab=invitations',
-			count: org.pendingInvitations || undefined
+			label: 'Invite Links',
+			href: '?tab=invitations'
 		},
 		{ id: 'activity', label: 'Activity', href: '?tab=activity' },
 		{ id: 'audit', label: 'Audit', href: '?tab=audit' }
@@ -339,9 +336,7 @@
 					<li class="flex flex-wrap items-baseline justify-between gap-2 px-4 py-2.5 text-sm">
 						<a href={`/infra/users/${leader.userId}`} class="font-medium">{leader.name}</a>
 						<span class="text-on-surface-subtle">{leader.email}</span>
-						<span class="text-on-surface-subtle"
-							>{leader.owner ? 'Owner' : 'Administrator'}</span
-						>
+						<span class="text-on-surface-subtle">{leader.owner ? 'Owner' : 'Administrator'}</span>
 					</li>
 				{:else}
 					<li class="px-4 py-6 text-center text-sm text-on-surface-subtle">
@@ -449,37 +444,7 @@
 				{rowError}
 			</p>
 		{/if}
-		<section aria-label="Email invitations">
-			<h2 class="text-sm font-medium text-on-surface">Email invitations</h2>
-			<ul class="mt-2 divide-y divide-outline-subtle rounded-xl border border-outline-subtle">
-				{#each invitations?.invitations ?? [] as inv (inv.id)}
-					<li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
-						<div class="min-w-0">
-							<p class="font-medium text-on-surface">{inv.email}</p>
-							<p class="text-xs text-on-surface-subtle">
-								Invited {formatDate(inv.createdAt)}{inv.inviterName ? ` by ${inv.inviterName}` : ''}
-							</p>
-						</div>
-						{#if canManage}
-							<Button
-								size="sm"
-								variant="outline"
-								aria-label={`Cancel invitation for ${inv.email}`}
-								loading={rowBusy === inv.id}
-								onclick={() => rowAction(inv.id, () => actions.cancelInvitation(inv.id))}
-							>
-								Cancel
-							</Button>
-						{/if}
-					</li>
-				{:else}
-					<li class="px-4 py-6 text-center text-sm text-on-surface-subtle">
-						No pending invitations.
-					</li>
-				{/each}
-			</ul>
-		</section>
-		<section aria-label="Invite links" class="mt-6">
+		<section aria-label="Invite links">
 			<h2 class="text-sm font-medium text-on-surface">Invite links</h2>
 			<ul class="mt-2 divide-y divide-outline-subtle rounded-xl border border-outline-subtle">
 				{#each invitations?.links ?? [] as link (link.id)}

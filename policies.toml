@@ -426,25 +426,6 @@ effect = "deny"
 actions = ["auth_endpoint:use"]
 condition = '''
 !(has(resource.attributes.path) && resource.attributes.path in [
-	"/organization/create",
-	"/organization/update",
-	"/organization/leave",
-	"/organization/remove-member",
-	"/organization/invite-member",
-	"/organization/cancel-invitation",
-	"/organization/accept-invitation",
-	"/organization/reject-invitation",
-	"/organization/get-invitation",
-	"/organization/list-invitations",
-	"/organization/list-user-invitations",
-	"/organization/list-members",
-	"/organization/get-full-organization",
-	"/organization/get-organization",
-	"/organization/get-active-member",
-	"/organization/get-active-member-role",
-	"/organization/list",
-	"/organization/set-active",
-	"/organization/check-slug",
-	"/organization/has-permission"
+	"/organization/create"
 ])
 '''

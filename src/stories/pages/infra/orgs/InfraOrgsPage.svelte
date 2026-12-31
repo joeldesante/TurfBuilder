@@ -124,9 +124,6 @@
 
 {#snippet membersCell({ row: org }: { value: unknown; row: PlatformOrgRow })}
 	{org.memberCount.toLocaleString()}
-	{#if org.pendingInvitations > 0}
-		<span class="block text-xs text-on-surface-subtle">{org.pendingInvitations} invited</span>
-	{/if}
 {/snippet}
 
 {#snippet eventsCell({ row: org }: { value: unknown; row: PlatformOrgRow })}
