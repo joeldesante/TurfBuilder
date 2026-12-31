@@ -36,6 +36,8 @@ interface Bucket {
 	name: string;
 	slug: string;
 	filter?: BucketFilter;
+	/** This bucket's own answers, over the org-wide ones. */
+	access?: Partial<NavAccess>;
 }
 
 export function buildBucketNav(
@@ -129,7 +131,7 @@ export function buildStaffNav(
 						items: [
 							...buckets.map((b) => ({
 								label: b.name,
-								href: `/o/${orgSlug}/s/universe/buckets/${b.slug}${bucketSection(b, access)}`,
+								href: `/o/${orgSlug}/s/universe/buckets/${b.slug}${bucketSection(b, access && { ...access, ...b.access })}`,
 								icon: CircleIcon
 							})),
 							...(access?.createBucket === false

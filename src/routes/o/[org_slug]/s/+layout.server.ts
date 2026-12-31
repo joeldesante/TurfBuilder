@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { ruleRefusal } from '$lib/server/services/access/rules.service';
 import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
 import { getBucketNavigation } from '$lib/server/services/contacts/buckets.service';
 import { getNavAccess } from '$lib/server/services/access/nav-access.service';
@@ -16,7 +17,8 @@ export async function load({ locals, parent, cookies }) {
 		throw redirect(303, '/orgs');
 	}
 
-	if (!locals.user.emailVerified && !isEmailVerificationDisabled()) {
+	const verified = locals.user.emailVerified || isEmailVerificationDisabled();
+	if (ruleRefusal('verified_area:enter', { verified: !!verified })) {
 		throw redirect(303, '/auth/verify-email');
 	}
 

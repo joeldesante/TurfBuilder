@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { client } = vi.hoisted(() => ({ client: { query: vi.fn() } }));
 
-const changed = (mock: typeof grantRoleActions) =>
-	(mock.mock.calls as unknown as unknown[][]).map((call) => [call[3], call[4]]);
+const changed = () =>
+	(setRoleActions.mock.calls as unknown as unknown[][]).map((call) => [call[3], call[4], call[5]]);
 
 vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: (_org: string, run: (c: typeof client) => unknown) => run(client)
@@ -14,14 +14,10 @@ vi.mock('$lib/server/services/access/list-access.service', () => ({
 	requireMemberOrg: vi.fn(async () => ({ orgId: 'org-1', memberUserId: 'u2' }))
 }));
 
-import {
-	abacHandle,
-	grantRoleActions,
-	holdsAction,
-	revokeRoleActions
-} from '$lib/server/testing/abac.mock';
+import { abacHandle, holdsAction, setRoleActions } from '$lib/server/testing/abac.mock';
 import {
 	getRoleAbilities,
+	listRoleCandidates,
 	listRoleMembers,
 	listRoles,
 	reorderRoles,
@@ -29,9 +25,10 @@ import {
 	setRolePermission
 } from './roles.service';
 
-function stub({ parent = 1 } = {}) {
+/** `denied` is what the role's grants deny. */
+function stub(denied: string[] = []) {
 	client.query.mockImplementation(async (sql: string) => {
-		if (sql.includes('SELECT 1 FROM public.abac_grant')) return { rowCount: parent, rows: [] };
+		if (sql.includes('SELECT actions, denied')) return { rows: [{ actions: [], denied }] };
 		return { rowCount: 1, rows: [] };
 	});
 }
@@ -42,53 +39,52 @@ beforeEach(() => {
 });
 
 describe('setRolePermission', () => {
-	it('grants the actions of the switch', async () => {
-		await setRolePermission('u1', 'role-1', 'bucket.read', true);
+	it('allows the actions of the permission', async () => {
+		await setRolePermission('u1', 'role-1', 'bucket.read', 'allow');
 		expect(abacHandle('role').require).toHaveBeenCalledWith('u1', 'org-1', 'role-1', 'update');
-		expect(changed(grantRoleActions)).toEqual([['bucket', ['read']]]);
-	});
-
-	it('also removes the switches that depend on one turned off', async () => {
-		await setRolePermission('u1', 'role-1', 'bucket.read', false);
-		expect(changed(revokeRoleActions)).toEqual([
-			['bucket', ['read']],
-			['bucket', ['update']],
-			['bucket', ['delete']]
-		]);
+		expect(changed()).toEqual([['bucket', ['read'], 'allow']]);
 	});
 
 	it('saves contact importing with contact creation', async () => {
-		await setRolePermission('u1', 'role-1', 'contact.create', true);
-		expect(changed(grantRoleActions).map(([type]) => type)).toEqual(['contact', 'contact_import']);
+		await setRolePermission('u1', 'role-1', 'contact.create', 'allow');
+		expect(changed().map(([type]) => type)).toEqual(['contact', 'contact_import']);
 	});
 
-	it('refuses an unknown switch', async () => {
-		await expect(setRolePermission('u1', 'role-1', '*', true)).rejects.toMatchObject({
+	it('refuses an unknown permission', async () => {
+		await expect(setRolePermission('u1', 'role-1', '*', 'allow')).rejects.toMatchObject({
 			status: 404
 		});
 	});
 
-	it('refuses to hand out what the caller does not hold', async () => {
-		holdsAction.mockResolvedValueOnce(false);
-		await expect(setRolePermission('u1', 'role-1', 'bucket.read', true)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(grantRoleActions).not.toHaveBeenCalled();
+	const asked = () => abacHandle('permission').require.mock.calls.map((call) => call[4]);
+
+	it('tells the policies what allowing gives out', async () => {
+		await setRolePermission('u1', 'role-1', 'bucket.read', 'allow');
+		expect(asked()).toEqual([{ gives: ['bucket:read'], parent_denied: false }]);
 	});
 
-	it('changes nothing when the policies refuse the role', async () => {
-		abacHandle('role').require.mockRejectedValueOnce({ status: 403 });
-		await expect(setRolePermission('u1', 'role-1', 'bucket.read', false)).rejects.toMatchObject({
-			status: 403
-		});
-		expect(revokeRoleActions).not.toHaveBeenCalled();
+	it('tells the policies what lifting a Deny gives back, and when a parent is denied', async () => {
+		stub(['bucket:read']);
+		await setRolePermission('u1', 'role-1', 'bucket.read', 'inherit');
+		await setRolePermission('u1', 'role-1', 'bucket.update', 'allow');
+		expect(asked()).toEqual([
+			{ gives: ['bucket:read'], parent_denied: false },
+			{ gives: ['bucket:update'], parent_denied: true }
+		]);
 	});
 
-	it('refuses a setting whose parent is off', async () => {
-		stub({ parent: 0 });
-		await expect(setRolePermission('u1', 'role-1', 'bucket.update', true)).rejects.toMatchObject({
-			status: 409
+	it('writes nothing when the policies refuse', async () => {
+		abacHandle('permission').require.mockRejectedValueOnce({ status: 403 });
+		await expect(setRolePermission('u1', 'role-1', 'bucket.read', 'allow')).rejects.toMatchObject({
+			status: 403
 		});
+		expect(setRoleActions).not.toHaveBeenCalled();
+	});
+
+	it('asks nothing about handing out when denying', async () => {
+		await setRolePermission('u1', 'role-1', 'bucket.read', 'deny');
+		expect(asked()).toEqual([]);
+		expect(changed()).toEqual([['bucket', ['read'], 'deny']]);
 	});
 });
 
@@ -111,12 +107,34 @@ describe('listRoleMembers', () => {
 		client.query.mockImplementation(async (sql: string) => {
 			if (sql.includes('COUNT(*)')) return { rows: [{ count: '1' }] };
 			if (sql.includes('MIN(r.weight)')) return { rows: [{ user_id: 'u2', weight: 2 }] };
+			if (sql.includes('FROM public.abac_grant')) return { rows: [] };
 			return { rows: [{ id: 'u2', name: 'Ada' }] };
 		});
 		const found = await listRoleMembers('u1', 'r1', 9, 'ad', 'newest');
 		expect(found).toMatchObject({ totalCount: 1, page: 1 });
 		expect(found.items).toEqual([expect.objectContaining({ id: 'u2', removable: true })]);
 		expect(client.query.mock.calls[0][1]).toEqual(['org-1', '%ad%', 'r1']);
+	});
+
+	it('offers only those without the role whom the caller may give it to', async () => {
+		client.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('COUNT(*)')) return { rows: [{ count: '2' }] };
+			if (sql.includes('MIN(r.weight)') || sql.includes('FROM public.abac_grant')) {
+				return { rows: [] };
+			}
+			return {
+				rows: [
+					{ id: 'u2', member_id: 'm2', name: 'Ada', email: 'ada@example.com' },
+					{ id: 'u3', member_id: 'm3', name: 'Bo', email: 'bo@example.com' }
+				]
+			};
+		});
+		abacHandle('role').can.mockResolvedValueOnce(false);
+
+		const found = await listRoleCandidates('u1', 'r1');
+
+		expect(found.items).toEqual([{ member_id: 'm3', name: 'Bo', email: 'bo@example.com' }]);
+		expect(client.query.mock.calls.some(([sql]) => String(sql).includes('NOT EXISTS'))).toBe(true);
 	});
 
 	it('needs permission to view members', async () => {
@@ -162,17 +180,23 @@ describe('setRoleMember', () => {
 		expect(wrote('INSERT')).toBe(true);
 	});
 
-	it('refuses a role that grants more than the caller holds', async () => {
+	it('tells the policies what the role hands out', async () => {
 		role(null);
-		holdsAction.mockResolvedValueOnce(false);
+		abacHandle('permission').require.mockRejectedValueOnce({ status: 403 });
 		await expect(setRoleMember('u1', 'r1', 'm2', true)).rejects.toMatchObject({ status: 403 });
+		expect(abacHandle('permission').require).toHaveBeenCalledWith('u1', 'org-1', null, 'change', {
+			gives: ['bucket:read']
+		});
 		expect(wrote('INSERT')).toBe(false);
 	});
 
-	it('keeps the last administrator', async () => {
+	it('tells the policies when the member is the only one with the role', async () => {
 		role('admin', 0);
-		await expect(setRoleMember('u1', 'r1', 'm2', false)).rejects.toMatchObject({ status: 409 });
-		expect(wrote('DELETE')).toBe(false);
+		await setRoleMember('u1', 'r1', 'm2', false);
+		expect(abacHandle('role').require).toHaveBeenLastCalledWith('u1', 'org-1', 'r1', 'assign', {
+			member_weight: 3,
+			sole_holder: true
+		});
 	});
 
 	it('never assigns the everyone role', async () => {

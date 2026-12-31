@@ -16,10 +16,18 @@ const role = (id: string, name: string, weight: number, more: Partial<Role> = {}
 	editable: true,
 	deletable: true,
 	permissions: [],
+	denied: [],
 	...more
 });
 
-const view = { name: 'View Any Bucket', exact: true };
+/** One of the "View Any Bucket" choices. */
+const view = (screen: ReturnType<typeof render>, name: 'Allow' | 'Inherit' | 'Deny') =>
+	screen
+		.getByRole('radiogroup', { name: 'View Any Bucket', exact: true })
+		.getByRole('radio', { name });
+/** Clicking the radio itself misses: it is visually hidden behind its label. */
+const press = (screen: ReturnType<typeof render>, name: string) =>
+	screen.getByRole('radiogroup', { name: 'View Any Bucket', exact: true }).getByTitle(name).click();
 
 const roles = [
 	role('a', 'Administrator', 0, { system_key: 'admin', editable: false }),
@@ -38,7 +46,19 @@ function setup(overrides: Record<string, unknown> = {}) {
 		memberHref: () => '/member',
 		onRemoveMember: vi.fn(async () => {}),
 		onLoadMembers: vi.fn(async () => ({
-			items: [{ id: 'u1', member_id: 'm1', name: 'Ada', email: 'ada@example.com', removable: true, joined_at: '2026-03-04T12:00:00Z', account_created_at: '2026-01-02T12:00:00Z', roles: ['Organizer'], last_active_day: null }],
+			items: [
+				{
+					id: 'u1',
+					member_id: 'm1',
+					name: 'Ada',
+					email: 'ada@example.com',
+					removable: true,
+					joined_at: '2026-03-04T12:00:00Z',
+					account_created_at: '2026-01-02T12:00:00Z',
+					roles: ['Organizer'],
+					last_active_day: null
+				}
+			],
 			totalCount: 1,
 			page: 1,
 			pageSize: 100
@@ -78,15 +98,13 @@ test('saves a switch and locks it until the save ends', async () => {
 	let finish = () => {};
 	const onSetPermission = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
 	const { screen } = setup({ onSetPermission });
-	const toggle = screen.getByRole('switch', view);
-
-	await toggle.click();
-	await expect.element(toggle).toBeChecked();
-	await expect.element(toggle).toBeDisabled();
-	expect(onSetPermission).toHaveBeenCalledExactlyOnceWith('1', 'bucket.read', true);
+	await press(screen, 'Allow');
+	await expect.element(view(screen, 'Allow')).toBeChecked();
+	await expect.element(view(screen, 'Allow')).toBeDisabled();
+	expect(onSetPermission).toHaveBeenCalledExactlyOnceWith('1', 'bucket.read', 'allow');
 
 	finish();
-	await expect.element(toggle).toBeEnabled();
+	await expect.element(view(screen, 'Allow')).toBeEnabled();
 });
 
 test('puts a switch back when the server refuses', async () => {
@@ -95,11 +113,11 @@ test('puts a switch back when the server refuses', async () => {
 		throw new ApiError('You can only give out permissions you have yourself.', 403);
 	});
 	const { screen } = setup({ onSetPermission });
-	await screen.getByRole('switch', view).click();
+	await press(screen, 'Allow');
 	await expect
 		.element(page.getByText('You can only give out permissions you have yourself.'))
 		.toBeVisible();
-	await expect.element(screen.getByRole('switch', view)).not.toBeChecked();
+	await expect.element(view(screen, 'Inherit')).toBeChecked();
 });
 
 test('deletes the selected role once confirmed', async () => {
@@ -132,23 +150,39 @@ test('shows the admin role without letting it be changed', async () => {
 	await expect.element(screen.getByLabelText('Role Name')).toHaveValue('Administrator');
 	await expect.element(screen.getByLabelText('Role Name')).toBeDisabled();
 	await expect.element(screen.getByLabelText('Role Description')).toBeDisabled();
-	await expect.element(screen.getByRole('switch', view)).toBeDisabled();
+	await expect.element(view(screen, 'Deny')).toBeDisabled();
 	await expect.element(screen.getByRole('button', { name: 'Delete Role' })).not.toBeInTheDocument();
 });
 
 test('hides what the user may not do', async () => {
 	const { screen } = setup({ canCreate: false, grantable: [] });
 	await expect.element(screen.getByRole('button', { name: 'Add role' })).not.toBeInTheDocument();
-	await expect.element(screen.getByRole('switch', view)).toBeDisabled();
+	await expect.element(view(screen, 'Allow')).toBeDisabled();
+});
+
+test('lets Everyone be set but not renamed, with no members tab', async () => {
+	const everyone = role('e', 'Everyone', 0, { system_key: 'everyone', deletable: false });
+	const { screen, props } = setup({ roles: [...roles, everyone] });
+	await screen.getByRole('button', { name: 'Everyone' }).click();
+	await expect.element(screen.getByLabelText('Role Name')).toBeDisabled();
+	await expect
+		.element(screen.getByRole('button', { name: 'Members', exact: true }))
+		.not.toBeInTheDocument();
+	await press(screen, 'Deny');
+	expect(props.onSetPermission).toHaveBeenCalledWith('e', 'bucket.read', 'deny');
 });
 
 test('marks only the roles that cannot be changed with a lock', async () => {
 	const { screen } = setup();
 	await expect
-		.element(screen.getByRole('button', { name: /Administrator/ }).getByRole('img', { name: 'View only' }))
+		.element(
+			screen.getByRole('button', { name: /Administrator/ }).getByRole('img', { name: 'View only' })
+		)
 		.toBeVisible();
 	await expect
-		.element(screen.getByRole('button', { name: 'Organizer' }).getByRole('img', { name: 'View only' }))
+		.element(
+			screen.getByRole('button', { name: 'Organizer' }).getByRole('img', { name: 'View only' })
+		)
 		.not.toBeInTheDocument();
 });
 

@@ -48,6 +48,27 @@ export const LINKED_PERMISSIONS: Record<string, string[]> = {
 	'contact.create': ['contact_import.manage']
 };
 
+const BUCKET_TYPES = ['bucket', 'list', 'turf', 'survey', 'script'];
+
+/**
+ * The permissions one bucket can set for itself: those about it and what is
+ * kept in it. Creating buckets is not about any one of them.
+ */
+export const BUCKET_PERMISSIONS = Object.keys(ROLE_PERMISSIONS).filter(
+	(key) => BUCKET_TYPES.includes(ROLE_PERMISSIONS[key].type) && key !== 'bucket.create'
+);
+
+/** The actions someone must not be denied for `action` to be of any use: View, for Edit and Delete. */
+export function requiredActions(action: string): string[] {
+	const [type, verb] = action.split(':');
+	const needed = Object.values(ROLE_PERMISSIONS).find(
+		(p) => p.type === type && p.verbs.includes(verb) && p.requires
+	)?.requires;
+	if (!needed) return [];
+	const { type: neededType, verbs } = ROLE_PERMISSIONS[needed];
+	return verbs.map((v) => `${neededType}:${v}`);
+}
+
 function resourcePermissions(type: string): Record<string, RolePermission> {
 	const requires = `${type}.read`;
 	return {

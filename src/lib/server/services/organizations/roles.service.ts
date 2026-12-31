@@ -6,36 +6,38 @@ import {
 	requireMemberOrg,
 	requireRoleOrg
 } from '$lib/server/services/access/list-access.service';
+import { permissionChange } from '$lib/server/utils/permission-change.util';
 import {
 	abacResource,
-	grantRoleActions,
 	holdsAction,
-	revokeRoleActions
+	setRoleActions
 } from '$lib/server/services/access/abac.service';
 import {
 	ROLE_PERMISSIONS,
 	LINKED_PERMISSIONS,
-	dependentsOf,
 	isRolePermission
 } from '$lib/shared/registries/role-permissions.registry';
 import { queryMembersPage } from '$lib/server/services/organizations/members.service';
 import type { MemberSort } from '$lib/shared/types/member-sort.types';
-import type { Page } from '$lib/shared/utils/pagination.util';
 import type { RoleDetails } from '$lib/shared/schemas/roles.schema';
 import type {
+	PermissionState,
 	Role,
 	RoleAbilities,
+	RoleCandidates,
 	RoleChoice,
-	RoleMember,
+	RoleMemberPage,
 	RoleRow
 } from '$lib/shared/types/roles.types';
 
 const roles = abacResource<'assign'>('role');
 const members = abacResource('member');
+const permissions = abacResource<'change'>('permission');
 
 /*
- * The roles staff manage: the admin role, which can only be looked at, and the
- * ones they make. The 'everyone' role is not listed or editable here.
+ * The roles staff manage: the Administrator role, which can only be looked at,
+ * the ones they make, and Everyone, which every member has and the others
+ * override.
  *
  * Who may change which role is decided by policies.toml: none ranked above the
  * caller, and no built-in one. On top of that, only actions the caller holds
@@ -61,7 +63,7 @@ function nameTaken(e: unknown): never {
 	throw e;
 }
 
-/** The org's roles, highest first, with the switches each has on. */
+/** The org's roles, highest first and Everyone last, with what each says. */
 export async function listRoles(userId: string, orgId: string): Promise<Role[]> {
 	await requireActiveMembership(userId, orgId);
 	await roles.require(userId, orgId, null, 'read');
@@ -69,22 +71,26 @@ export async function listRoles(userId: string, orgId: string): Promise<Role[]> 
 	return withOrgTransaction(orgId, async (client) => {
 		const found = await client.query<RoleRow>(
 			`SELECT ${COLUMNS} FROM public.abac_role
-			 WHERE organization_id = $1 AND system_key IS DISTINCT FROM 'everyone'
-			 ORDER BY weight, created_at, id`,
+			 WHERE organization_id = $1
+			 ORDER BY system_key IS NOT DISTINCT FROM 'everyone', weight, created_at, id`,
 			[orgId]
 		);
 		const grants = await client.query<{
 			grantee_id: string;
 			resource_type: string;
 			actions: string[];
+			denied: string[];
 		}>(
-			`SELECT grantee_id, resource_type, actions FROM public.abac_grant
+			`SELECT grantee_id, resource_type, actions, denied FROM public.abac_grant
 			 WHERE organization_id = $1 AND grantee_type = 'role' AND resource_id IS NULL
 			   AND bucket_id IS NULL`,
 			[orgId]
 		);
 		const held = new Set(
 			grants.rows.flatMap((g) => g.actions.map((action) => `${g.grantee_id} ${action}`))
+		);
+		const refused = new Set(
+			grants.rows.flatMap((g) => (g.denied ?? []).map((action) => `${g.grantee_id} ${action}`))
 		);
 		const editable = await Promise.all(
 			found.rows.map((role) => roles.can(userId, orgId, role.id, 'update'))
@@ -104,9 +110,25 @@ export async function listRoles(userId: string, orgId: string): Promise<Role[]> 
 						held.has(`${role.id} *`) ||
 						p.verbs.every((verb) => held.has(`${role.id} ${p.type}:${verb}`))
 				)
+				.map(([key]) => key),
+			denied: Object.entries(ROLE_PERMISSIONS)
+				.filter(([, p]) => p.verbs.every((verb) => refused.has(`${role.id} ${p.type}:${verb}`)))
 				.map(([key]) => key)
 		}));
 	});
+}
+
+/** The most senior rank of each of those users; those with no ranked role are left out. */
+async function loadRanks(client: PoolClient, orgId: string, userIds: string[]) {
+	const result = await client.query<{ user_id: string; weight: number }>(
+		`SELECT rm.user_id, MIN(r.weight) AS weight FROM public.abac_role_member rm
+		   JOIN public.abac_role r ON r.id = rm.role_id AND r.organization_id = rm.organization_id
+		  WHERE rm.organization_id = $1 AND rm.user_id = ANY($2)
+		    AND r.system_key IS DISTINCT FROM 'everyone'
+		  GROUP BY rm.user_id`,
+		[orgId, userIds]
+	);
+	return new Map(result.rows.map((r) => [r.user_id, r.weight]));
 }
 
 /** One page of the people assigned a role, searched and ordered as the members page is. */
@@ -116,7 +138,7 @@ export async function listRoleMembers(
 	requested: number,
 	q?: string,
 	sort?: MemberSort
-): Promise<Page<RoleMember>> {
+): Promise<RoleMemberPage> {
 	const orgId = await requireRoleOrg(userId, roleId);
 	await roles.require(userId, orgId, roleId, 'read');
 	await members.require(userId, orgId, null, 'read');
@@ -127,15 +149,8 @@ export async function listRoleMembers(
 			withRoles: true,
 			roleId
 		});
-		const ranks = await client.query<{ user_id: string; weight: number }>(
-			`SELECT rm.user_id, MIN(r.weight) AS weight FROM public.abac_role_member rm
-			   JOIN public.abac_role r ON r.id = rm.role_id AND r.organization_id = rm.organization_id
-			  WHERE rm.organization_id = $1 AND rm.user_id = ANY($2)
-			    AND r.system_key IS DISTINCT FROM 'everyone'
-			  GROUP BY rm.user_id`,
-			[orgId, found.items.map((m) => m.id)]
-		);
-		return { found, ranks: new Map(ranks.rows.map((r) => [r.user_id, r.weight])) };
+		const ids = found.items.map((m) => m.id);
+		return { found, ranks: await loadRanks(client, orgId, ids) };
 	});
 
 	const items = await Promise.all(
@@ -159,7 +174,41 @@ export async function listRoleMembers(
 			};
 		})
 	);
-	return { ...found, items };
+	const canAdd =
+		(await roles.can(userId, orgId, roleId, 'assign')) && (await mayGive(userId, orgId, roleId));
+	return { ...found, items, canAdd };
+}
+
+/** The members without a role whom the caller may give it to, searched by name or email. */
+export async function listRoleCandidates(
+	userId: string,
+	roleId: string,
+	q?: string
+): Promise<RoleCandidates> {
+	const orgId = await requireRoleOrg(userId, roleId);
+	await roles.require(userId, orgId, roleId, 'assign');
+	await members.require(userId, orgId, null, 'read');
+	if (!(await mayGive(userId, orgId, roleId))) return { items: [], more: false };
+
+	const { found, ranks } = await withOrgTransaction(orgId, async (client) => {
+		const found = await queryMembersPage(client, orgId, 1, q, { notRoleId: roleId });
+		const ids = found.items.map((m) => m.id);
+		return { found, ranks: await loadRanks(client, orgId, ids) };
+	});
+
+	const may = await Promise.all(
+		found.items.map((person) => {
+			const weight = ranks.get(person.id);
+			const context = weight === undefined ? {} : { member_weight: weight };
+			return roles.can(userId, orgId, roleId, 'assign', context);
+		})
+	);
+	return {
+		items: found.items
+			.filter((_, i) => may[i])
+			.map(({ member_id, name, email }) => ({ member_id, name, email })),
+		more: found.totalCount > found.items.length
+	};
 }
 
 /** Whether the caller may add roles, and which switches they may turn on. */
@@ -203,7 +252,7 @@ export async function createRole(userId: string, orgId: string): Promise<Role> {
 				[orgId, name]
 			)
 			.catch(nameTaken);
-		return { ...result.rows[0], editable: true, deletable: true, permissions: [] };
+		return { ...result.rows[0], editable: true, deletable: true, permissions: [], denied: [] };
 	});
 }
 
@@ -214,7 +263,7 @@ export async function updateRole(
 	input: Partial<RoleDetails>
 ): Promise<void> {
 	const orgId = await requireRoleOrg(userId, roleId);
-	await roles.require(userId, orgId, roleId, 'update');
+	await roles.require(userId, orgId, roleId, 'update', { details: true });
 
 	await withOrgTransaction(orgId, async (client) => {
 		await lockRole(client, orgId, roleId);
@@ -287,50 +336,34 @@ export async function reorderRoles(
 	});
 }
 
-/** Turns one switch on or off for a role. Both directions are safe to repeat. */
+/** Sets what a role says about one permission. Safe to repeat. */
 export async function setRolePermission(
 	userId: string,
 	roleId: string,
 	key: string,
-	enabled: boolean
+	state: PermissionState
 ): Promise<void> {
 	if (!isRolePermission(key)) throw error(404, 'Permission not found');
 	const orgId = await requireRoleOrg(userId, roleId);
 	await roles.require(userId, orgId, roleId, 'update');
 
-	const linked = [key, ...(LINKED_PERMISSIONS[key] ?? [])];
-	// Turning a switch off also turns off the ones that depend on it.
-	const keys = enabled ? linked : linked.flatMap((k) => [k, ...dependentsOf(k)]);
-
-	if (enabled) {
-		for (const { type, verbs } of keys.map((k) => ROLE_PERMISSIONS[k])) {
-			for (const verb of verbs) {
-				if (!(await holdsAction(userId, orgId, type, verb))) {
-					throw error(403, 'You can only give out permissions you have yourself.');
-				}
-			}
-		}
-	}
+	const keys = [key, ...(LINKED_PERMISSIONS[key] ?? [])];
 
 	await withOrgTransaction(orgId, async (client) => {
 		await lockRole(client, orgId, roleId);
 
-		const { requires } = ROLE_PERMISSIONS[key];
-		if (enabled && requires) {
-			const needed = ROLE_PERMISSIONS[requires];
-			const result = await client.query(
-				`SELECT 1 FROM public.abac_grant
-				 WHERE organization_id = $1 AND resource_type = $2 AND resource_id IS NULL
-				   AND bucket_id IS NULL AND grantee_type = 'role' AND grantee_id = $3
-				   AND actions @> $4::text[]`,
-				[orgId, needed.type, roleId, needed.verbs.map((verb) => `${needed.type}:${verb}`)]
-			);
-			if (!result.rowCount) throw error(409, 'Turn on the setting above this one first.');
-		}
+		const stored = await client.query<{ actions: string[]; denied: string[] }>(
+			`SELECT actions, denied FROM public.abac_grant
+			 WHERE organization_id = $1 AND grantee_type = 'role' AND grantee_id = $2
+			   AND resource_id IS NULL AND bucket_id IS NULL`,
+			[orgId, roleId]
+		);
+		const change = permissionChange(keys, state, stored.rows, stored.rows);
+		if (state !== 'deny') await permissions.require(userId, orgId, null, 'change', change);
 
-		const change = enabled ? grantRoleActions : revokeRoleActions;
 		for (const k of keys) {
-			await change(client, orgId, roleId, ROLE_PERMISSIONS[k].type, ROLE_PERMISSIONS[k].verbs);
+			const { type, verbs } = ROLE_PERMISSIONS[k];
+			await setRoleActions(client, orgId, roleId, type, verbs, state);
 		}
 	});
 }
@@ -351,22 +384,22 @@ async function loadAssigned(client: PoolClient, orgId: string, userId: string) {
 	};
 }
 
-/** Whether the caller holds everything the role grants, so may hand it out. */
-async function holdsRole(userId: string, orgId: string, roleId: string): Promise<boolean> {
+/** What giving the role would hand out. */
+async function roleGives(orgId: string, roleId: string): Promise<{ gives: string[] }> {
 	const grants = await withOrgTransaction(orgId, (client) =>
-		client.query<{ resource_type: string; actions: string[] }>(
-			`SELECT resource_type, actions FROM public.abac_grant
+		client.query<{ actions: string[] }>(
+			`SELECT actions FROM public.abac_grant
 			 WHERE organization_id = $1 AND grantee_type = 'role' AND grantee_id = $2
 			   AND resource_id IS NULL AND bucket_id IS NULL`,
 			[orgId, roleId]
 		)
 	);
-	const held = await Promise.all(
-		grants.rows.flatMap(({ resource_type, actions }) =>
-			actions.map((action) => holdsAction(userId, orgId, resource_type, action.split(':').at(-1)!))
-		)
-	);
-	return held.every(Boolean);
+	return { gives: grants.rows.flatMap(({ actions }) => actions) };
+}
+
+/** Whether the caller may hand out what the role grants. */
+async function mayGive(userId: string, orgId: string, roleId: string): Promise<boolean> {
+	return permissions.can(userId, orgId, null, 'change', await roleGives(orgId, roleId));
 }
 
 /** Every assignable role, marked with whether the member has it. Needs `role:read`. */
@@ -399,7 +432,7 @@ export async function listRoleChoices(
 					: assigned.context;
 			const changeable =
 				(await roles.can(userId, orgId, id, 'assign', context)) &&
-				(has || (await holdsRole(userId, orgId, id)));
+				(has || (await mayGive(userId, orgId, id)));
 			return { id, name, assigned: has, changeable };
 		})
 	);
@@ -424,8 +457,9 @@ export async function setRoleMember(
 			? { ...current.context, removing_self: true }
 			: current.context;
 	await roles.require(userId, orgId, roleId, 'assign', context);
-	if (assigned && !(await holdsRole(userId, orgId, roleId))) {
-		throw error(403, 'You can only give out permissions you have yourself.');
+	if (assigned) {
+		const gives = await roleGives(orgId, roleId);
+		await permissions.require(userId, orgId, null, 'change', gives);
 	}
 
 	await withOrgTransaction(orgId, async (client) => {
@@ -445,15 +479,16 @@ export async function setRoleMember(
 			);
 			return;
 		}
-		// Without an administrator nobody could manage the organization again.
-		if (key === 'admin') {
-			const others = await client.query(
-				`SELECT 1 FROM public.abac_role_member
-				 WHERE role_id = $1 AND user_id <> $2 AND organization_id = $3 LIMIT 1`,
-				values
-			);
-			if (!others.rowCount) throw error(409, 'Someone else must be an Administrator first.');
-		}
+		// Asked while the role is locked, so two removals cannot both find the other still there.
+		const others = await client.query(
+			`SELECT 1 FROM public.abac_role_member
+			 WHERE role_id = $1 AND user_id <> $2 AND organization_id = $3 LIMIT 1`,
+			values
+		);
+		await roles.require(userId, orgId, roleId, 'assign', {
+			...context,
+			sole_holder: !others.rowCount
+		});
 		await client.query(
 			`DELETE FROM public.abac_role_member
 			 WHERE role_id = $1 AND user_id = $2 AND organization_id = $3`,

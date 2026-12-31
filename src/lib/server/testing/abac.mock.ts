@@ -24,8 +24,8 @@ const handles = new Map<string, MockHandle>();
 const systemHandles = new Map<string, MockSystemHandle>();
 
 export const holdsAction = vi.fn(async () => true);
-export const grantRoleActions = vi.fn(async () => {});
-export const revokeRoleActions = vi.fn(async () => {});
+export const setRoleActions = vi.fn(async () => {});
+export const setGrantActions = vi.fn(async () => {});
 
 export function abacResource(type: string): MockHandle {
 	const handle: MockHandle = {

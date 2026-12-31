@@ -1,4 +1,5 @@
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { error } from '@sveltejs/kit';
 import { getAuth } from '$lib/auth';
 import { POOL } from '$lib/server/services/platform/database.service';
@@ -46,9 +47,7 @@ export async function createOrganization(
 	input: OrganizationInput,
 	headers: Headers
 ): Promise<Organization> {
-	if (!(await isOrgCreationAllowed())) {
-		throw error(403, 'Organization creation is currently disabled.');
-	}
+	requireRule('organization:create', { creation_allowed: await isOrgCreationAllowed() });
 
 	if (!(await isSlugAvailable(input.slug))) {
 		throw error(409, 'An organization with that slug already exists');

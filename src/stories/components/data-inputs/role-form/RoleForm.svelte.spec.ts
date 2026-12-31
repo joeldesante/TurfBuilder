@@ -3,15 +3,18 @@ import { expect, test, vi } from 'vitest';
 import RoleForm from './RoleForm.svelte';
 
 const role = { name: 'Organizer', description: 'Manages turfs.' };
-const toggle = (name: string) => ({ name, exact: true });
+type Screen = ReturnType<typeof render>;
+/** One of a permission's three choices. */
+const choice = (screen: Screen, label: string, name: 'Allow' | 'Inherit' | 'Deny') =>
+	screen.getByRole('radiogroup', { name: label, exact: true }).getByRole('radio', { name });
 
 test('starts with the given values and switches', async () => {
 	const screen = render(RoleForm, {
 		props: { initialValues: role, permissions: ['bucket.read'] }
 	});
 	await expect.element(screen.getByLabelText('Role Name')).toHaveValue('Organizer');
-	await expect.element(screen.getByRole('switch', toggle('View Any Bucket'))).toBeChecked();
-	await expect.element(screen.getByRole('switch', toggle('View Any List'))).not.toBeChecked();
+	await expect.element(choice(screen, 'View Any Bucket', 'Allow')).toBeChecked();
+	await expect.element(choice(screen, 'View Any List', 'Inherit')).toBeChecked();
 });
 
 test('saves a field once it is left with a new value', async () => {
@@ -51,21 +54,21 @@ test('shows why a save failed', async () => {
 test('reports a switch being pressed', async () => {
 	const onToggle = vi.fn();
 	const screen = render(RoleForm, { props: { onToggle } });
-	await screen.getByRole('switch', toggle('Access Map Editor')).click();
-	expect(onToggle).toHaveBeenCalledWith('map_editor.read', true);
+	await screen.getByRole('radiogroup', { name: 'Access Map Editor' }).getByTitle('Allow').click();
+	expect(onToggle).toHaveBeenCalledWith('map_editor.read', 'allow');
 });
 
-test('disables a setting until the one above it is on', async () => {
-	const screen = render(RoleForm, { props: { permissions: ['member.read'] } });
-	await expect.element(screen.getByRole('switch', toggle('Kick Members'))).toBeEnabled();
-	await expect.element(screen.getByRole('switch', toggle('Edit Any Bucket'))).toBeDisabled();
+test('disables a setting while the one above it is denied', async () => {
+	const screen = render(RoleForm, { props: { denied: ['member.read'] } });
+	await expect.element(choice(screen, 'Kick Members', 'Allow')).toBeDisabled();
+	await expect.element(choice(screen, 'Edit Any Bucket', 'Allow')).toBeEnabled();
 });
 
-test('locks a switch and its relatives while one is saving', async () => {
+test('locks a setting and its relatives while one is saving', async () => {
 	const screen = render(RoleForm, {
 		props: { permissions: ['bucket.read'], pending: ['bucket.read'] }
 	});
-	await expect.element(screen.getByRole('switch', toggle('View Any Bucket'))).toBeDisabled();
-	await expect.element(screen.getByRole('switch', toggle('Delete Any Bucket'))).toBeDisabled();
-	await expect.element(screen.getByRole('switch', toggle('View Any List'))).toBeEnabled();
+	await expect.element(choice(screen, 'View Any Bucket', 'Deny')).toBeDisabled();
+	await expect.element(choice(screen, 'Delete Any Bucket', 'Deny')).toBeDisabled();
+	await expect.element(choice(screen, 'View Any List', 'Deny')).toBeEnabled();
 });

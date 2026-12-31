@@ -23,9 +23,15 @@
 		system_key: null,
 		editable: true,
 		deletable: true,
-		permissions: []
+		permissions: [],
+		denied: []
 	});
-	const admin: Role = { ...role('0', 'Administrator', 0), system_key: 'admin', editable: false, deletable: false };
+	const admin: Role = {
+		...role('0', 'Administrator', 0),
+		system_key: 'admin',
+		editable: false,
+		deletable: false
+	};
 
 	const actions = {
 		onCreate: async () => role(crypto.randomUUID(), 'New role', 9),
@@ -41,7 +47,15 @@
 
 <Story
 	name="Default"
-	args={{ ...actions, roles: [admin, role('1', 'Organizer', 1), role('2', 'Canvasser', 2)] }}
+	args={{
+		...actions,
+		roles: [
+			admin,
+			role('1', 'Organizer', 1),
+			role('2', 'Canvasser', 2),
+			{ ...role('e', 'Everyone', 0), system_key: 'everyone', deletable: false }
+		]
+	}}
 />
 
 <Story name="Only the admin role" args={{ ...actions, roles: [admin] }} />

@@ -14,4 +14,7 @@
 	args={{ label: 'View Any Bucket', description: 'Allows user to view all buckets' }}
 />
 
-<Story name="Sub setting" args={{ label: 'Edit Any Bucket', sub: true, disabled: true }} />
+<Story
+	name="Sub setting"
+	args={{ label: 'Edit Any Bucket', sub: true, value: 'deny', disabled: true }}
+/>

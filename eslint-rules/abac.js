@@ -31,14 +31,21 @@ function publicReason(comments, tag = PUBLIC_TAG) {
 }
 
 function isAbacResourceCall(node) {
-	return node?.type === 'CallExpression' && node.callee.type === 'Identifier' && HANDLE_FACTORIES.has(node.callee.name);
+	return (
+		node?.type === 'CallExpression' &&
+		node.callee.type === 'Identifier' &&
+		HANDLE_FACTORIES.has(node.callee.name)
+	);
 }
 
 /** @type {import('eslint').Rule.RuleModule} */
 const handleDeclaration = {
 	meta: {
 		type: 'problem',
-		docs: { description: 'abacResource handles are top-level consts with a literal, lowercase resource type' },
+		docs: {
+			description:
+				'abacResource handles are top-level consts with a literal, lowercase resource type'
+		},
 		schema: []
 	},
 	create(context) {
@@ -58,10 +65,15 @@ const handleDeclaration = {
 				}
 
 				const [type] = node.arguments;
-				if (type?.type !== 'Literal' || typeof type.value !== 'string' || !RESOURCE_TYPE.test(type.value)) {
+				if (
+					type?.type !== 'Literal' ||
+					typeof type.value !== 'string' ||
+					!RESOURCE_TYPE.test(type.value)
+				) {
 					context.report({
 						node,
-						message: 'The resource type must be a string literal of lowercase letters, digits and _.'
+						message:
+							'The resource type must be a string literal of lowercase letters, digits and _.'
 					});
 				}
 			}
@@ -73,7 +85,9 @@ const handleDeclaration = {
 const requireGuard = {
 	meta: {
 		type: 'problem',
-		docs: { description: 'Every exported service function checks access or is marked @abac-public' },
+		docs: {
+			description: 'Every exported service function checks access or is marked @abac-public'
+		},
 		schema: []
 	},
 	create(context) {
@@ -219,8 +233,29 @@ const requireGuard = {
 	}
 };
 
+/** @type {import('eslint').Rule.RuleModule} */
+const noCodedRefusal = {
+	meta: {
+		type: 'problem',
+		docs: { description: 'Access is refused by policies.toml, not by a service' },
+		schema: []
+	},
+	create(context) {
+		return {
+			"CallExpression[callee.name='error'][arguments.0.value=403]"(node) {
+				context.report({
+					node,
+					message:
+						'Do not refuse access in code. Write a deny policy in policies.toml, pass the facts it needs to require(), and give it a message.'
+				});
+			}
+		};
+	}
+};
+
 export default {
 	rules: {
+		'no-coded-refusal': noCodedRefusal,
 		'handle-declaration': handleDeclaration,
 		'require-guard': requireGuard
 	}

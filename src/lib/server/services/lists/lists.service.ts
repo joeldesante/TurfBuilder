@@ -27,11 +27,12 @@ import type {
 } from '$lib/server/types/lists.types';
 
 const lists = abacResource('list');
+const turfAccess = abacResource('turf');
 
 /** The lists in a bucket with their sizes, newest first. 404 when it is in none of the caller's orgs, 403 without staff access. */
 export async function listBucketLists(userId: string, bucketId: string): Promise<List[]> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await lists.require(userId, orgId, null, 'read');
+	await lists.require(userId, orgId, null, 'read', { bucket_id: bucketId });
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<List>(
@@ -205,7 +206,7 @@ export async function createBucketList(
 	input: CreateListInput
 ): Promise<{ id: string }> {
 	const orgId = await requireBucketOrg(userId, bucketId);
-	await lists.require(userId, orgId, null, 'create');
+	await lists.require(userId, orgId, null, 'create', { bucket_id: bucketId });
 
 	const created = await withOrgTransaction(orgId, async (client) => {
 		const list = await createList(client, orgId, bucketId, input);
@@ -269,6 +270,8 @@ export async function getListDetail(
 
 		const entries = await queryListEntriesPage(client, orgId, list, requested);
 
+		// A turf's code lets people join it, so the turfs take their own permission.
+		const seesTurfs = await turfAccess.can(userId, orgId, null, 'read', { bucket_id: bucketId });
 		const turfs = await client.query<ListTurfSummary>(
 			`SELECT t.id, t.code, t.expires_at, t.created_at,
 			        u.username AS author,
@@ -303,7 +306,7 @@ export async function getListDetail(
 			entryCount: entries.totalCount,
 			page: entries.page,
 			pageSize: entries.pageSize,
-			turfs: turfs.rows,
+			turfs: seesTurfs ? turfs.rows : [],
 			hasPdf: (pdf.rowCount ?? 0) > 0
 		};
 	});

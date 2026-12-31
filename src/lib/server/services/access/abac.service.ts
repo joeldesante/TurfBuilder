@@ -1,24 +1,24 @@
 // @abac-public-file the access check itself
-import { parse as tomlParse } from 'toml';
-import { readFileSync } from 'fs';
-import { join } from 'path';
+import type { HeldRoles } from '$lib/server/types/abac.types';
+import { isActionAllowed, judge, loadAbacPolicies } from '$lib/server/utils/abac-policies.util';
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { getRequestEvent } from '$app/server';
 import { POOL, withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { logger } from '$lib/server/utils/logger.util';
+import { requiredActions } from '$lib/shared/registries/role-permissions.registry';
 import {
 	AbacResource,
 	AbacResourceGrantee,
 	AbacSubject,
-	abacPolicyFileSchema,
-	policiesEnvironment,
 	type AbacGrantRow,
 	type AbacHandle,
-	type AbacPolicy,
+	type AbacJudgement,
 	type AbacSystemHandle,
 	type CrudVerb
 } from '$lib/server/types/abac.types';
+
+export { isActionAllowed, loadAbacPolicies };
 
 /** Read once when the module loads, so a broken policies.toml fails at startup. */
 const POLICIES = loadAbacPolicies();
@@ -32,71 +32,42 @@ const ATTRIBUTE_LOADERS: Record<
 	string,
 	(client: PoolClient, orgId: string, resourceId: string) => Promise<Map<string, unknown>>
 > = {
-	turf: (client, orgId, turfId) => loadExpiry(client, 'universe.turf', orgId, turfId),
-	list: (client, orgId, listId) => loadExpiry(client, 'universe.list', orgId, listId),
+	turf: (client, orgId, turfId) =>
+		loadContent(
+			client,
+			`SELECT (t.expires_at IS NOT NULL AND t.expires_at <= now()) AS expired, l.bucket AS bucket_id
+			 FROM universe.turf t
+			 JOIN universe.list l ON l.id = t.list_id AND l.org_id = t.org_id
+			 WHERE t.id = $1 AND t.org_id = $2`,
+			orgId,
+			turfId
+		),
+	list: (client, orgId, listId) =>
+		loadContent(
+			client,
+			`SELECT (expires_at IS NOT NULL AND expires_at <= now()) AS expired, bucket AS bucket_id
+			 FROM universe.list
+			 WHERE id = $1 AND org_id = $2`,
+			orgId,
+			listId
+		),
+	survey: (client, orgId, surveyId) =>
+		loadContent(
+			client,
+			`SELECT bucket_id FROM universe.survey WHERE id = $1 AND org_id = $2`,
+			orgId,
+			surveyId
+		),
+	script: (client, orgId, scriptId) =>
+		loadContent(
+			client,
+			`SELECT bucket AS bucket_id FROM universe.script WHERE id = $1 AND org_id = $2`,
+			orgId,
+			scriptId
+		),
 	role: loadRoleRank,
 	member: loadMemberRank
 };
-
-export function loadAbacPolicies(): Array<AbacPolicy> {
-	const policiesPath = join(process.cwd(), 'policies.toml');
-	const policiesFileContents = readFileSync(policiesPath, 'utf-8');
-
-	// Check the policy file is valid
-	const policiesConfig = abacPolicyFileSchema.parse(tomlParse(policiesFileContents));
-
-	const policies = policiesConfig.policy.map((p): AbacPolicy => {
-		return {
-			name: p.name,
-			effect: p.effect,
-			actions: p.actions,
-			condition: policiesEnvironment.parse(p.condition)
-		};
-	});
-
-	return policies;
-}
-
-/**
- * Decides whether a subject may perform an action on a resource.
- *
- * @param policies Policies to evaluate, as returned by `loadAbacPolicies`.
- * @param subject The actor making the request.
- * @param resource The resource the action targets.
- * @param action The action being attempted.
- * @returns `true` if the request is allowed, `false` if it is denied or no policy matched.
- */
-export function isActionAllowed(
-	policies: Array<AbacPolicy>,
-	subject: AbacSubject,
-	resource: AbacResource,
-	action: string
-): boolean {
-	let policyMatches: Array<'allow' | 'deny'> = [];
-	for (let index = 0; index < policies.length; index++) {
-		const policy = policies[index];
-		if (policy.actions.includes('*') == false && policy.actions.includes(action) == false) {
-			continue;
-		}
-
-		const policyMatched = policy.condition({
-			subject,
-			resource,
-			action
-		});
-
-		// Note, this will only put ALLOWED or DENIED into the matches array if the policy matches...
-		// This might seem obvious, but I apparently forgot this and thought I had an issue where all
-		// non-matching polices would make every action a DENY... its not the case.
-		// If the policy matches, only then does it say ALLOW or DENY... DUH...
-		// at that point if a deny is in the match list its because it's meant to be there... Trust brotha...
-		if (policyMatched) {
-			policyMatches.push(policy.effect);
-		}
-	}
-
-	return policyMatches.length > 0 && policyMatches.includes('deny') === false;
-}
 
 /**
  * The current request's memo of grant and role loads, or null outside a
@@ -139,7 +110,7 @@ function loadGrants(
 	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}:${bucketId ?? '-'}`, () =>
 		withOrgTransaction(orgId, async (client) => {
 			const result = await client.query<AbacGrantRow>(
-				`SELECT grantee_type, grantee_id, actions, denied, resource_id, bucket_id
+				`SELECT grantee_type, grantee_id, resource_type, actions, denied, resource_id, bucket_id
 				 FROM public.abac_grant
 				 WHERE organization_id = $1
 				   AND resource_type IN ($2, '*')
@@ -170,24 +141,44 @@ function loadSystemGrants(userId: string): Promise<(AbacGrantRow & { resource_ty
 }
 
 /**
- * `expired` for a row with an `expires_at` column, from the database clock
- * (the same one findWritableTurf uses). No row, no attributes. `table` is
- * always a literal from ATTRIBUTE_LOADERS, never input.
+ * Facts about something kept in a bucket: which one, and for those that expire,
+ * whether it has, by the database clock (the same one findWritableTurf uses).
+ * No row, no attributes. `sql` is always a literal from ATTRIBUTE_LOADERS.
  */
-async function loadExpiry(
+async function loadContent(
 	client: PoolClient,
-	table: 'universe.turf' | 'universe.list',
+	sql: string,
 	orgId: string,
 	resourceId: string
 ): Promise<Map<string, unknown>> {
-	const result = await client.query<{ expired: boolean }>(
-		`SELECT (expires_at IS NOT NULL AND expires_at <= now()) AS expired
-		 FROM ${table}
-		 WHERE id = $1 AND org_id = $2`,
-		[resourceId, orgId]
-	);
-	const row = result.rows[0];
-	return row ? new Map([['expired', row.expired]]) : new Map();
+	const result = await client.query<Record<string, unknown>>(sql, [resourceId, orgId]);
+	return new Map(Object.entries(result.rows[0] ?? {}));
+}
+
+/**
+ * The bucket a check is inside, or null for none. A bucket is inside itself.
+ * A check about no one resource says where it is with `bucket_id`, or with the
+ * `list_id` or `turf_id` it is about.
+ */
+async function bucketOf(
+	orgId: string,
+	type: string,
+	resourceId: string | null,
+	attributes: Map<string, unknown>,
+	context: Record<string, unknown>
+): Promise<string | null> {
+	if (type === 'bucket' && resourceId) return resourceId;
+	const known = context.bucket_id ?? attributes.get('bucket_id');
+	if (known) return known as string;
+
+	for (const container of ['list', 'turf']) {
+		const id = context[`${container}_id`] as string | undefined;
+		if (id) {
+			const found = await loadAttributes(orgId, container, id);
+			return (found.get('bucket_id') as string | undefined) ?? null;
+		}
+	}
+	return null;
 }
 
 /** The resource's attributes, or none for a type-level check or a type without a loader. */
@@ -209,8 +200,8 @@ async function loadRoleRank(
 	orgId: string,
 	roleId: string
 ): Promise<Map<string, unknown>> {
-	const result = await client.query<{ weight: number; built_in: boolean }>(
-		`SELECT weight, system_key IS NOT NULL AS built_in
+	const result = await client.query<{ weight: number; built_in: boolean; system_key: string }>(
+		`SELECT weight, system_key IS NOT NULL AS built_in, COALESCE(system_key, '') AS system_key
 		 FROM public.abac_role
 		 WHERE id = $1 AND organization_id = $2`,
 		[roleId, orgId]
@@ -219,7 +210,8 @@ async function loadRoleRank(
 	return row
 		? new Map<string, unknown>([
 				['weight', row.weight],
-				['built_in', row.built_in]
+				['built_in', row.built_in],
+				['system_key', row.system_key]
 			])
 		: new Map();
 }
@@ -245,15 +237,6 @@ async function loadMemberRank(
 	);
 	const weight = result.rows[0]?.weight;
 	return typeof weight === 'number' ? new Map([['weight', weight]]) : new Map();
-}
-
-interface HeldRoles {
-	ids: string[];
-	rank: number;
-	owner: boolean;
-	/** The role every member holds, or '' for none. */
-	everyoneId: string;
-	admin: boolean;
 }
 
 /**
@@ -299,21 +282,43 @@ async function decide(
 	resourceId: string | null,
 	action: string,
 	context: Record<string, unknown> = {}
-): Promise<boolean> {
-	// A bucket is inside itself; anything else says which one it is in.
-	const bucketId =
-		type === 'bucket' ? resourceId : ((context.bucket_id as string | undefined) ?? null);
-	const [grants, held, attributes] = await Promise.all([
-		loadGrants(orgId, type, resourceId, bucketId),
+): Promise<AbacJudgement> {
+	const [held, attributes] = await Promise.all([
 		loadRoles(orgId, userId),
 		loadAttributes(orgId, type, resourceId)
 	]);
+	const bucketId = await bucketOf(orgId, type, resourceId, attributes, context);
+	// What the action cannot do without may be of another type, with its own grants.
+	const needs = requiredActions(action);
+	const types = new Set([type, ...needs.map((needed) => needed.split(':')[0])]);
+	const grants = (
+		await Promise.all(
+			[...types].map((each) => loadGrants(orgId, each, each === type ? resourceId : null, bucketId))
+		)
+	).flatMap((rows, i) => (i === 0 ? rows : rows.filter((row) => row.resource_type !== '*')));
+
+	const facts = new Map([...attributes, ...Object.entries(context), ['needs', needs]]);
+	// Handing permissions out: which of them the subject has, for the policies to compare.
+	const gives = context.gives as string[] | undefined;
+	if (gives) {
+		const where = context.gives_in ? { bucket_id: context.gives_in } : {};
+		const held = await Promise.all(
+			gives.map(async (given) => {
+				const [givenType] = given.split(':');
+				return (await decide(userId, orgId, givenType, null, given, where)).allowed;
+			})
+		);
+		facts.set(
+			'holds',
+			gives.filter((_, i) => held[i])
+		);
+	}
 
 	return evaluate(
 		new AbacSubject(userId, held.ids, held.rank, held.owner, held.admin, held.everyoneId),
 		resourceId ?? `${type}:*`,
 		grants,
-		new Map([...attributes, ...Object.entries(context)]),
+		facts,
 		action
 	);
 }
@@ -325,7 +330,7 @@ function evaluate(
 	grants: AbacGrantRow[],
 	attributes: Map<string, unknown>,
 	action: string
-): boolean {
+): AbacJudgement {
 	const resource = new AbacResource(
 		resourceId,
 		grants.map(
@@ -341,7 +346,7 @@ function evaluate(
 		),
 		attributes
 	);
-	return isActionAllowed(POLICIES, subject, resource, action);
+	return judge(POLICIES, subject, resource, action);
 }
 
 /**
@@ -359,13 +364,14 @@ function evaluate(
 export function abacResource<Extra extends string = never>(
 	type: string
 ): AbacHandle<CrudVerb | Extra> {
-	const can = (
+	const check = (
 		userId: string,
 		orgId: string,
 		resourceId: string | null,
 		verb: string,
 		context?: Record<string, unknown>
 	) => decide(userId, orgId, type, resourceId, `${type}:${verb}`, context);
+	const can = async (...args: Parameters<typeof check>) => (await check(...args)).allowed;
 
 	return {
 		type,
@@ -373,12 +379,14 @@ export function abacResource<Extra extends string = never>(
 		can,
 
 		async require(userId, orgId, resourceId, verb, context) {
-			if (await can(userId, orgId, resourceId, verb, context)) return;
+			const { allowed, refusal } = await check(userId, orgId, resourceId, verb, context);
+			if (allowed) return;
 			const action = `${type}:${verb}`;
 
 			logger.info({ organizationId: orgId, action }, 'Access denied by policy');
 			// Someone who may not read a resource is not told it exists.
 			if (verb === 'read' && resourceId !== null) throw error(404, 'Not found');
+			if (refusal) throw error(refusal.status, refusal.message);
 			throw error(403, 'You do not have permission to do this');
 		},
 
@@ -415,7 +423,8 @@ export function abacSystemResource<Extra extends string = never>(
 		const grants = (await loadSystemGrants(userId)).filter(
 			(grant) => grant.resource_type === type || grant.resource_type === '*'
 		);
-		return evaluate(new AbacSubject(userId, []), `${type}:*`, grants, new Map(), `${type}:${verb}`);
+		return evaluate(new AbacSubject(userId, []), `${type}:*`, grants, new Map(), `${type}:${verb}`)
+			.allowed;
 	};
 
 	return {
@@ -453,55 +462,74 @@ export function holdsAction(
 	userId: string,
 	orgId: string,
 	type: string,
-	verb: string
+	verb: string,
+	context: Record<string, unknown> = {}
 ): Promise<boolean> {
-	return decide(userId, orgId, type, null, `${type}:${verb}`);
+	return decide(userId, orgId, type, null, `${type}:${verb}`, context).then((j) => j.allowed);
 }
 
-/** Gives a role `verbs` on every resource of a type, inside the caller's transaction. */
-export async function grantRoleActions(
+/**
+ * Sets what a role or user says about `verbs` on every resource of a type,
+ * across the organization or in one bucket, inside the caller's transaction: allow them, deny them, or leave them to be inherited.
+ * A grant left saying nothing is removed.
+ */
+export async function setGrantActions(
 	client: PoolClient,
 	orgId: string,
-	roleId: string,
+	grantee: { type: 'role' | 'user'; id: string },
+	bucketId: string | null,
 	type: string,
-	verbs: string[]
-): Promise<void> {
-	await client.query(
-		`INSERT INTO public.abac_grant
-		   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions)
-		 VALUES ($1, $2, NULL, 'role', $3, $4)
-		 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
-		 DO UPDATE SET actions = ARRAY(
-		   SELECT DISTINCT unnest(public.abac_grant.actions || EXCLUDED.actions)
-		 )`,
-		[orgId, type, roleId, verbs.map((verb) => `${type}:${verb}`)]
-	);
-	requestMemo()?.clear();
-}
-
-/** Takes `verbs` on a type away from a role. A grant left with no actions is removed. */
-export async function revokeRoleActions(
-	client: PoolClient,
-	orgId: string,
-	roleId: string,
-	type: string,
-	verbs: string[]
+	verbs: string[],
+	state: 'allow' | 'inherit' | 'deny'
 ): Promise<void> {
 	const target = `organization_id = $1 AND resource_type = $2 AND resource_id IS NULL
-		   AND bucket_id IS NULL AND grantee_type = 'role' AND grantee_id = $3`;
-	const values = [orgId, type, roleId, verbs.map((verb) => `${type}:${verb}`)];
+		   AND bucket_id IS NOT DISTINCT FROM $5::uuid AND grantee_type = $6 AND grantee_id = $3`;
+	const actions = verbs.map((verb) => `${type}:${verb}`);
+	const values = [orgId, type, grantee.id, actions, bucketId, grantee.type];
 
-	// The delete goes first: a grant may not be left holding an empty list.
+	// The delete goes first: a grant may not be left saying nothing.
 	await client.query(
 		`DELETE FROM public.abac_grant
-		 WHERE ${target} AND actions <@ $4::text[] AND cardinality(denied) = 0`,
+		 WHERE ${target} AND actions <@ $4::text[] AND denied <@ $4::text[]`,
 		values
 	);
 	await client.query(
 		`UPDATE public.abac_grant
-		 SET actions = ARRAY(SELECT a FROM unnest(actions) a WHERE a <> ALL($4::text[]))
+		 SET actions = ARRAY(SELECT a FROM unnest(actions) a WHERE a <> ALL($4::text[])),
+		     denied = ARRAY(SELECT a FROM unnest(denied) a WHERE a <> ALL($4::text[]))
 		 WHERE ${target}`,
 		values
 	);
+	if (state !== 'inherit') {
+		await client.query(
+			`INSERT INTO public.abac_grant
+			   (organization_id, resource_type, resource_id, grantee_type, grantee_id, actions, denied, bucket_id)
+			 VALUES ($1, $2, NULL, $6, $3, $4, $5, $7)
+			 ON CONFLICT (organization_id, resource_type, resource_id, bucket_id, grantee_type, grantee_id)
+			 DO UPDATE SET actions = public.abac_grant.actions || EXCLUDED.actions,
+			               denied = public.abac_grant.denied || EXCLUDED.denied`,
+			[
+				orgId,
+				type,
+				grantee.id,
+				state === 'allow' ? actions : [],
+				state === 'deny' ? actions : [],
+				grantee.type,
+				bucketId
+			]
+		);
+	}
 	requestMemo()?.clear();
+}
+
+/** `setGrantActions` for what a role says across the organization. */
+export function setRoleActions(
+	client: PoolClient,
+	orgId: string,
+	roleId: string,
+	type: string,
+	verbs: string[],
+	state: 'allow' | 'inherit' | 'deny'
+): Promise<void> {
+	return setGrantActions(client, orgId, { type: 'role', id: roleId }, null, type, verbs, state);
 }

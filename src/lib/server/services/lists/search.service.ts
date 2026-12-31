@@ -6,7 +6,7 @@ import type { SearchResults } from '$lib/server/types/search.types';
 const EMPTY: SearchResults = { surveys: [], turfs: [], members: [], locations: [], people: [] };
 
 const surveyAccess = abacResource('survey');
-const turfAccess = abacResource<'canvass'>('turf');
+const turfAccess = abacResource('turf');
 const memberAccess = abacResource('member');
 const locationAccess = abacResource('location');
 const personAccess = abacResource('person');
@@ -23,8 +23,8 @@ function prefixQuery(q: string): string {
 
 /**
  * Searches the org for `q` (at least two characters, or nothing is returned).
- * Each kind of result is searched only when the caller may read that type as
- * a whole. 404 unless the caller is a member.
+ * Surveys and turfs are judged bucket by bucket; every other kind is searched
+ * only when the caller may read that type as a whole. 404 unless the caller is a member.
  */
 export async function searchOrganization(
 	userId: string,
@@ -35,9 +35,7 @@ export async function searchOrganization(
 	const text = q.trim();
 	if (text.length < 2) return EMPTY;
 
-	const [maySurveys, mayTurfs, mayMembers, mayLocations, mayPeople] = await Promise.all([
-		surveyAccess.can(userId, orgId, null, 'read'),
-		turfAccess.can(userId, orgId, null, 'read'),
+	const [mayMembers, mayLocations, mayPeople] = await Promise.all([
 		memberAccess.can(userId, orgId, null, 'read'),
 		locationAccess.can(userId, orgId, null, 'read'),
 		personAccess.can(userId, orgId, null, 'read')
@@ -52,31 +50,51 @@ export async function searchOrganization(
 		const tsquery = prefixQuery(text);
 		const none = { rows: [] as never[] };
 
-		const surveys =
-			maySurveys && tsquery
-				? await client.query<{ id: string; title: string; subtitle: string; bucket_slug: string }>(
-						`SELECT s.id, s.name AS title, COALESCE(s.description, '') AS subtitle, b.slug AS bucket_slug
+		const surveys = tsquery
+			? await client.query<{
+					id: string;
+					title: string;
+					subtitle: string;
+					bucket_slug: string;
+					bucket_id: string;
+				}>(
+					`SELECT s.id, s.name AS title, COALESCE(s.description, '') AS subtitle, b.slug AS bucket_slug, b.id AS bucket_id
 						   FROM universe.survey s
 						   JOIN universe.bucket b ON b.id = s.bucket_id AND b.org_id = s.org_id AND b.deleted_at IS NULL
 						  WHERE s.org_id = $1
 						    AND to_tsvector('simple', s.name || ' ' || COALESCE(s.description, ''))
 						        @@ to_tsquery('simple', $2)
-						  LIMIT 5`,
-						[orgId, tsquery]
-					)
-				: none;
+						  LIMIT 50`,
+					[orgId, tsquery]
+				)
+			: none;
 
-		const turfs = !mayTurfs
-			? none
-			: await client.query<{ id: string; title: string; list_id: string; bucket_slug: string }>(
-					`SELECT t.id, t.code AS title, t.list_id, b.slug AS bucket_slug
+		const turfs = await client.query<{
+			id: string;
+			title: string;
+			list_id: string;
+			bucket_slug: string;
+			bucket_id: string;
+		}>(
+			`SELECT t.id, t.code AS title, t.list_id, b.slug AS bucket_slug, b.id AS bucket_id
 					   FROM universe.turf t
 					   JOIN universe.list l ON l.id = t.list_id AND l.org_id = t.org_id
 					   JOIN universe.bucket b ON b.id = l.bucket AND b.org_id = t.org_id AND b.deleted_at IS NULL
 					  WHERE t.org_id = $1 AND t.code ILIKE '%' || $2 || '%'
-					  LIMIT 5`,
-					[orgId, text]
-				);
+					  LIMIT 50`,
+			[orgId, text]
+		);
+
+		/** The first five the caller may read, each judged by the bucket it is in. */
+		const readable = async <T extends { bucket_id: string }>(
+			access: typeof surveyAccess,
+			rows: T[]
+		) => {
+			const may = await Promise.all(
+				rows.map((row) => access.can(userId, orgId, null, 'read', { bucket_id: row.bucket_id }))
+			);
+			return rows.filter((_, i) => may[i]).slice(0, 5);
+		};
 
 		const members = !mayMembers
 			? none
@@ -121,13 +139,13 @@ export async function searchOrganization(
 
 		const base = `/o/${orgSlug}/s`;
 		return {
-			surveys: surveys.rows.map((r) => ({
+			surveys: (await readable(surveyAccess, surveys.rows)).map((r) => ({
 				id: r.id,
 				title: r.title,
 				subtitle: r.subtitle,
 				href: `${base}/universe/buckets/${r.bucket_slug}/surveys/${r.id}`
 			})),
-			turfs: turfs.rows.map((r) => ({
+			turfs: (await readable(turfAccess, turfs.rows)).map((r) => ({
 				id: r.id,
 				title: r.title,
 				subtitle: '',

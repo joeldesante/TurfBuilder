@@ -50,7 +50,7 @@ npm run storybook        # Storybook dev server
 
 - **Framework:** SvelteKit 5 with Svelte 5 runes, TypeScript strict mode
 - **Database:** PostgreSQL + PostGIS (geospatial), accessed via `pg` driver
-- **Auth:** better-auth (sessions, org membership) + PostgreSQL RLS. There is no permission system right now (see Permissions)
+- **Auth:** better-auth (sessions, org membership) + PostgreSQL RLS. Access rules are policies (see Permissions)
 - **Migrations:** node-pg-migrate SQL files in `migrations/`, run by `npm run migrate` and automatically before each deploy (`.github/workflows/deploy.yml`). First installs run `npm run migrate`, then `npm run setup`
 - **Maps:** MapLibre GL + @geoman-io/maplibre-geoman-free
 - **Styling:** Tailwind CSS 4
@@ -265,7 +265,9 @@ try {
 
 ## Permissions
 
-There are none right now. The roles, permission registry, `can()`, `canOrg()`, infra permissions and their tables (`permission_role`, `permission_role_entry`, `user_role_membership`, `user_permission`, `registered_permission`) were dropped (migration `20261222100000000_drop-permission-system`). Do not add new permission checks until the replacement is designed. Every infra change still calls `audit()`.
+Access is decided by the CEL policies in `policies.toml`, evaluated by `$lib/server/services/access/abac.service.ts` over the grants in `abac_role`, `abac_role_member` and `abac_grant`. A matching deny wins; otherwise a matching allow is required. Every infra change still calls `audit()`.
+
+**Never write an access rule in code when it can be a policy.** Who may do what, to whom, and when is refused (ranks, ownership, self-service limits, "only what you hold", "not the last one") belongs in `policies.toml`. Code only loads facts and passes them to `require()` as attributes, and the policy decides. Give a deny policy a `message` (and `status`, 403 by default) when the person should be told why. No `if` in a service that throws to refuse an action; `abac/no-coded-refusal` fails the lint on `error(403, ...)` outside the engine. A rule about the state of something rather than about grants (a suspended org, a closed turf) is a policy too, asked with `requireRule(action, facts)` from `$lib/server/services/access/rules.service`. What the interface shows or hides for tidiness is not an access rule and stays in the component.
 
 Platform tables (no org RLS, on the schema spec's `RLS_EXEMPT` list): `activity_event`, `user_activity_day`, `infra_audit_log`, `email_log`. Orgs and users have soft-delete or suspension columns on `auth.organization` (`suspended_at`, `deleted_at`) and `auth.user` (`deleted_at`).
 

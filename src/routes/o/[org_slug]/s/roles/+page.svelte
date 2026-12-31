@@ -1,8 +1,7 @@
 <script lang="ts">
 	import RolesPage from '$pages/o/s/roles/RolesPage.svelte';
 	import { api } from '$lib/client/api';
-	import type { Page } from '$lib/shared/utils/pagination.util';
-	import type { Role, RoleMember } from '$lib/shared/types/roles.types';
+	import type { Role, RoleCandidates, RoleMemberPage } from '$lib/shared/types/roles.types';
 
 	const { data } = $props();
 	const org = $derived(`/organizations/${data.organizationId}`);
@@ -21,12 +20,21 @@
 	onDelete={(roleId) => api(`/roles/${roleId}`, { method: 'DELETE' })}
 	onReorder={(role_ids) => api(`${org}/role-order`, { method: 'PUT', body: { role_ids } })}
 	onLoadMembers={(roleId, { page, q, sort }) =>
-		api<Page<RoleMember>>(
+		api<RoleMemberPage>(
 			`/roles/${roleId}/members?${new URLSearchParams({ page: String(page), q, sort })}`
 		)}
+	onLoadCandidates={(roleId, q) =>
+		api<RoleCandidates>(
+			`/roles/${roleId}/members?${new URLSearchParams({ assigned: 'false', q })}`
+		)}
+	onAddMember={(roleId, member) =>
+		api(`/roles/${roleId}/members/${member.member_id}`, { method: 'PUT' })}
 	memberHref={(member) => `/o/${data.organization.slug}/s/members/${member.member_id}`}
 	onRemoveMember={(roleId, member) =>
 		api(`/roles/${roleId}/members/${member.member_id}`, { method: 'DELETE' })}
-	onSetPermission={(roleId, key, enabled) =>
-		api(`/roles/${roleId}/permissions/${key}`, { method: enabled ? 'PUT' : 'DELETE' })}
+	onSetPermission={(roleId, key, state) =>
+		api(
+			`/roles/${roleId}/permissions/${key}`,
+			state === 'inherit' ? { method: 'DELETE' } : { method: 'PUT', body: { effect: state } }
+		)}
 />

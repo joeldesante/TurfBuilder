@@ -12,11 +12,16 @@
 	import { errorMessage } from '$lib/client/api';
 	import {
 		LINKED_PERMISSIONS,
-		ROLE_PERMISSIONS,
-		dependentsOf
+		ROLE_PERMISSIONS
 	} from '$lib/shared/registries/role-permissions.registry';
 	import type { RoleDetails } from '$lib/shared/schemas/roles.schema';
-	import type { Role, RoleMember, RoleMemberQuery } from '$lib/shared/types/roles.types';
+	import type {
+		PermissionState,
+		RoleCandidates,
+		Role,
+		RoleMember,
+		RoleMemberQuery
+	} from '$lib/shared/types/roles.types';
 
 	interface Props {
 		roles?: Role[];
@@ -27,10 +32,15 @@
 		onUpdate: (roleId: string, values: RoleDetails) => Promise<void>;
 		onDelete: (roleId: string) => Promise<void>;
 		onReorder: (roleIds: string[]) => Promise<void>;
-		onSetPermission: (roleId: string, key: string, enabled: boolean) => Promise<void>;
-		onLoadMembers: (roleId: string, query: RoleMemberQuery) => Promise<Page<RoleMember>>;
+		onSetPermission: (roleId: string, key: string, state: PermissionState) => Promise<void>;
+		onLoadMembers: (
+			roleId: string,
+			query: RoleMemberQuery
+		) => Promise<Page<RoleMember> & { canAdd?: boolean }>;
 		memberHref: (member: { member_id: string }) => string;
 		onRemoveMember: (roleId: string, member: { member_id: string }) => Promise<void>;
+		onLoadCandidates?: (roleId: string, q: string) => Promise<RoleCandidates>;
+		onAddMember?: (roleId: string, member: { member_id: string }) => Promise<void>;
 	}
 
 	const {
@@ -44,7 +54,9 @@
 		onSetPermission,
 		onLoadMembers,
 		memberHref,
-		onRemoveMember
+		onRemoveMember,
+		onLoadCandidates = async () => ({ items: [], more: false }),
+		onAddMember = async () => {}
 	}: Props = $props();
 
 	/** The role to open: the top one the user made, else the admin role. */
@@ -59,16 +71,19 @@
 	/** A role the user may change, or a built-in one, which anyone here may look at. */
 	const viewable = (role: Role | undefined) => !!role && (role.editable || !!role.system_key);
 	const selected = $derived(draft.find((role) => role.id === selectedId && viewable(role)));
-	const builtIn = $derived(draft.filter((role) => role.system_key));
+	const builtIn = $derived(draft.filter((role) => role.system_key === 'admin'));
+	/** The role every member has, listed below the ones that override it. */
+	const everyone = $derived(draft.filter((role) => role.system_key === 'everyone'));
 	const custom = $derived(draft.filter((role) => !role.system_key));
 	// Roles the user cannot change sit above the ones they can, and never move.
 	const lockedRoles = $derived(custom.filter((role) => !role.editable));
 	const movableIds = $derived(custom.filter((role) => role.editable).map((role) => role.id));
+	/** The Administrator role cannot be changed at all. */
 	const lockedSwitches = $derived(
-		Object.keys(ROLE_PERMISSIONS).filter(
-			(key) =>
-				selected?.system_key || (!grantable.includes(key) && !selected?.permissions.includes(key))
-		)
+		selected?.system_key === 'admin' ? Object.keys(ROLE_PERMISSIONS) : []
+	);
+	const notAllowable = $derived(
+		Object.keys(ROLE_PERMISSIONS).filter((key) => !grantable.includes(key))
 	);
 
 	function change(id: string, update: (role: Role) => Partial<Role>) {
@@ -85,14 +100,17 @@
 			throw e;
 		}
 		const moved = ids.flatMap((id) => draft.find((role) => role.id === id) ?? []);
-		draft = [...builtIn, ...moved.map((role, i) => ({ ...role, weight: i + 1 }))];
+		draft = [...builtIn, ...moved.map((role, i) => ({ ...role, weight: i + 1 })), ...everyone];
 	}
 
 	let tab = $state('permissions');
 	// The members tab is only for those who may view members.
 	const tabs = $derived([
 		{ id: 'permissions', label: 'Permissions' },
-		...(grantable.includes('member.read') ? [{ id: 'members', label: 'Members' }] : [])
+		// Everyone's members are simply the organization's.
+		...(grantable.includes('member.read') && selected?.system_key !== 'everyone'
+			? [{ id: 'members', label: 'Members' }]
+			: [])
 	]);
 
 	/** The role just added, whose name field takes focus. */
@@ -103,7 +121,7 @@
 		adding = true;
 		try {
 			const role = await onCreate();
-			draft = [...draft, role];
+			draft = [...builtIn, ...custom, role, ...everyone];
 			selectedId = role.id;
 			newId = role.id;
 			tab = 'permissions';
@@ -120,28 +138,26 @@
 		saving.filter((s) => s.startsWith(`${selectedId}:`)).map((s) => s.slice(s.indexOf(':') + 1))
 	);
 
-	/** Shows the switch as pressed at once, and puts it back if the server refuses. */
-	async function setPermission(roleId: string, key: string, enabled: boolean) {
+	/** Shows the choice at once, and puts it back if the server refuses. */
+	async function setPermission(roleId: string, key: string, state: PermissionState) {
 		const entry = `${roleId}:${key}`;
 		if (saving.includes(entry)) return;
 
-		const linked = [key, ...(LINKED_PERMISSIONS[key] ?? [])];
-		const touched = enabled ? linked : linked.flatMap((k) => [k, ...dependentsOf(k)]);
-		const before = draft.find((role) => role.id === roleId)?.permissions ?? [];
-		const changed = touched.filter((k) => before.includes(k) !== enabled);
-		const apply = (keys: string[], on: boolean) =>
-			change(roleId, (role) => ({
-				permissions: on
-					? [...new Set([...role.permissions, ...keys])]
-					: role.permissions.filter((k) => !keys.includes(k))
-			}));
+		const keys = [key, ...(LINKED_PERMISSIONS[key] ?? [])];
+		const role = byId(roleId);
+		const before = { permissions: role?.permissions ?? [], denied: role?.denied ?? [] };
+		const set = (list: string[], on: boolean) =>
+			on ? [...new Set([...list, ...keys])] : list.filter((k) => !keys.includes(k));
 
 		saving = [...saving, entry];
-		apply(changed, enabled);
+		change(roleId, (current) => ({
+			permissions: set(current.permissions, state === 'allow'),
+			denied: set(current.denied, state === 'deny')
+		}));
 		try {
-			await onSetPermission(roleId, key, enabled);
+			await onSetPermission(roleId, key, state);
 		} catch (e) {
-			apply(changed, !enabled);
+			change(roleId, () => before);
 			toast.error(errorMessage(e));
 		} finally {
 			saving = saving.filter((s) => s !== entry);
@@ -183,6 +199,7 @@
 		onclick={() => {
 			selectedId = id;
 			newId = null;
+			if (byId(id)?.system_key === 'everyone') tab = 'permissions';
 		}}
 	>
 		<span class="truncate">{nameOf(id)}</span>
@@ -229,6 +246,9 @@
 						{@render roleButton(id)}
 					{/snippet}
 				</ReorderList>
+				{#each everyone as role (role.id)}
+					{@render roleButton(role.id)}
+				{/each}
 			</div>
 		</div>
 	</div>
@@ -249,16 +269,20 @@
 					<RoleForm
 						initialValues={selected}
 						permissions={selected.permissions}
+						denied={selected.denied}
+						noAllow={notAllowable}
 						{pending}
-						readOnly={!selected.editable}
+						readOnly={!selected.editable || !!selected.system_key}
 						locked={lockedSwitches}
-						note={selected.system_key
+						note={selected.system_key === 'admin'
 							? 'The Administrator role always has every permission.'
-							: undefined}
+							: selected.system_key === 'everyone'
+								? 'Every member has this role. Their other roles override it.'
+								: undefined}
 						focusName={selected.id === newId}
 						onChange={(values) => change(selected.id, () => values)}
 						onSave={(values) => onUpdate(selected.id, values)}
-						onToggle={(key, enabled) => setPermission(selected.id, key, enabled)}
+						onToggle={(key, state) => setPermission(selected.id, key, state)}
 						onDelete={selected.deletable ? () => (confirmingDelete = true) : undefined}
 					/>
 				</div>
@@ -267,6 +291,8 @@
 						load={(query) => onLoadMembers(selected.id, query)}
 						{memberHref}
 						onRemove={(member) => onRemoveMember(selected.id, member)}
+						loadCandidates={(q) => onLoadCandidates(selected.id, q)}
+						onAdd={(member) => onAddMember(selected.id, member)}
 					/>
 				{/if}
 			{/key}

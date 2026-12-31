@@ -44,3 +44,21 @@ test('shows why the members could not be loaded', async () => {
 	const screen = render(RoleMembers, { props: { load, memberHref, onRemove: vi.fn() } });
 	await expect.element(screen.getByRole('alert')).toBeVisible();
 });
+
+test('adds a member found by searching, then reloads', async () => {
+	const load = vi.fn(async () => ({ ...(await found()), canAdd: true }));
+	const loadCandidates = vi.fn(async () => ({
+		items: [{ member_id: 'm2', name: 'Person 2', email: 'p2@example.com' }],
+		more: false
+	}));
+	const onAdd = vi.fn(async () => {});
+	const screen = render(RoleMembers, {
+		props: { load, memberHref, onRemove: vi.fn(), loadCandidates, onAdd }
+	});
+	await screen.getByRole('button', { name: 'Add Member' }).click();
+	await page.getByRole('searchbox', { name: 'Search members' }).fill('p2');
+	expect(loadCandidates).toHaveBeenLastCalledWith('p2');
+	await page.getByRole('button', { name: /p2@example.com/ }).click();
+	await expect.poll(() => load.mock.calls.length).toBe(2);
+	expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ member_id: 'm2' }));
+});

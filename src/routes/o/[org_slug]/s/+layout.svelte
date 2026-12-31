@@ -94,7 +94,7 @@
 					activeBucket.slug,
 					activeBucket.filter,
 					locationCount,
-					data.navAccess
+					{ ...data.navAccess, ...activeBucket.access }
 				)
 			: buildStaffNav(data.organization.slug, data.activePlugins, data.buckets, data.navAccess)
 	);

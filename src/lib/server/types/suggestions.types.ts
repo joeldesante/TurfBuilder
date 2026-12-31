@@ -1,9 +1,15 @@
 export interface TurfAccess {
+	/** Not expired. */
+	open: boolean;
 	id: string;
 	bounds: string | null;
 }
 
 export interface EditableSuggestion {
+	mine: boolean;
+	unreviewed: boolean;
+	/** The turf has not expired. */
+	open: boolean;
 	current_version_id: string;
 	bounds: string | null;
 }

@@ -531,7 +531,6 @@ describe('allow, deny and inherit', () => {
 	const BUCKET = 'b0000000-0000-0000-0000-000000000001';
 	const OTHER = 'a0000000-0000-0000-0000-000000000002';
 
-	type Row = Partial<Grant> & { denied?: string[]; bucket_id?: string };
 	const role = (grantee_id: string, row: Row) => ({
 		grantee_type: 'role',
 		grantee_id,
@@ -539,7 +538,10 @@ describe('allow, deny and inherit', () => {
 		denied: [],
 		...row
 	});
-	const member = (row: Row) => ({ ...role(USER, row), grantee_type: 'user' });
+	const member = (row: Partial<Grant> & { denied?: string[]; bucket_id?: string }) => ({
+		...role(USER, row),
+		grantee_type: 'user'
+	});
 	const allow = { actions: ['list:read'] };
 	const deny = { denied: ['list:read'] };
 
@@ -588,5 +590,127 @@ describe('allow, deny and inherit', () => {
 	it('never denies an administrator', async () => {
 		const grants = [role(OTHER, { actions: ['*'] }), member({ ...deny, bucket_id: BUCKET })];
 		expect(await may(grants, true)).toBe(true);
+	});
+});
+
+describe('inside a bucket', () => {
+	const BUCKET = 'b0000000-0000-0000-0000-000000000001';
+
+	/** Every content row says it is in BUCKET. */
+	function inBucket() {
+		mockClient.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('FROM universe.')) return { rows: [{ bucket_id: BUCKET }] };
+			return { rows: [] };
+		});
+	}
+	const bucketAsked = () => queriesOf('FROM public.abac_grant')[0][1][3];
+
+	it('reads the grants of the bucket a resource is in', async () => {
+		inBucket();
+		await surveys.can(USER, ORG, SURVEY, 'read');
+		expect(bucketAsked()).toBe(BUCKET);
+	});
+
+	it('takes the bucket from the check when it is about no one resource', async () => {
+		await lists.can(USER, ORG, null, 'create', { bucket_id: BUCKET });
+		expect(bucketAsked()).toBe(BUCKET);
+	});
+
+	it('finds the bucket of the list a check is about', async () => {
+		inBucket();
+		await turfs.can(USER, ORG, null, 'create', { list_id: LIST });
+		expect(bucketAsked()).toBe(BUCKET);
+	});
+});
+
+describe('setting bucket access', () => {
+	function may(rank: number, attributes: Record<string, unknown>, owner = false) {
+		const subject = new AbacSubject('u1', ['mine'], rank, owner);
+		const role = new AbacResource(
+			'',
+			[new AbacResourceGrantee('mine', 'role', ['role:update'])],
+			new Map(Object.entries({ bucket_access: true, ...attributes }))
+		);
+		return isActionAllowed(loadAbacPolicies(), subject, role, 'role:update');
+	}
+
+	it.each([
+		['a lower role', { weight: 3 }, true],
+		['their own rank', { weight: 2 }, false],
+		['a higher role', { weight: 1 }, false],
+		['Everyone', { weight: 0, system_key: 'everyone' }, true],
+		['a lower member', { member_weight: 3 }, true],
+		['an equal member', { member_weight: 2 }, false],
+		['a member with no ranked role', {}, true],
+		['themselves', { own_access: true }, false]
+	])('%s', (_name, attributes, expected) => {
+		expect(may(2, attributes)).toBe(expected);
+	});
+
+	it('leaves the owner free to', () => {
+		expect(may(0, { weight: 0 }, true)).toBe(true);
+	});
+});
+
+describe('rules moved out of the services', () => {
+	const permissions = abacResource<'change'>('permission');
+	/** Everyone who may manage roles, holding list:read and nothing else. */
+	function holding(actions: string[], denied: string[] = []) {
+		mockClient.query.mockImplementation(async (sql: string) => {
+			if (sql.includes('FROM public.abac_grant')) {
+				return { rows: [{ grantee_type: 'user', grantee_id: USER, actions, denied }] };
+			}
+			return { rows: [] };
+		});
+	}
+
+	it('lets someone give out what they hold', async () => {
+		holding(['list:read']);
+		const facts = { gives: ['list:read'] };
+		await expect(permissions.require(USER, ORG, null, 'change', facts)).resolves.toBeUndefined();
+	});
+
+	it('refuses giving out what they do not hold, and says why', async () => {
+		holding(['list:read']);
+		const facts = { gives: ['list:read', 'list:delete'] };
+		await expect(permissions.require(USER, ORG, null, 'change', facts)).rejects.toMatchObject({
+			status: 403,
+			body: { message: 'You can only give out permissions you have yourself.' }
+		});
+	});
+
+	it('refuses a change under a denied permission', async () => {
+		holding([]);
+		const facts = { gives: [], parent_denied: true };
+		await expect(permissions.require(USER, ORG, null, 'change', facts)).rejects.toMatchObject({
+			status: 409
+		});
+	});
+
+	it('denies Edit to someone denied View', async () => {
+		holding(['list:update'], ['list:read']);
+		expect(await lists.can(USER, ORG, null, 'update')).toBe(false);
+	});
+
+	it('leaves Edit alone when View is merely not set', async () => {
+		holding(['list:update']);
+		expect(await lists.can(USER, ORG, null, 'update')).toBe(true);
+	});
+
+	it.each([
+		['admin', true, false],
+		['admin', false, true],
+		[null, true, true]
+	])('role %s with sole holder %s can lose them: %s', (system_key, sole_holder, expected) => {
+		const role = new AbacResource(
+			'',
+			[new AbacResourceGrantee('mine', 'role', ['role:assign'])],
+			new Map<string, unknown>([
+				['system_key', system_key ?? ''],
+				['sole_holder', sole_holder]
+			])
+		);
+		const subject = new AbacSubject('u1', ['mine'], 0, true);
+		expect(isActionAllowed(loadAbacPolicies(), subject, role, 'role:assign')).toBe(expected);
 	});
 });

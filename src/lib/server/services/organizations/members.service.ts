@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import type { PoolClient } from 'pg';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import {
@@ -39,8 +40,9 @@ export async function queryMembersPage(
 	{
 		sort = 'name',
 		withRoles = false,
-		roleId
-	}: { sort?: MemberSort; withRoles?: boolean; roleId?: string } = {}
+		roleId,
+		notRoleId
+	}: { sort?: MemberSort; withRoles?: boolean; roleId?: string; notRoleId?: string } = {}
 ): Promise<Page<MemberRow>> {
 	// An optional search by name or email, with LIKE's own wildcards escaped.
 	const pattern = q?.trim()
@@ -49,10 +51,11 @@ export async function queryMembersPage(
 				.toLowerCase()
 				.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 		: null;
-	// Narrowed to one role's members when asked, which takes a third parameter.
-	const filters = roleId ? [orgId, pattern, roleId] : [orgId, pattern];
-	const held = roleId
-		? ` AND EXISTS (
+	// Narrowed to one role's members, or to everyone else, which takes a third parameter.
+	const role = roleId ?? notRoleId;
+	const filters = role ? [orgId, pattern, role] : [orgId, pattern];
+	const held = role
+		? ` AND ${roleId ? '' : 'NOT '}EXISTS (
 			SELECT 1 FROM public.abac_role_member held
 			 WHERE held.organization_id = m.organization_id AND held.user_id = m.user_id
 			   AND held.role_id = $3)`
@@ -177,10 +180,11 @@ export async function getMember(
 		);
 
 		const joined = seesTurfs
-			? await client.query<{ id: string; code: string; joined_at: Date }>(
-					`SELECT t.id, t.code, tu.created_at AS joined_at
+			? await client.query<{ id: string; code: string; joined_at: Date; bucket_id: string }>(
+					`SELECT t.id, t.code, tu.created_at AS joined_at, l.bucket AS bucket_id
 					   FROM universe.turf_user tu
 					   JOIN universe.turf t ON t.id = tu.turf_id AND t.org_id = tu.org_id
+					   JOIN universe.list l ON l.id = t.list_id AND l.org_id = t.org_id
 					  WHERE tu.org_id = $1 AND tu.user_id = $2
 					  ORDER BY tu.created_at DESC LIMIT 100`,
 					values
@@ -191,10 +195,26 @@ export async function getMember(
 			person,
 			roles: assigned?.rows.map((r) => r.name) ?? null,
 			activity: activity.rows,
-			canvassing: { ...totals.rows[0], turfs: joined?.rows ?? null }
+			canvassing: {
+				...totals.rows[0],
+				turfs: (joined?.rows ?? null) as
+					| { id: string; code: string; joined_at: Date; bucket_id: string }[]
+					| null
+			}
 		};
 	});
 	if (!found) throw error(404, 'Member not found');
+
+	// A bucket may hide its turfs from someone who sees turfs elsewhere.
+	const shown = found.canvassing.turfs;
+	if (shown) {
+		const may = await Promise.all(
+			shown.map(({ bucket_id }) => turfs.can(userId, orgId, null, 'read', { bucket_id }))
+		);
+		found.canvassing.turfs = shown
+			.filter((_, i) => may[i])
+			.map(({ id, code, joined_at }) => ({ id, code, joined_at }));
+	}
 
 	const { user_id, ...person } = found.person;
 	// Nobody removes themselves, whatever they are granted.
@@ -215,9 +235,7 @@ export async function getMember(
 export async function removeMember(userId: string, memberId: string): Promise<void> {
 	const { orgId, memberUserId, memberRole } = await requireMemberOrg(userId, memberId);
 	await members.require(userId, orgId, memberId, 'delete');
-	if (memberUserId === userId) {
-		throw error(400, 'You cannot remove yourself from the organization.');
-	}
+	requireRule('membership:remove_self', { self: memberUserId === userId });
 
 	await withOrgTransaction(orgId, async (client) => {
 		if (
@@ -233,9 +251,7 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 				 FOR UPDATE`,
 				[orgId]
 			);
-			if ((owners.rowCount ?? 0) <= 1) {
-				throw error(409, 'This is the only owner. Transfer ownership to someone else first.');
-			}
+			requireRule('ownership:give_up', { sole_owner: (owners.rowCount ?? 0) <= 1 });
 		}
 
 		await client.query(`DELETE FROM auth.member WHERE id = $1 AND organization_id = $2`, [

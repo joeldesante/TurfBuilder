@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { z } from 'zod';
 import { withOrgTransaction } from '$lib/server/services/platform/database.service';
 import { requireDoorOrg, requireTurfOrg } from '$lib/server/services/access/list-access.service';
@@ -23,8 +24,7 @@ import {
 	countOpenSuggestions,
 	findEditableSuggestion,
 	findWritableTurf,
-	isInsideTurf,
-	MAX_OPEN_SUGGESTIONS
+	isInsideTurf
 } from '$lib/server/services/contacts/suggestions.service';
 import type {
 	DoorPage,
@@ -45,9 +45,6 @@ import type {
  * exception is a volunteer's own addition, which they may still correct: its
  * door follows their corrections.
  */
-
-/** Cap on open corrections per canvasser per turf. */
-export const MAX_OPEN_EDITS = 25;
 
 /**
  * A canvasser reads a turf and canvasses it (records visits, suggests and
@@ -79,8 +76,16 @@ export const VisitSchema = z.object({
 	)
 });
 
-const LOCKED =
-	'This addition can no longer be changed. It has been reviewed, or your turf has closed.';
+/** Throws unless the addition found may still be changed. */
+function requireAddition(
+	found: { mine: boolean; unreviewed: boolean; open: boolean } | null
+): void {
+	requireRule('turf_addition:change', {
+		mine: !!found?.mine,
+		unreviewed: !!found?.unreviewed,
+		turf_open: !!found?.open
+	});
+}
 
 /** 404 unless the caller may read the turf. Page loads use it as their guard. */
 export async function requireTurfMembership(userId: string, turfId: string): Promise<string> {
@@ -338,15 +343,15 @@ export async function suggestLocation(
 	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await findWritableTurf(client, turfId, orgId))) {
-			throw error(403, 'This turf is closed or you are no longer assigned to it.');
-		}
+		requireRule('turf_addition:create', {
+			turf_open: !!(await findWritableTurf(client, turfId, orgId))?.open
+		});
 		if (!(await isInsideTurf(client, turfId, orgId, fields.latitude, fields.longitude))) {
 			throw error(422, 'Pin must be inside your turf.');
 		}
-		if ((await countOpenSuggestions(client, turfId, userId, orgId)) >= MAX_OPEN_SUGGESTIONS) {
-			throw error(429, 'You have too many locations awaiting review on this turf.');
-		}
+		requireRule('turf_addition:queue', {
+			awaiting_review: await countOpenSuggestions(client, turfId, userId, orgId)
+		});
 
 		const location = await insertLocation(
 			client,
@@ -389,9 +394,7 @@ export async function updateSuggestedLocation(
 	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await findEditableSuggestion(client, entityId, turfId, userId, orgId))) {
-			throw error(403, LOCKED);
-		}
+		requireAddition(await findEditableSuggestion(client, entityId, turfId, userId, orgId));
 
 		const current = await readCurrentVersion(client, orgId, entityId);
 		if (!current) throw error(404, 'Location not found.');
@@ -442,9 +445,7 @@ export async function withdrawSuggestedLocation(
 	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	await withOrgTransaction(orgId, async (client) => {
-		if (!(await findEditableSuggestion(client, entityId, turfId, userId, orgId))) {
-			throw error(403, LOCKED);
-		}
+		requireAddition(await findEditableSuggestion(client, entityId, turfId, userId, orgId));
 		await deleteUnreviewedLocation(client, orgId, entityId);
 	});
 }
@@ -481,9 +482,9 @@ export async function proposeLocationEdit(
 	await turfs.require(userId, orgId, turfId, 'canvass');
 
 	return withOrgTransaction(orgId, async (client) => {
-		if (!(await findWritableTurf(client, turfId, orgId))) {
-			throw error(403, 'This turf is closed or you are no longer assigned to it.');
-		}
+		requireRule('turf_addition:create', {
+			turf_open: !!(await findWritableTurf(client, turfId, orgId))?.open
+		});
 
 		const target = await findEditTarget(client, doorId, turfId, orgId);
 		if (!target) throw error(404, 'Location not found in this turf.');
@@ -501,9 +502,7 @@ export async function proposeLocationEdit(
 			  WHERE turf_id = $1 AND user_id = $2 AND org_id = $3 AND status = 'pending'`,
 			[turfId, userId, orgId]
 		);
-		if ((open.rows[0]?.n ?? 0) >= MAX_OPEN_EDITS) {
-			throw error(429, 'You have too many corrections awaiting review on this turf.');
-		}
+		requireRule('turf_correction:queue', { awaiting_review: open.rows[0]?.n ?? 0 });
 
 		return { id: await insertEditProposal(client, orgId, target, turfId, userId, proposal) };
 	});

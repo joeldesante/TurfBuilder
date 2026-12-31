@@ -1,4 +1,5 @@
 // @abac-public-file finds which org holds a row and checks membership; the access check is the caller's abacResource handle
+import { requireRule } from '$lib/server/services/access/rules.service';
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
@@ -210,7 +211,7 @@ export async function requireActiveMembership(
 	);
 	const row = result.rows[0];
 	if (!row || row.deleted) throw error(404, 'Organization not found');
-	if (row.suspended) throw error(403, 'This organization has been suspended.');
+	requireRule('organization:enter', { suspended: !!row.suspended });
 	return { role: row.role };
 }
 

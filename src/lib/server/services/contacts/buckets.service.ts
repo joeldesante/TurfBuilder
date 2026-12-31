@@ -58,7 +58,7 @@ import type {
 	BucketMapViewport
 } from '$lib/shared/types/bucket-map.types';
 import { logger, zodIssues } from '$lib/server/utils/logger.util';
-import { abacResource } from '$lib/server/services/access/abac.service';
+import { abacResource, holdsAction } from '$lib/server/services/access/abac.service';
 import type {
 	Bucket,
 	BucketFiltersRow,
@@ -498,7 +498,45 @@ async function readableBuckets<T extends { id: string }>(
 /** `listBucketNavigation` for the staff layout, limited to the buckets the caller may read. */
 export async function getBucketNavigation(userId: string, orgId: string) {
 	const all = await withOrgTransaction(orgId, (client) => listBucketNavigation(client, orgId));
-	return readableBuckets(userId, orgId, all);
+	const readable = await readableBuckets(userId, orgId, all);
+	return Promise.all(
+		readable.map(async (bucket) => ({
+			...bucket,
+			access: await bucketLinks(userId, orgId, bucket.id)
+		}))
+	);
+}
+
+/** What the caller may change about a bucket, for its settings page. */
+export async function getBucketAbilities(
+	userId: string,
+	bucketId: string
+): Promise<{ canRename: boolean; canDelete: boolean }> {
+	const orgId = await requireBucketOrg(userId, bucketId);
+	const [canRename, canDelete] = await Promise.all([
+		buckets.can(userId, orgId, bucketId, 'update'),
+		buckets.can(userId, orgId, bucketId, 'delete')
+	]);
+	return { canRename, canDelete };
+}
+
+/** Which of a bucket's own sidebar links the user can open: its settings can differ from the org's. */
+async function bucketLinks(userId: string, orgId: string, bucketId: string) {
+	const reads = (type: string) => holdsAction(userId, orgId, type, 'read', { bucket_id: bucketId });
+	const [updates, deletes, lists, surveys, scripts] = await Promise.all([
+		buckets.can(userId, orgId, bucketId, 'update'),
+		buckets.can(userId, orgId, bucketId, 'delete'),
+		reads('list'),
+		reads('survey'),
+		reads('script')
+	]);
+	return {
+		bucketFilters: updates,
+		bucketSettings: updates || deletes,
+		lists,
+		surveys,
+		scripts
+	};
 }
 
 // ---------------------------------------------------------------------------

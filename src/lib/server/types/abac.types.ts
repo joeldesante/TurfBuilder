@@ -10,6 +10,22 @@ export interface AbacPolicy<C = ParseResult> {
 	effect: 'allow' | 'deny';
 	actions: Array<string>;
 	condition: C;
+	/** What someone refused by this policy is told, when it can be said plainly. */
+	message?: string;
+	/** The HTTP status that goes with `message`. */
+	status?: 400 | 403 | 409 | 429;
+}
+
+/** Why a policy said no, for the person told. */
+export interface Refusal {
+	status: 400 | 403 | 409 | 429;
+	message: string;
+}
+
+/** A policy's decision, and why when a policy that refused says why. */
+export interface AbacJudgement {
+	allowed: boolean;
+	refusal?: Refusal;
 }
 
 export const abacPolicyFileSchema = z.object({
@@ -18,6 +34,10 @@ export const abacPolicyFileSchema = z.object({
 			z.object({
 				name: z.string().min(1),
 				effect: z.enum(['allow', 'deny']),
+				message: z.string().min(1).optional(),
+				status: z
+					.union([z.literal(400), z.literal(403), z.literal(409), z.literal(429)])
+					.optional(),
 				actions: z
 					.array(
 						z
@@ -159,3 +179,13 @@ export interface AbacSystemHandle<Verb extends string> {
 }
 
 export type Grant = { grantee_type: 'user' | 'role'; grantee_id: string; actions: string[] };
+
+/** The roles someone holds in an org, as the policies see them. */
+export interface HeldRoles {
+	ids: string[];
+	rank: number;
+	owner: boolean;
+	/** The role every member holds, or '' for none. */
+	everyoneId: string;
+	admin: boolean;
+}

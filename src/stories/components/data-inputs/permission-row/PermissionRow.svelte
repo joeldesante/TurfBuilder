@@ -1,25 +1,54 @@
 <script lang="ts">
-	import Switch from '$components/data-inputs/switch/Switch.svelte';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+	import MinusIcon from 'phosphor-svelte/lib/MinusIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import type { PermissionState } from '$lib/shared/types/roles.types';
 
 	interface Props {
-		/** Shown on the row and used to name its switch. */
+		/** Shown on the row and used to name its choices. */
 		label: string;
 		description?: string;
-		checked?: boolean;
+		value?: PermissionState;
 		disabled?: boolean;
+		/** Keeps Allow from being chosen, leaving the other two. */
+		noAllow?: boolean;
 		/** Indents a setting that depends on the row above. @default false */
 		sub?: boolean;
-		onCheckedChange?: (checked: boolean) => void;
+		onChange?: (value: PermissionState) => void;
 	}
 
 	const {
 		label,
 		description,
-		checked = false,
+		value = 'inherit',
 		disabled = false,
+		noAllow = false,
 		sub = false,
-		onCheckedChange
+		onChange
 	}: Props = $props();
+
+	const name = $props.id();
+
+	const choices = [
+		{
+			value: 'deny',
+			label: 'Deny',
+			icon: XIcon,
+			on: 'has-checked:bg-error has-checked:text-on-error'
+		},
+		{
+			value: 'inherit',
+			label: 'Inherit',
+			icon: MinusIcon,
+			on: 'has-checked:bg-surface-container-high'
+		},
+		{
+			value: 'allow',
+			label: 'Allow',
+			icon: CheckIcon,
+			on: 'has-checked:bg-primary has-checked:text-on-primary'
+		}
+	] as const;
 </script>
 
 <!-- Every row is the same height, with or without a description, so switches space evenly. -->
@@ -49,5 +78,33 @@
 			<p class="text-xs text-on-surface-subtle">{description}</p>
 		{/if}
 	</div>
-	<Switch aria-label={label} {checked} {disabled} {onCheckedChange} />
+	<div
+		role="radiogroup"
+		aria-label={label}
+		class="flex shrink-0 overflow-hidden rounded-md border border-outline-subtle"
+	>
+		{#each choices as choice (choice.value)}
+			{@const off = disabled || (noAllow && choice.value === 'allow' && value !== 'allow')}
+			<label
+				title={choice.label}
+				class={[
+					'flex size-8 items-center justify-center has-focus-visible:outline-2',
+					off ? 'opacity-50' : 'cursor-pointer',
+					choice.on
+				]}
+			>
+				<input
+					type="radio"
+					class="sr-only"
+					{name}
+					value={choice.value}
+					aria-label={choice.label}
+					checked={value === choice.value}
+					disabled={off}
+					onchange={() => onChange?.(choice.value)}
+				/>
+				<choice.icon class="size-4" aria-hidden="true" />
+			</label>
+		{/each}
+	</div>
 </div>

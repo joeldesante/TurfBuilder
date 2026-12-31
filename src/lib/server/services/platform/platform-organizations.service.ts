@@ -1,4 +1,5 @@
 import { error } from '@sveltejs/kit';
+import { requireRule } from '$lib/server/services/access/rules.service';
 import {
 	POOL,
 	withOrgTransaction,
@@ -544,9 +545,7 @@ export async function removeMember(userId: string, memberId: string): Promise<vo
 				`SELECT m.id FROM auth.member m WHERE m.organization_id = $1 AND ${isOwner('m')} FOR UPDATE`,
 				[member.organization_id]
 			);
-			if ((owners.rowCount ?? 0) <= 1) {
-				throw error(409, 'This is the only owner. Transfer ownership to someone else first.');
-			}
+			requireRule('ownership:give_up', { sole_owner: (owners.rowCount ?? 0) <= 1 });
 		}
 		await client.query(`DELETE FROM auth.member WHERE id = $1 AND organization_id = $2`, [
 			memberId,

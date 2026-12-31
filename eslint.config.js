@@ -107,6 +107,14 @@ export default defineConfig(
 		}
 	},
 	{
+		// Access rules live in policies.toml, so nothing else answers 403. The
+		// engine itself turns a policy's refusal into one.
+		files: ['src/lib/server/**/*.ts', 'src/routes/**/*.ts'],
+		ignores: ['**/*.spec.ts', 'src/lib/server/services/access/abac.service.ts'],
+		plugins: { abac },
+		rules: { 'abac/no-coded-refusal': 'error' }
+	},
+	{
 		// File names say what a file is. Every .ts file in these folders (at any
 		// depth) ends in the suffix for its folder, optionally followed by
 		// .spec: cache.service.ts, cache.service.spec.ts.

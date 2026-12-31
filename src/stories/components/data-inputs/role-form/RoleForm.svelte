@@ -9,14 +9,19 @@
 	import PermissionGroup from '$components/layout/permission-group/PermissionGroup.svelte';
 	import PermissionSection from '$components/layout/permission-section/PermissionSection.svelte';
 	import Button from '$components/actions/button/Button.svelte';
+	import type { PermissionState } from '$lib/shared/types/roles.types';
 	import { roleDetailsSchema, type RoleDetails } from '$lib/shared/schemas/roles.schema';
 	import { ROLE_PERMISSIONS, dependentsOf } from '$lib/shared/registries/role-permissions.registry';
 
 	interface Props {
 		/** Values the fields start with. Remount (`{#key}`) to show another role. */
 		initialValues?: Partial<RoleDetails>;
-		/** The switches that are on, as ROLE_PERMISSIONS keys. */
+		/** What is set to Allow, as ROLE_PERMISSIONS keys. */
 		permissions?: string[];
+		/** What is set to Deny. */
+		denied?: string[];
+		/** Permissions the user may not allow, because they do not hold them. */
+		noAllow?: string[];
 		/** Switches still being saved, which cannot be pressed again. */
 		pending?: string[];
 		/** Shows the role without letting the name or description be typed in. */
@@ -29,7 +34,7 @@
 		onChange?: (values: RoleDetails) => void;
 		/** Called when a field is left with a new, valid value. A rejection is shown in the form. */
 		onSave?: (values: RoleDetails) => Promise<void>;
-		onToggle?: (key: string, enabled: boolean) => void;
+		onToggle?: (key: string, state: PermissionState) => void;
 		/** Focuses the name field when the form appears. */
 		focusName?: boolean;
 		/** Adds the delete section, and is called when its button is pressed. */
@@ -39,6 +44,8 @@
 	const {
 		initialValues,
 		permissions = [],
+		denied = [],
+		noAllow = [],
 		pending = [],
 		readOnly = false,
 		locked = [],
@@ -67,11 +74,18 @@
 		start
 	);
 
-	/** A switch waits for itself, the one it needs, and the ones that need it. */
+	/** Edit and Delete show as denied while View is, since policies.toml denies them then. */
+	function valueOf(key: string): PermissionState {
+		const { requires } = ROLE_PERMISSIONS[key];
+		if (requires && denied.includes(requires)) return 'deny';
+		return permissions.includes(key) ? 'allow' : denied.includes(key) ? 'deny' : 'inherit';
+	}
+
+	/** A row waits for itself, the one it needs, and the ones that need it. */
 	function isDisabled(key: string): boolean {
 		const { requires } = ROLE_PERMISSIONS[key];
 		if (locked.includes(key)) return true;
-		if (requires && !permissions.includes(requires)) return true;
+		if (requires && denied.includes(requires)) return true;
 		return [key, requires, ...dependentsOf(key)].some((k) => k && pending.includes(k));
 	}
 
@@ -100,9 +114,10 @@
 		{label}
 		{description}
 		sub={!!ROLE_PERMISSIONS[key].requires}
-		checked={permissions.includes(key)}
+		value={valueOf(key)}
 		disabled={isDisabled(key)}
-		onCheckedChange={(enabled) => onToggle?.(key, enabled)}
+		noAllow={noAllow.includes(key)}
+		onChange={(state) => onToggle?.(key, state)}
 	/>
 {/snippet}
 

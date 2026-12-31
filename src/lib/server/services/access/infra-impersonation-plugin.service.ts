@@ -1,4 +1,5 @@
 import type { BetterAuthPlugin } from 'better-auth';
+import { ruleRefusal } from '$lib/server/services/access/rules.service';
 import { APIError, createAuthEndpoint, sessionMiddleware } from 'better-auth/api';
 import { deleteSessionCookie, setSessionCookie } from 'better-auth/cookies';
 import { z } from 'zod';
@@ -17,16 +18,16 @@ export const IMPERSONATION_SECONDS = 60 * 60;
 export async function impersonateHandler(ctx: ImpersonateContext) {
 	const admin = ctx.context.session;
 	if (!admin) throw new APIError('UNAUTHORIZED', { message: 'Sign in first.' });
-	if ((admin.session as { impersonatedBy?: string | null }).impersonatedBy) {
-		throw new APIError('FORBIDDEN', { message: 'Stop impersonating before starting again.' });
-	}
+	const nested = ruleRefusal('impersonation:nest', {
+		impersonating: !!(admin.session as { impersonatedBy?: string | null }).impersonatedBy
+	});
+	if (nested) throw new APIError('FORBIDDEN', { message: nested.message });
 	// better-auth also serves this endpoint under /api/auth, past startImpersonation.
 	if (!(await users.can(admin.user.id, 'impersonate'))) {
 		throw new APIError('FORBIDDEN', { message: 'You do not have permission to do this.' });
 	}
-	if (ctx.body.userId === admin.user.id) {
-		throw new APIError('BAD_REQUEST', { message: 'You cannot impersonate yourself.' });
-	}
+	const own = ruleRefusal('impersonation:start', { self: ctx.body.userId === admin.user.id });
+	if (own) throw new APIError('BAD_REQUEST', { message: own.message });
 
 	const target = await ctx.context.internalAdapter.findUserById(ctx.body.userId);
 	if (!target) throw new APIError('NOT_FOUND', { message: 'User not found.' });
