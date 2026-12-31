@@ -14,6 +14,7 @@
 			member_id: 'm1',
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
+			member_role: 'member',
 			joined_at: '2026-03-04T12:00:00Z',
 			account_created_at: '2026-01-02T12:00:00Z',
 			roles: ['Organizer'],

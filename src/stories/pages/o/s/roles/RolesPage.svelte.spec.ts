@@ -52,6 +52,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 					member_id: 'm1',
 					name: 'Ada',
 					email: 'ada@example.com',
+					member_role: 'member',
 					removable: true,
 					joined_at: '2026-03-04T12:00:00Z',
 					account_created_at: '2026-01-02T12:00:00Z',

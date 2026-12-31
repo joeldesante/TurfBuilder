@@ -531,6 +531,7 @@ describe('allow, deny and inherit', () => {
 	const BUCKET = 'b0000000-0000-0000-0000-000000000001';
 	const OTHER = 'a0000000-0000-0000-0000-000000000002';
 
+	type Row = Partial<Grant> & { denied?: string[]; bucket_id?: string };
 	const role = (grantee_id: string, row: Row) => ({
 		grantee_type: 'role',
 		grantee_id,
@@ -538,7 +539,7 @@ describe('allow, deny and inherit', () => {
 		denied: [],
 		...row
 	});
-	const member = (row: Partial<Grant> & { denied?: string[]; bucket_id?: string }) => ({
+	const member = (row: Row) => ({
 		...role(USER, row),
 		grantee_type: 'user'
 	});

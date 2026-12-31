@@ -107,6 +107,8 @@ export interface AbacGrantRow {
 	grantee_type: 'user' | 'role';
 	grantee_id: string;
 	actions: string[];
+	/** The type it is about, or '*'; read where grants of several types are combined. */
+	resource_type?: string;
 	/** Actions this grant takes away. */
 	denied?: string[];
 	/** Set when the grant is about one resource. */

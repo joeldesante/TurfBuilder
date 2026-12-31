@@ -28,7 +28,9 @@ test('lists those with access and says what they inherit', async () => {
 	await expect
 		.element(page.getByRole('button', { name: 'Volunteer', exact: true }))
 		.not.toBeInTheDocument();
-	await expect.element(page.getByText('Allowed across the organization')).toBeVisible();
+	await expect
+		.element(page.getByText('Allowed across the organization', { exact: true }))
+		.toBeVisible();
 });
 
 test('adds a role from the list', async () => {

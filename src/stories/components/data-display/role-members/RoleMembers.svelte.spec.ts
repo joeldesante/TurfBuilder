@@ -8,6 +8,7 @@ const person = {
 	member_id: 'm1',
 	name: 'Person 1',
 	email: 'p1@example.com',
+	member_role: 'member',
 	joined_at: '2026-03-04T12:00:00Z',
 	account_created_at: '2026-01-02T12:00:00Z',
 	roles: ['Organizer'],
@@ -56,7 +57,7 @@ test('adds a member found by searching, then reloads', async () => {
 		props: { load, memberHref, onRemove: vi.fn(), loadCandidates, onAdd }
 	});
 	await screen.getByRole('button', { name: 'Add Member' }).click();
-	await page.getByRole('searchbox', { name: 'Search members' }).fill('p2');
+	await page.getByRole('dialog').getByRole('searchbox', { name: 'Search members' }).fill('p2');
 	expect(loadCandidates).toHaveBeenLastCalledWith('p2');
 	await page.getByRole('button', { name: /p2@example.com/ }).click();
 	await expect.poll(() => load.mock.calls.length).toBe(2);

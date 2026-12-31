@@ -97,7 +97,7 @@
 		onSearch(String(new FormData(form).get('q') ?? '').trim());
 	}
 
-	const dateTime = (value: Date) =>
+	const dateTime = (value: Date | string) =>
 		new Date(value).toLocaleString('en-US', {
 			month: 'short',
 			day: 'numeric',

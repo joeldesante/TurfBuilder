@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { abacHandle, setGrantActions } from '$lib/server/services/access/abac.service';
+import { setGrantActions } from '$lib/server/services/access/abac.service';
+import { abacHandle } from '$lib/server/testing/abac.mock';
 import { clearBucketAccess, getBucketAccess, setBucketPermission } from './bucket-access.service';
 
 const { mockClient } = vi.hoisted(() => ({ mockClient: { query: vi.fn() } }));

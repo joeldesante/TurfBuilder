@@ -206,12 +206,13 @@ export async function getMember(
 	if (!found) throw error(404, 'Member not found');
 
 	// A bucket may hide its turfs from someone who sees turfs elsewhere.
-	const shown = found.canvassing.turfs;
-	if (shown) {
+	const joined = found.canvassing.turfs;
+	let shown: MemberDetails['canvassing']['turfs'] = null;
+	if (joined) {
 		const may = await Promise.all(
-			shown.map(({ bucket_id }) => turfs.can(userId, orgId, null, 'read', { bucket_id }))
+			joined.map(({ bucket_id }) => turfs.can(userId, orgId, null, 'read', { bucket_id }))
 		);
-		found.canvassing.turfs = shown
+		shown = joined
 			.filter((_, i) => may[i])
 			.map(({ id, code, joined_at }) => ({ id, code, joined_at }));
 	}
@@ -223,7 +224,7 @@ export async function getMember(
 		...person,
 		roles: found.roles,
 		activity: found.activity,
-		canvassing: found.canvassing,
+		canvassing: { ...found.canvassing, turfs: shown },
 		removable
 	};
 }
