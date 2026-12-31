@@ -278,6 +278,7 @@ effect = "allow"
 actions = [
 	"auth_endpoint:use",
 	"infra:open",
+	"staff_dashboard:open",
 	"turf_addition:change",
 	"turf_addition:create",
 	"organization:create",
@@ -330,6 +331,13 @@ effect = "deny"
 actions = ["infra:open"]
 message = "You do not have permission to do this"
 condition = '!(has(resource.attributes.any_page) && resource.attributes.any_page == true)'
+
+[[policy]]
+name = "The staff dashboard needs access to something on the staff side"
+effect = "deny"
+actions = ["staff_dashboard:open"]
+message = "You do not have permission to do this"
+condition = '!(has(resource.attributes.any_access) && resource.attributes.any_access == true)'
 
 [[policy]]
 name = "Nobody may remove themselves from an organization"

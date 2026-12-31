@@ -3,6 +3,7 @@ import { withOrgTransaction } from '$lib/server/services/platform/database.servi
 import { findBucketBySlug } from '$lib/server/services/contacts/buckets.service';
 import { buildFilterQuery, FILTER_COLUMNS } from '$lib/server/services/lists/filters.service';
 import { rangeInterval, type DashboardRange } from '$lib/dashboard-range';
+import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { abacResource } from '$lib/server/services/access/abac.service';
 import type { DashboardBucket } from '$lib/server/types/dashboard.types';
 import type { DashboardPoint, DashboardProgress } from '$lib/shared/types/dashboard.types';
@@ -184,16 +185,18 @@ export async function getDashboardPoints(
  * The staff dashboard: progress and map points for one bucket by slug, or the
  * whole universe when `bucketSlug` is null. An unknown slug also means the
  * whole universe; a bucket that cannot be read is an error, since showing the
- * universe in its place would be wrong. 403 without read on every location,
- * and 404 for a named bucket the caller may not read.
+ * universe in its place would be wrong. Anyone in the org may open it: without
+ * read on every location there is no progress and there are no points. 404 for
+ * a named bucket the caller may not read.
  */
 export async function getDashboard(
 	userId: string,
 	orgId: string,
 	bucketSlug: string | null,
 	range: DashboardRange
-): Promise<{ progress: DashboardProgress; points: DashboardPoint[] }> {
-	await locations.require(userId, orgId, null, 'read');
+): Promise<{ progress: DashboardProgress | null; points: DashboardPoint[] }> {
+	await requireActiveMembership(userId, orgId);
+	if (!(await locations.can(userId, orgId, null, 'read'))) return { progress: null, points: [] };
 	const bucket = await withOrgTransaction(orgId, async (client) => {
 		return bucketSlug ? findBucketBySlug(client, orgId, bucketSlug) : null;
 	});

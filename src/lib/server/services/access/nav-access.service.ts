@@ -1,10 +1,10 @@
 // @abac-public-file only asks what the caller may do; every page checks again itself
 import { holdsAction } from '$lib/server/services/access/abac.service';
+import { getBucketNavigation } from '$lib/server/services/contacts/buckets.service';
 import type { NavAccess } from '$lib/shared/types/nav-access.types';
 
 /** The actions each sidebar link's page needs, all of them. */
-const NEEDS: Record<keyof NavAccess, string[]> = {
-	dashboard: ['location:read', 'map_layer:read'],
+const NEEDS: Record<Exclude<keyof NavAccess, 'dashboard'>, string[]> = {
 	createBucket: ['bucket:create'],
 	contacts: ['contact:read', 'contact_schema:read'],
 	contactSchemas: ['contact_schema:read'],
@@ -21,6 +21,7 @@ const NEEDS: Record<keyof NavAccess, string[]> = {
 	lists: ['list:read']
 };
 
+/** The dashboard is open to anyone who can open something else on the staff side. */
 export async function getNavAccess(userId: string, orgId: string): Promise<NavAccess> {
 	const entries = await Promise.all(
 		Object.entries(NEEDS).map(async ([link, actions]) => {
@@ -33,5 +34,9 @@ export async function getNavAccess(userId: string, orgId: string): Promise<NavAc
 			return [link, held.every(Boolean)];
 		})
 	);
-	return Object.fromEntries(entries) as NavAccess;
+	const links = Object.fromEntries(entries) as Omit<NavAccess, 'dashboard'>;
+	// A grant inside one bucket opens no org-wide link, but the bucket itself is listed.
+	const dashboard =
+		Object.values(links).some(Boolean) || (await getBucketNavigation(userId, orgId)).length > 0;
+	return { ...links, dashboard };
 }

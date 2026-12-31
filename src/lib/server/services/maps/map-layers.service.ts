@@ -27,10 +27,10 @@ const mapEditor = abacResource('map_editor');
 const SUMMARY_COLUMNS = 'id, name, color, label_field, position, created_at, updated_at';
 const COLUMNS = `${SUMMARY_COLUMNS}, geojson`;
 
-/** The org's map layers without their shapes, top first. 404 unless the caller is a member, 403 without staff access. */
+/** The org's map layers without their shapes, top first. 404 unless the caller is a member; none without `map_layer:read`. */
 export async function listMapLayers(userId: string, orgId: string): Promise<MapLayerSummary[]> {
 	await requireActiveMembership(userId, orgId);
-	await mapLayers.require(userId, orgId, null, 'read');
+	if (!(await mapLayers.can(userId, orgId, null, 'read'))) return [];
 
 	return withOrgTransaction(orgId, async (client) => {
 		const result = await client.query<MapLayerSummary>(

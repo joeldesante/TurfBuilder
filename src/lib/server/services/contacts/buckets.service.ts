@@ -57,8 +57,16 @@ import type {
 	BucketMapPoint,
 	BucketMapViewport
 } from '$lib/shared/types/bucket-map.types';
+import {
+	BUCKET_PERMISSIONS,
+	ROLE_PERMISSIONS
+} from '$lib/shared/registries/role-permissions.registry';
 import { logger, zodIssues } from '$lib/server/utils/logger.util';
-import { abacResource, holdsAction } from '$lib/server/services/access/abac.service';
+import {
+	abacResource,
+	holdsAction,
+	setGrantActions
+} from '$lib/server/services/access/abac.service';
 import type {
 	Bucket,
 	BucketFiltersRow,
@@ -579,9 +587,19 @@ export async function listBuckets(userId: string, orgId: string): Promise<Bucket
 	return readableBuckets(userId, orgId, all);
 }
 
+/** Its creator gets every permission inside the new bucket, and so is listed on its Access tab. */
+async function grantCreator(client: PoolClient, orgId: string, bucketId: string, userId: string) {
+	const creator = { type: 'user' as const, id: userId };
+	const permissions = BUCKET_PERMISSIONS.map((key) => ROLE_PERMISSIONS[key]);
+	for (const type of new Set(permissions.map((p) => p.type))) {
+		const verbs = permissions.filter((p) => p.type === type).flatMap((p) => p.verbs);
+		await setGrantActions(client, orgId, creator, bucketId, type, verbs, 'allow');
+	}
+}
+
 /**
- * Creates a bucket in the organization. The creator gets no grant of their own
- * on it: what they may do with it comes from their roles. 409 when the slug is taken there.
+ * Creates a bucket in the organization, giving its creator every permission
+ * inside it. 409 when the slug is taken there.
  */
 export async function createBucket(
 	userId: string,
@@ -600,6 +618,7 @@ export async function createBucket(
 				[input.name, input.slug, orgId, JSON.stringify(input.filters)]
 			);
 			const bucket = result.rows[0];
+			await grantCreator(client, orgId, bucket.id, userId);
 			return toBucket(client, orgId, bucket);
 		});
 	} catch (e) {

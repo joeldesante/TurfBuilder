@@ -15,6 +15,9 @@ vi.mock('$lib/server/services/contacts/buckets.service', () => ({
 	findBucketBySlug: m.findBucketBySlug
 }));
 
+vi.mock('$lib/server/services/access/list-access.service', () => ({
+	requireActiveMembership: vi.fn()
+}));
 import { abacHandle } from '$lib/server/testing/abac.mock';
 import { getDashboard } from '$lib/server/services/reporting/dashboard.service';
 
@@ -39,11 +42,14 @@ describe('getDashboard', () => {
 		expect(m.findBucketBySlug).toHaveBeenCalledWith(m.client, ORG, 'voters');
 	});
 
-	it('checks location read on the type before reading anything', async () => {
-		abacHandle('location').require.mockRejectedValueOnce(new Error('denied'));
+	it('is empty, and reads nothing, without location read', async () => {
+		abacHandle('location').can.mockResolvedValueOnce(false);
 
-		await expect(getDashboard('u1', ORG, null, 'all')).rejects.toThrow('denied');
-		expect(abacHandle('location').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
+		await expect(getDashboard('u1', ORG, null, 'all')).resolves.toEqual({
+			progress: null,
+			points: []
+		});
+		expect(abacHandle('location').can).toHaveBeenCalledWith('u1', ORG, null, 'read');
 		expect(m.client.query).not.toHaveBeenCalled();
 	});
 

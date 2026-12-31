@@ -40,4 +40,16 @@ describe('StaffDashboardPage', () => {
 		// Off until asked for: its shapes are only fetched when it is turned on.
 		await expect.element(page.getByRole('checkbox', { name: 'Wards' })).not.toBeChecked();
 	});
+
+	test('is blank without access to anything', async () => {
+		render(StaffDashboardPage, {
+			orgSlug: 'north-west-philly-alliance',
+			buckets: [],
+			mapPoints: [],
+			progress: null
+		});
+		await expect.element(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+		await expect.element(page.getByText('Locations visited')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Map' })).not.toBeInTheDocument();
+	});
 });
