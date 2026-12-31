@@ -9,6 +9,8 @@ import { abacResource } from '$lib/server/services/access/abac.service';
 import type { OrganizationSummary } from '$lib/shared/types/organizations.types';
 import type { PlatformOrgDetail } from '$lib/shared/types/platform-organizations.types';
 import type { Organization, OrganizationInput } from '$lib/server/types/organizations.types';
+import type { CreateOrganizationInput } from '$lib/shared/schemas/organizations.schema';
+import { logger } from '$lib/server/utils/logger.util';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -58,11 +60,15 @@ export async function isOrgCreationAllowed(): Promise<boolean> {
  * headers to identify the session. 403 when creation is disabled in system
  * settings, 409 when the slug is taken.
  *
+ * The profile answers (category, description, campaign registration) are saved
+ * on the new row afterwards. The candidate answers are kept only for political
+ * organizations.
+ *
  * @abac-public any signed-in user may create an org unless system settings turn creation off
  */
 export async function createOrganization(
 	userId: string,
-	input: OrganizationInput,
+	input: CreateOrganizationInput,
 	headers: Headers
 ): Promise<Organization> {
 	requireRule('organization:create', { creation_allowed: await isOrgCreationAllowed() });
@@ -72,9 +78,38 @@ export async function createOrganization(
 	}
 
 	const auth = await getAuth();
-	const created = await auth.api.createOrganization({ headers, body: input });
+	const created = await auth.api.createOrganization({
+		headers,
+		body: { name: input.name, slug: input.slug }
+	});
 
-	analytics.capture(userId, 'organization_created', { organization_id: created.id });
+	const isCandidate = input.category === 'political' && input.is_candidate;
+	try {
+		await POOL.query(
+			`UPDATE auth.organization
+			 SET category = $2, description = $3, is_candidate = $4, campaign_registration = $5
+			 WHERE id = $1`,
+			[
+				created.id,
+				input.category,
+				input.description,
+				isCandidate,
+				isCandidate ? input.campaign_registration || null : null
+			]
+		);
+	} catch (err) {
+		// The organization exists and works without its profile, and retrying would hit the
+		// taken slug, so the request still succeeds.
+		logger.error(
+			{ err, organizationId: created.id },
+			'Saving the new organization profile failed; the organization was created without it'
+		);
+	}
+
+	analytics.capture(userId, 'organization_created', {
+		organization_id: created.id,
+		category: input.category
+	});
 
 	return {
 		id: created.id,
