@@ -27,7 +27,9 @@ describe('ScrollHint', () => {
 	});
 
 	it('shows a button while the target is off screen', async () => {
-		const screen = render(ScrollHint, { target: addTarget(), label: 'Scroll to the form' });
+		const screen = render(ScrollHint, {
+			props: { target: addTarget(), label: 'Scroll to the form' }
+		});
 
 		await expect
 			.element(screen.getByRole('button', { name: 'Scroll to the form' }))
@@ -35,13 +37,13 @@ describe('ScrollHint', () => {
 	});
 
 	it('stays hidden when turned off', async () => {
-		const screen = render(ScrollHint, { target: addTarget(), enabled: false });
+		const screen = render(ScrollHint, { props: { target: addTarget(), enabled: false } });
 
 		await expect.element(screen.getByRole('button')).not.toBeInTheDocument();
 	});
 
 	it('scrolls to the target when clicked, then goes away', async () => {
-		const screen = render(ScrollHint, { target: addTarget() });
+		const screen = render(ScrollHint, { props: { target: addTarget() } });
 
 		await screen.getByRole('button', { name: 'Scroll down' }).click();
 

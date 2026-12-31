@@ -33,12 +33,12 @@ describe('CreateOrg', () => {
 		expect(back.element().getAttribute('href')).toBe('/orgs');
 	});
 
-	it('pins the back button to the top left corner', async () => {
+	it('pins the back button to the top left corner on wider screens', async () => {
 		render(CreateOrg, { onCreate: vi.fn() });
 		const corner = page.getByRole('link', { name: 'Back' }).element().parentElement!;
-		expect(corner.classList.contains('absolute')).toBe(true);
-		expect(corner.classList.contains('top-4')).toBe(true);
-		expect(corner.classList.contains('left-4')).toBe(true);
+		expect(corner.classList.contains('sm:absolute')).toBe(true);
+		expect(corner.classList.contains('sm:top-4')).toBe(true);
+		expect(corner.classList.contains('sm:left-4')).toBe(true);
 	});
 
 	describe('steps', () => {
