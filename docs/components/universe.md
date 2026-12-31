@@ -213,25 +213,6 @@ it was never configured. Read once, when the row is created. |
 
 ---
 
-## LocationResponseDetail
-
-**Import:** `$components/universe/location-response-detail/LocationResponseDetail.svelte`
-
----
-
-## MetricsWorkflowSidebar
-
-**Import:** `$components/universe/metrics-workflow-sidebar/MetricsWorkflowSidebar.svelte`
-
-**Props**
-
-| Prop | Type | Default | Description |
-|------|------|---------|-------------|
-| `buckets` | `MetricsBucket[]` | **required** |  |
-| `onGenerate` | `(selection: MetricsWorkflowSelection) => void` | **required** |  |
-
----
-
 ## PolygonPickerModal
 
 **Import:** `$components/universe/polygon-picker-modal/PolygonPickerModal.svelte`

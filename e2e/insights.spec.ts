@@ -60,70 +60,12 @@ test.describe('the dashboard', () => {
 	});
 });
 
-test.describe('metrics', () => {
-	test('picking a bucket and survey shows the responses, and a door shows its answers', async ({
-		world
-	}) => {
-		const { org, staff, bucket, survey } = await canvassed(world);
-		const page = staff.page;
-
-		await gotoHydrated(page, `/o/${org.slug}/s/universe/metrics`);
-		await page.getByLabel('Bucket').selectOption({ label: bucket.name });
-		await page.getByLabel('Survey').selectOption(survey.id);
-		await page.getByRole('button', { name: 'View Results' }).click();
-
-		const door = page.getByRole('button', { name: /Liberty Bell/ });
-		await expect(door).toBeAttached();
-		await door.focus();
-		await door.press('Enter');
-		await expect(page.getByText('Will you vote?').first()).toBeVisible();
-		await expect(page.getByText('Yes').first()).toBeVisible();
-	});
-
-	test('the results endpoint answers with the canvassed doors and their responses', async ({
-		world
-	}) => {
-		const { staff, bucket, survey } = await canvassed(world);
-
-		const res = await staff.request.get(
-			`/api/v1/surveys/${survey.id}/results?bucketId=${bucket.id}`
-		);
-		expect(res.ok()).toBe(true);
-		const results = (await res.json()) as {
-			name: string;
-			questions: { responses: { value: string }[] }[];
-		}[];
-		const bell = results.find((r) => r.name === 'Liberty Bell');
-		expect(bell?.questions[0].responses.map((r) => r.value)).toEqual(['Yes']);
-	});
-
+test.describe('universe stats', () => {
 	test('the universe stats endpoint answers for staff', async ({ world }) => {
 		const { org, staff } = await canvassed(world);
 
 		const res = await staff.request.get(`/api/v1/organizations/${org.id}/universe-stats`);
 		expect(res.ok()).toBe(true);
-	});
-});
-
-test.describe('metrics tabs', () => {
-	test('a new tab starts its own workflow; tabs can be switched and closed', async ({ world }) => {
-		const org = await world.createOrg();
-		const { page } = await world.as(org, 'admin');
-
-		await gotoHydrated(page, `/o/${org.slug}/s/universe/metrics`);
-		const tabs = page.getByRole('tablist');
-		await expect(tabs.getByRole('tab')).toHaveCount(1);
-
-		await page.getByRole('button', { name: 'New tab' }).click();
-		await expect(tabs.getByRole('tab')).toHaveCount(2);
-		await expect(tabs.getByRole('tab').nth(1)).toHaveAttribute('aria-selected', 'true');
-
-		await tabs.getByRole('tab').first().click();
-		await expect(tabs.getByRole('tab').first()).toHaveAttribute('aria-selected', 'true');
-
-		await page.getByRole('button', { name: /^Close Tab 2/ }).click();
-		await page.getByRole('alertdialog').getByRole('button', { name: 'Close tab' }).click();
-		await expect(tabs.getByRole('tab')).toHaveCount(1);
 	});
 });
 

@@ -122,7 +122,6 @@ Location photos are private objects. The browser asks for an upload link, sends 
 |---|---|---|
 | GET | /api/v1/organizations/[organization_id]/search | staff; each kind needs its read permission |
 | GET | /api/v1/organizations/[organization_id]/universe-stats | staff |
-| GET | /api/v1/surveys/[survey_id]/results | response.read |
 
 ## Infrastructure endpoints
 

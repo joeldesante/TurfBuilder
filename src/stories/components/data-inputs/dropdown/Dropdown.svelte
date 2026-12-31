@@ -7,6 +7,8 @@
 	interface Item {
 		value: string;
 		label: string;
+		/** A second, quieter line under the label in the open list. */
+		description?: string;
 		disabled?: boolean;
 		/**
 		 * A heading for the options from this one on, shown once above the first of a run of
@@ -164,10 +166,15 @@
 			value={item.value}
 			label={item.label}
 			disabled={item.disabled}
-			class="flex h-9 cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-sm text-on-surface outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-container-high"
+			class="flex min-h-9 cursor-pointer py-1.5 items-center justify-between gap-3 rounded-md px-3 text-sm text-on-surface outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-container-high"
 		>
 			{#snippet children({ selected })}
-				<span class="whitespace-nowrap">{item.label}</span>
+				<span class="flex flex-col whitespace-nowrap">
+					<span>{item.label}</span>
+					{#if item.description}
+						<span class="text-xs text-on-surface-subtle">{item.description}</span>
+					{/if}
+				</span>
 				{#if selected}
 					<CheckIcon size={16} class="shrink-0 text-primary" />
 				{/if}

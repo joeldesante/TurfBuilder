@@ -9,15 +9,11 @@ vi.mock('$lib/server/services/platform/database.service', () => ({
 	withOrgTransaction: async (_org: string, fn: (c: unknown) => unknown) => fn(m.client)
 }));
 vi.mock('$lib/server/services/access/list-access.service', () => ({
-	requireActiveMembership: vi.fn(async () => ({ role: 'member' })),
-	requireSurveyOrg: vi.fn(async () => ORG)
+	requireActiveMembership: vi.fn(async () => ({ role: 'member' }))
 }));
 
 import { abacHandle } from '$lib/server/testing/abac.mock';
-import {
-	getSurveyResults,
-	getUniverseStats
-} from '$lib/server/services/reporting/insights.service';
+import { getUniverseStats } from '$lib/server/services/reporting/insights.service';
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -29,13 +25,5 @@ describe('access', () => {
 
 		expect(abacHandle('person').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
 		expect(abacHandle('location').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
-	});
-
-	it('getSurveyResults checks read on every response, not just the survey', async () => {
-		abacHandle('response').require.mockRejectedValueOnce(new Error('denied'));
-
-		await expect(getSurveyResults('u1', 's1', {} as never)).rejects.toThrow('denied');
-		expect(abacHandle('response').require).toHaveBeenCalledWith('u1', ORG, null, 'read');
-		expect(m.client.query).not.toHaveBeenCalled();
 	});
 });

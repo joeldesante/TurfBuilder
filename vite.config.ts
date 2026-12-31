@@ -38,8 +38,7 @@ const mockingSpecs = [
 	'src/stories/pages/o/s/universe/buckets/locations/BucketLocationsPage.map.svelte.spec.ts',
 	'src/stories/pages/o/map/TurfMapPage.svelte.spec.ts',
 	'src/stories/pages/o/s/universe/data/locations/UniverseDataLocationsPage.svelte.spec.ts',
-	'src/stories/pages/o/s/universe/data/map-editor/MapEditorPage.svelte.spec.ts',
-	'src/stories/pages/o/s/universe/metrics/UniverseMetricsPage.svelte.spec.ts'
+	'src/stories/pages/o/s/universe/data/map-editor/MapEditorPage.svelte.spec.ts'
 ];
 
 export default defineConfig({
