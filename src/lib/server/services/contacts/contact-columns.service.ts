@@ -23,9 +23,16 @@ export function line2Sql(a: string): string {
 	return `NULLIF(concat_ws(' ', ${a}.unit_type, ${a}.unit_identifier), '')`;
 }
 
-/** The contact's name. Every contact so far is a business, named in its metadata. */
+/**
+ * The contact's name: the value of its schema's identifier field, or the plain
+ * `name` key when it has no schema.
+ */
 export function nameSql(c: string): string {
-	return `NULLIF(${c}.metadata->>'name', '')`;
+	return `COALESCE(
+		NULLIF(${c}.metadata ->> (
+			SELECT name_schema.identifier_field_id::text FROM universe.contact_schema name_schema
+			 WHERE name_schema.id = ${c}.schema_id AND name_schema.org_id = ${c}.org_id), ''),
+		NULLIF(${c}.metadata->>'name', ''))`;
 }
 
 /**

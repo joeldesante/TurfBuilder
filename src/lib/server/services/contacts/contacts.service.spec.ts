@@ -98,9 +98,54 @@ describe('createContactVersion', () => {
 		const result = await createContactVersion(client, ORG, ENTITY, fields, USER, 'manual');
 
 		expect(result).toEqual({ oldVersionId: 'v1', newVersionId: 'v2' });
-		expect(issued()[1]).toContain('UPDATE universe.org_contact SET valid_to = now()');
+		expect(issued()[1]).toContain('UPDATE universe.org_contact c SET valid_to = now()');
 		expect(issued()[1]).toContain('org_id = $2');
 		expect(issued()[2]).toContain('INSERT INTO universe.org_contact');
+	});
+
+	describe('with a schema', () => {
+		const NAME_FIELD = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
+		const OTHER_FIELD = 'f2b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+		async function metadataAfter(name: string, previous: object): Promise<unknown> {
+			query
+				.mockResolvedValueOnce({ rows: [{}] })
+				.mockResolvedValueOnce({ rows: [{ id: 'v1', schema_id: 's1', ...previous }] })
+				.mockResolvedValueOnce({ rows: [{ id: 'v2' }] });
+			await createContactVersion(
+				client,
+				ORG,
+				ENTITY,
+				{ ...fields, metadata: { name } },
+				USER,
+				'manual'
+			);
+			return JSON.parse(find('INSERT INTO universe.org_contact')!.params[4] as string);
+		}
+
+		it('stores the name under the identifier field and keeps the other values', async () => {
+			expect(
+				await metadataAfter('New', {
+					identifier_field_id: NAME_FIELD,
+					metadata: { [NAME_FIELD]: 'Old', [OTHER_FIELD]: 12 }
+				})
+			).toEqual({ [NAME_FIELD]: 'New', [OTHER_FIELD]: 12 });
+		});
+
+		it('leaves the identifier out when the name is cleared', async () => {
+			expect(
+				await metadataAfter('', {
+					identifier_field_id: NAME_FIELD,
+					metadata: { [NAME_FIELD]: 'Old', [OTHER_FIELD]: 12 }
+				})
+			).toEqual({ [OTHER_FIELD]: 12 });
+		});
+
+		it('keeps the name under its plain key when the schema has no identifier', async () => {
+			expect(
+				await metadataAfter('New', { identifier_field_id: null, metadata: { [OTHER_FIELD]: 12 } })
+			).toEqual({ name: 'New', [OTHER_FIELD]: 12 });
+		});
 	});
 });
 
