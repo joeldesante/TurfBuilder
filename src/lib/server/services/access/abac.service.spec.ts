@@ -61,7 +61,7 @@ import {
 	AbacResourceGrantee,
 	AbacSubject
 } from '$lib/server/types/abac-entities.types';
-import type { Grant } from '$lib/server/types/abac.types';
+import type { AbacGrantRow, Grant } from '$lib/server/types/abac.types';
 
 /** Grant rows as the database returns them: each says which type it is about. */
 function typed(rows: unknown[]) {
@@ -141,7 +141,7 @@ describe('require', () => {
 		expect(values).toEqual([ORG, USER, [ROLE]]);
 	});
 
-	const granted = (about: Partial<Grant>) =>
+	const granted = (about: Partial<AbacGrantRow>) =>
 		({
 			resource_type: 'survey',
 			grantee_type: 'user',
