@@ -10,6 +10,9 @@ import { CONTACT_DATA_FIELDS } from './contact-data-fields.util';
  */
 export type ColumnMapping = Record<string, number>;
 
+/** The mapping's id for the Contact ID column, which lets rows be matched by id. */
+const CONTACT_ID_TARGET = 'contact.contact_id';
+
 /** Somewhere a CSV column can be mapped: a contact data field, or a field of the schema. */
 export interface MapTarget {
 	/** `contact.` and a key for contact data, or the schema field's id. */
@@ -42,6 +45,32 @@ export function mapTargets(fields: ContactSchemaField[]): MapTarget[] {
 			contactData: false
 		}))
 	];
+}
+
+/** Everything rows can be matched on with this mapping, in the order to offer it. */
+export function matchOptions(
+	fields: ContactSchemaField[],
+	mapping: ColumnMapping
+): { id: string; name: string }[] {
+	return [
+		...(mapping[CONTACT_ID_TARGET] === undefined ? [] : [{ id: 'contact_id', name: 'Contact ID' }]),
+		{ id: 'address', name: 'Address' },
+		...fields.filter((f) => mapping[f.id] !== undefined).map((f) => ({ id: f.id, name: f.name }))
+	];
+}
+
+/**
+ * What to match on until someone chooses: the contact id when there is a column for it, and
+ * the address with the schema's identifier, or with every mapped field when it has none.
+ */
+export function defaultMatchFields(
+	fields: ContactSchemaField[],
+	mapping: ColumnMapping,
+	identifierId: string | null
+): string[] {
+	const options = matchOptions(fields, mapping).map((o) => o.id);
+	if (identifierId === null || !options.includes(identifierId)) return options;
+	return options.filter((id) => ['contact_id', 'address', identifierId].includes(id));
 }
 
 /** A header or field name with case, spaces, and punctuation removed, so "Phone #" matches "phone". */
@@ -83,7 +112,12 @@ export function suggestMapping(headers: string[], fields: ContactSchemaField[]):
  */
 export function mappingFormSchema(fields: ContactSchemaField[], columnCount: number) {
 	return z
-		.object({ mapping: z.record(z.string(), z.number().int().min(0)) })
+		.object({
+			mapping: z.record(z.string(), z.number().int().min(0)),
+			/** What makes a row a contact already there: `contact_id`, `address`, schema field ids. */
+			matchFields: z.array(z.string()).default([]),
+			onDuplicate: z.enum(['skip', 'update']).default('skip')
+		})
 		.superRefine(({ mapping }, ctx) => {
 			for (const target of mapTargets(fields)) {
 				if (target.required && mapping[target.id] === undefined) {

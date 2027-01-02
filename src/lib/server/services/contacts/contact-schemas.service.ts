@@ -402,6 +402,7 @@ function escapeLike(text: string): string {
  * `param()`, which continues the numbering. The filters are compiled by the same
  * code that builds buckets, then used as a subquery on the current contact
  * versions. Internal to services.
+ * @abac-public builds SQL; reads nothing
  */
 export function contactWhere(
 	orgId: string,

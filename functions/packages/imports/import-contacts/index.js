@@ -5,6 +5,7 @@ const { parse } = require('csv-parse');
 const { pipeline } = require('node:stream');
 const { Pool } = require('pg');
 const { importBatch } = require('./import-batch');
+const { loadIndex } = require('./dedupe');
 
 /** Rows written per transaction. Each batch is one commit and one progress update. */
 const BATCH_SIZE = Number(process.env.IMPORT_BATCH_SIZE) || 500;
@@ -77,13 +78,14 @@ async function inOrgTransaction(orgId, work) {
 async function commitBatch(orgId, jobId, rows, job) {
 	const started = Date.now();
 	await inOrgTransaction(orgId, async (client) => {
-		const skipped = await importBatch(client, orgId, rows, job);
+		const { skipped, duplicates, updated } = await importBatch(client, orgId, rows, job);
 		await client.query(
 			`UPDATE universe.contact_import_job
 			 SET rows_processed = rows_processed + $3, rows_skipped = rows_skipped + $4,
+			     rows_duplicate = rows_duplicate + $5, rows_updated = rows_updated + $6,
 			     updated_at = now()
 			 WHERE id = $1 AND org_id = $2`,
-			[jobId, orgId, rows.length, skipped]
+			[jobId, orgId, rows.length, skipped, duplicates, updated]
 		);
 	});
 	const spent = Date.now() - started;
@@ -165,7 +167,8 @@ async function main(args) {
 				        OR (j.status = 'running' AND j.updated_at < now() - make_interval(secs => $3)))
 				   AND f.id = j.file_id AND f.status = 'ready' AND f.deleted_at IS NULL
 				 RETURNING j.rows_processed::float8 AS rows_processed, j.schema_id AS "schemaId",
-				           j.mapping, j.created_by AS "createdBy", f.storage_key`,
+				           j.mapping, j.match_fields AS "matchFields", j.on_duplicate AS "onDuplicate",
+				           j.created_by AS "createdBy", f.storage_key`,
 				[jobId, orgId, STALE_AFTER_SECONDS]
 			);
 			return claimed.rows[0];
@@ -175,6 +178,13 @@ async function main(args) {
 		job.id = jobId;
 		const progress = { done: job.rows_processed };
 		rowsDone = progress.done;
+
+		// Built once per run. Rows an earlier run committed are in the database, so they are in it.
+		if (job.matchFields.length > 0) {
+			job.index = await inOrgTransaction(orgId, (client) =>
+				loadIndex(client, orgId, job.schemaId, job.matchFields)
+			);
+		}
 
 		// The file is read one pass at a time. A pass that is cut off (storage drops a download that
 		// is held open while the rows are written) is started again from the top, skipping the rows

@@ -298,6 +298,17 @@ export async function requireContactImportJobOrg(userId: string, jobId: string):
 	return orgId;
 }
 
+/** The org a contact export belongs to. Throws 404 unless it is in one of the user's orgs. */
+export async function requireContactExportOrg(userId: string, exportId: string): Promise<string> {
+	const orgId = await findOrgOf(
+		userId,
+		`SELECT 1 FROM universe.contact_export_job WHERE id = $1 AND org_id = $2`,
+		exportId
+	);
+	if (!orgId) throw error(404, 'Export not found');
+	return orgId;
+}
+
 /** The org an uploaded contact import file belongs to. Throws 404 unless it is in one of the user's orgs. */
 export async function requireContactImportOrg(userId: string, importId: string): Promise<string> {
 	const orgId = await findOrgOf(

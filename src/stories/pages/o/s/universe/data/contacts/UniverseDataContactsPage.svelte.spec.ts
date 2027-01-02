@@ -313,3 +313,45 @@ describe('UniverseDataContactsPage search and filters', () => {
 			.toHaveAttribute('href', `?schema=s1&${kept}&page=2`);
 	});
 });
+
+describe('UniverseDataContactsPage bulk actions', () => {
+	const firstRow = () => page.getByRole('checkbox', { name: 'Select row' }).first();
+
+	it('has no checkboxes without an action', async () => {
+		render(UniverseDataContactsPage, props);
+
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Select all rows' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('deletes the ticked contacts only once confirmed', async () => {
+		const onDelete = vi.fn(async () => {});
+		render(UniverseDataContactsPage, { ...props, onDelete });
+
+		await firstRow().click();
+		await page.getByRole('button', { name: 'Delete' }).click();
+		expect(onDelete).not.toHaveBeenCalled();
+		await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+
+		expect(onDelete).toHaveBeenCalledWith({ all: false, ids: ['c1'] });
+	});
+
+	it('downloads all matching, less the ones unticked', async () => {
+		const onDownload = vi.fn(async () => {});
+		render(UniverseDataContactsPage, { ...props, totalCount: 240, onDownload });
+
+		await firstRow().click();
+		await page.getByRole('button', { name: 'Select all 240 matching' }).click();
+		await firstRow().click();
+		await page.getByRole('button', { name: 'Download CSV' }).click();
+
+		expect(onDownload).toHaveBeenCalledWith({
+			all: true,
+			schemaId: 's1',
+			search: '',
+			filters: null,
+			excludedIds: ['c1']
+		});
+	});
+});

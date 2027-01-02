@@ -11,6 +11,8 @@
 	const base = {
 		file_id: 'f1',
 		rows_skipped: 0,
+		rows_duplicate: 0,
+		rows_updated: 0,
 		error: null,
 		created_at: '2026-11-15T18:00:00.000Z',
 		updated_at: '2026-11-15T18:05:00.000Z',
@@ -51,6 +53,8 @@
 				rows_total: 800,
 				rows_processed: 800,
 				rows_skipped: 14,
+				rows_duplicate: 120,
+				rows_updated: 8,
 				started_at: '2026-11-14T10:00:00.000Z',
 				finished_at: '2026-11-14T10:02:00.000Z'
 			},

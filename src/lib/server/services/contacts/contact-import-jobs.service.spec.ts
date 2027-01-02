@@ -31,7 +31,12 @@ const fields = [
 
 const mapping = { [NAME]: 0, 'contact.latitude': 3, 'contact.longitude': 4 };
 
-const input = { schemaId: SCHEMA, mapping };
+const input = {
+	schemaId: SCHEMA,
+	mapping,
+	matchFields: [] as string[],
+	onDuplicate: 'skip' as const
+};
 
 const jobRow = {
 	id: JOB,
@@ -99,6 +104,23 @@ describe('StartContactImportJobSchema', () => {
 });
 
 describe('startContactImportJob', () => {
+	it('needs contact update to update duplicates', async () => {
+		startQueries();
+
+		await startContactImportJob('u1', IMPORT, { ...input, onDuplicate: 'update' as const });
+
+		expect(abacHandle('contact').require).toHaveBeenCalledWith('u1', ORG, null, 'update');
+	});
+
+	it('refuses to match on a field with no column', async () => {
+		startQueries();
+
+		await expect(
+			startContactImportJob('u1', IMPORT, { ...input, matchFields: [PHONE] })
+		).rejects.toMatchObject({ status: 400 });
+		expect(mocks.invokeFunction).not.toHaveBeenCalled();
+	});
+
 	it('saves the job first, then calls the function, and answers the queued job', async () => {
 		startQueries();
 
@@ -126,7 +148,16 @@ describe('startContactImportJob', () => {
 		const [, params] = mocks.query.mock.calls.find(([sql]) =>
 			String(sql).includes('INSERT INTO universe.contact_import_job')
 		)!;
-		expect(params).toEqual([ORG, IMPORT, SCHEMA, JSON.stringify(mapping), 400000, 'u1']);
+		expect(params).toEqual([
+			ORG,
+			IMPORT,
+			SCHEMA,
+			JSON.stringify(mapping),
+			400000,
+			'u1',
+			[],
+			'skip'
+		]);
 	});
 
 	it('answers 404 when the file is not ready, and starts nothing', async () => {

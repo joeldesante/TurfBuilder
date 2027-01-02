@@ -2,6 +2,7 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import Dropdown from '$components/data-inputs/dropdown/Dropdown.svelte';
 	import CsvColumnMapper from '$components/universe/csv-column-mapper/CsvColumnMapper.svelte';
+	import DuplicateSettings from '$components/universe/duplicate-settings/DuplicateSettings.svelte';
 	import VirtualDataGrid from '$components/data-display/virtual-data-grid/VirtualDataGrid.svelte';
 	import Badge from '$components/data-display/badge/Badge.svelte';
 	import DataTable, {
@@ -23,11 +24,16 @@
 		mapTargets,
 		mappingFormSchema,
 		suggestMapping,
+		matchOptions,
+		defaultMatchFields,
 		type ColumnMapping
 	} from '$lib/shared/utils/csv-mapping.util';
 	import { mappingFits, type ImportViewState } from '$lib/shared/utils/import-state.util';
 	import type { ContactSchema } from '$lib/shared/types/contact-schemas.types';
-	import type { ContactImportFile, ContactImportRowIndex } from '$lib/shared/types/contact-imports.types';
+	import type {
+		ContactImportFile,
+		ContactImportRowIndex
+	} from '$lib/shared/types/contact-imports.types';
 	import { formatMegabytes } from '$lib/shared/utils/format-bytes.util';
 	import { formatDate, formatDateTime } from '$lib/shared/utils/format-date.util';
 
@@ -78,6 +84,8 @@
 			importId: string;
 			schemaId: string;
 			mapping: ColumnMapping;
+			matchFields: string[];
+			onDuplicate: 'skip' | 'update';
 		}) => void | Promise<void>;
 	}
 
@@ -153,6 +161,17 @@
 	const mapping = $derived<ColumnMapping>(form?.values.mapping ?? {});
 
 	const schema = $derived(schemas.find((s) => s.id === schemaId));
+	/** What duplicates are matched on. Null until someone chooses, which follows the mapping. */
+	let chosenMatches = $state<string[] | null>(null);
+	let onDuplicate = $state<'skip' | 'update'>('skip');
+	const duplicateOptions = $derived(schema ? matchOptions(schema.fields, mapping) : []);
+	const matchFields = $derived(
+		!schema
+			? []
+			: chosenMatches === null
+				? defaultMatchFields(schema.fields, mapping, schema.identifier_field_id)
+				: chosenMatches.filter((id) => duplicateOptions.some((o) => o.id === id))
+	);
 	/** Reads rows of the file by position, for the Spreadsheet tab. Null when the file has no row index. */
 	let rowSource = $state<RowSource | null>(null);
 
@@ -277,6 +296,8 @@
 		chooseSchema(chosen.id);
 		// A column can go to a field of the schema or to contact data, such as the coordinates.
 		const fieldIds = mapTargets(chosen.fields).map((t) => t.id);
+		chosenMatches = kept.matchFields ?? null;
+		onDuplicate = kept.onDuplicate ?? 'skip';
 		if (form && kept.mapping && mappingFits(kept.mapping, columnCount, fieldIds)) {
 			form.values.mapping = kept.mapping;
 			form.validate();
@@ -299,7 +320,14 @@
 	$effect(() => {
 		if (!onStateChange || restoring) return;
 		if (step === 2 && importId && preview) {
-			onStateChange({ fileId: importId, tab, schemaId, mapping: { ...mapping } });
+			onStateChange({
+				fileId: importId,
+				tab,
+				schemaId,
+				mapping: { ...mapping },
+				...(chosenMatches === null ? {} : { matchFields: [...chosenMatches] }),
+				...(onDuplicate === 'update' ? { onDuplicate } : {})
+			});
 		} else {
 			onStateChange(null);
 		}
@@ -307,6 +335,7 @@
 
 	function chooseSchema(next: string) {
 		schemaId = next;
+		chosenMatches = null;
 		const chosen = schemas.find((s) => s.id === next);
 		if (!chosen || !preview) {
 			form = null;
@@ -317,7 +346,13 @@
 			// Runs only when every rule is met, with the mapping as the rules cleaned it.
 			async ({ mapping: chosen }) => {
 				if (!importId) return;
-				await onBeginImport?.({ importId, schemaId, mapping: chosen });
+				await onBeginImport?.({
+					importId,
+					schemaId,
+					mapping: chosen,
+					matchFields,
+					onDuplicate
+				});
 			},
 			{ mapping: suggestMapping(preview.headers, chosen.fields) }
 		);
@@ -499,6 +534,13 @@
 										form.values.mapping = next;
 										form.validate();
 									}}
+								/>
+								<DuplicateSettings
+									options={duplicateOptions}
+									selected={matchFields}
+									{onDuplicate}
+									onMatchChange={(next) => (chosenMatches = next)}
+									onDuplicateChange={(next) => (onDuplicate = next)}
 								/>
 								<div>
 									<Button

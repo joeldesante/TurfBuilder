@@ -9,6 +9,8 @@
 		type DataTableColumn
 	} from '$components/data-display/data-table/DataTable.svelte';
 	import Tabs from '$components/layout/tabs/Tabs.svelte';
+	import BulkActionBar from '$components/actions/bulk-action-bar/BulkActionBar.svelte';
+	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import EntityFilterEditor from '$components/universe/entity-filter-editor/EntityFilterEditor.svelte';
 	import UploadSimpleIcon from 'phosphor-svelte/lib/UploadSimpleIcon';
@@ -16,6 +18,9 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import type { AllContact, ContactSchema, SchemaContact } from '$lib/shared/types/contact-schemas.types';
 	import type { FilterGroup } from '$lib/shared/types/filters.types';
+	import type { ContactSelection } from '$lib/shared/types/contact-selection.types';
+	import type { RowSelectionState } from '@tanstack/table-core';
+	import { untrack } from 'svelte';
 	import { filtersFor } from '$lib/shared/utils/filter-registry.util';
 	import { isFilterGroup } from '$lib/shared/utils/filters.util';
 
@@ -49,6 +54,13 @@
 		onReorder?: (ids: string[]) => Promise<void>;
 		/** Called when Import contacts is pressed. The importer is not built yet, so nothing is passed for now. */
 		onImport?: () => void;
+		/**
+		 * Deletes the selected contacts, after the person confirms. Resolve when done; reject to keep
+		 * the selection. Without it the Delete button is not shown.
+		 */
+		onDelete?: (selection: ContactSelection) => Promise<void>;
+		/** Downloads the selected contacts as a CSV. Without it the button is not shown. */
+		onDownload?: (selection: ContactSelection) => Promise<void>;
 	}
 
 	const {
@@ -66,7 +78,9 @@
 		page = 1,
 		pageSize = 100,
 		onReorder,
-		onImport
+		onImport,
+		onDelete,
+		onDownload
 	}: Props = $props();
 
 	const base = $derived(`/o/${orgSlug}/s/universe/data/contacts`);
@@ -193,6 +207,92 @@
 				])
 	]);
 
+	/** Contacts ticked one by one, on any page. */
+	let picked = $state<RowSelectionState>({});
+	/** Every contact the tab, search and filters show is selected, less the ones in `excluded`. */
+	let allMatching = $state(false);
+	let excluded = $state<string[]>([]);
+
+	const selectable = $derived(Boolean(onDelete || onDownload));
+	const pickedIds = $derived(Object.keys(picked).filter((id) => picked[id]));
+	const selectedCount = $derived(
+		allMatching ? Math.max(totalCount - excluded.length, 0) : pickedIds.length
+	);
+	/** The ticks the table shows. */
+	const tableSelection = $derived<RowSelectionState>(
+		allMatching
+			? Object.fromEntries(
+					contacts.filter((c) => !excluded.includes(c.id)).map((c) => [c.id, true])
+				)
+			: picked
+	);
+
+	function setTableSelection(next: RowSelectionState) {
+		if (!allMatching) {
+			picked = next;
+			return;
+		}
+		const shown = new Set(contacts.map((c) => c.id));
+		excluded = [
+			...excluded.filter((id) => !shown.has(id)),
+			...contacts.filter((c) => !next[c.id]).map((c) => c.id)
+		];
+	}
+
+	function clearSelection() {
+		picked = {};
+		allMatching = false;
+		excluded = [];
+	}
+
+	// A selection is of what one tab, search and set of filters show. Paging keeps it.
+	const shownSet = $derived(JSON.stringify([selected?.id ?? null, search, filters]));
+	$effect(() => {
+		if (shownSet) untrack(clearSelection);
+	});
+
+	function selection(): ContactSelection {
+		return allMatching
+			? {
+					all: true,
+					schemaId: selected?.id ?? null,
+					search,
+					filters,
+					excludedIds: [...excluded]
+				}
+			: { all: false, ids: pickedIds };
+	}
+
+	let downloading = $state(false);
+	let deleting = $state(false);
+	let confirming = $state(false);
+
+	async function download() {
+		downloading = true;
+		try {
+			await onDownload?.(selection());
+		} finally {
+			downloading = false;
+		}
+	}
+
+	async function confirmDelete() {
+		deleting = true;
+		try {
+			await onDelete?.(selection());
+			clearSelection();
+		} catch {
+			// The handler has said what went wrong; the selection stays so it can be tried again.
+		} finally {
+			deleting = false;
+			confirming = false;
+		}
+	}
+
+	const countLabel = $derived(
+		`${selectedCount.toLocaleString()} ${selectedCount === 1 ? 'contact' : 'contacts'}`
+	);
+
 	const schemaIds = $derived(schemas.map((s) => s.id));
 	const schemaName = (id: string) => schemas.find((s) => s.id === id)?.schema_name ?? '';
 </script>
@@ -306,13 +406,43 @@
 			{selected ? 'No contacts use this schema yet.' : 'No contacts yet.'}
 		</p>
 	{:else}
-		<div class="px-4 pb-4">
+		<div class="flex flex-col gap-2 px-4 pb-4">
+			{#if selectedCount > 0}
+				<BulkActionBar
+					count={selectedCount}
+					{totalCount}
+					noun="contacts"
+					onSelectAll={allMatching
+						? undefined
+						: () => {
+								allMatching = true;
+								excluded = [];
+							}}
+					onClear={clearSelection}
+					onDownload={onDownload ? download : undefined}
+					onDelete={onDelete ? () => (confirming = true) : undefined}
+					{downloading}
+				/>
+			{/if}
 			<DataTable
 				data={contacts}
 				columns={tableColumns}
 				getRowId={(contact) => contact.id}
 				label="Contacts"
+				{selectable}
+				bind:selected={() => tableSelection, setTableSelection}
 			/>
 		</div>
 	{/if}
 {/if}
+
+<ConfirmDialog
+	open={confirming}
+	title="Delete {countLabel}?"
+	description="They will be removed from your universe and cannot be restored here. Existing lists, turfs and canvassing history are kept."
+	confirmLabel="Delete"
+	destructive
+	loading={deleting}
+	onConfirm={confirmDelete}
+	onCancel={() => (confirming = false)}
+/>

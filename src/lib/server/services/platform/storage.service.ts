@@ -110,6 +110,21 @@ export function contactImportKey(orgId: string, importId: string): string {
 	return `orgs/${orgId}/contact-imports/${importId}.csv`;
 }
 
+/** A short-lived link that downloads a finished contact export under `filename`. */
+export async function presignContactExportDownload(key: string, filename: string): Promise<string> {
+	const { client, bucket } = await getClient();
+
+	return getSignedUrl(
+		client,
+		new GetObjectCommand({
+			Bucket: bucket,
+			Key: key,
+			ResponseContentDisposition: `attachment; filename="${filename}"`
+		}),
+		{ expiresIn: SIGNED_URL_TTL_SECONDS }
+	);
+}
+
 /** True when a key belongs to the given org. Guards the read endpoint. */
 export function keyBelongsToOrg(key: string, orgId: string): boolean {
 	return key.startsWith(`orgs/${orgId}/`);

@@ -329,6 +329,8 @@ describe('ImportContactsPage', () => {
 
 			await vi.waitFor(() =>
 				expect(onBeginImport).toHaveBeenCalledWith({
+					matchFields: expect.any(Array),
+					onDuplicate: 'skip',
 					importId: 'imp1',
 					schemaId: 's1',
 					mapping: { f1: 0, f2: 1, 'contact.latitude': 3, 'contact.longitude': 4 }
@@ -435,6 +437,8 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						matchFields: expect.any(Array),
+						onDuplicate: 'skip',
 						importId: 'imp1',
 						schemaId: 's1',
 						mapping: {
@@ -498,6 +502,8 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						matchFields: expect.any(Array),
+						onDuplicate: 'skip',
 						importId: 'imp1',
 						schemaId: 's1',
 						mapping: expect.objectContaining({
@@ -539,6 +545,8 @@ describe('ImportContactsPage', () => {
 
 				await vi.waitFor(() =>
 					expect(onBeginImport).toHaveBeenCalledWith({
+						matchFields: expect.any(Array),
+						onDuplicate: 'skip',
 						importId: 'imp1',
 						schemaId: 's1',
 						mapping: {

@@ -87,7 +87,10 @@
 					? `started ${formatDateTime(job.started_at)}`
 					: `added ${formatDateTime(job.created_at)}`;
 		const skipped = job.rows_skipped > 0 ? `${count(job.rows_skipped)} skipped` : null;
-		return [pct === null ? null : `${pct}%`, rows, skipped, when].filter(Boolean).join(' \u00b7 ');
+		const updated = job.rows_updated > 0 ? `${count(job.rows_updated)} updated` : null;
+		const duplicate =
+			job.rows_duplicate > 0 ? `${count(job.rows_duplicate)} duplicates skipped` : null;
+		return [pct === null ? null : `${pct}%`, rows, updated, duplicate, skipped, when].filter(Boolean).join(' \u00b7 ');
 	}
 </script>
 

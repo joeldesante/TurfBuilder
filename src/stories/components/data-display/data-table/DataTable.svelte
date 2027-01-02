@@ -104,12 +104,7 @@
 	}: Props = $props();
 
 	let sortingState = $state<SortingState>([]);
-	let rowSelection = $state<RowSelectionState>({});
 	let pageIndex = $state(0);
-
-	$effect(() => {
-		selected = rowSelection;
-	});
 
 	const tanstackColumns = $derived<ColumnDef<TData>[]>([
 		...(selectable
@@ -143,7 +138,7 @@
 		const _data = data;
 		const _cols = tanstackColumns;
 		const _sorting = sortingState;
-		const _selection = rowSelection;
+		const _selection = selected;
 		const _pageIndex = pageIndex;
 
 		const t = createTable<TData>({
@@ -162,7 +157,7 @@
 				sortingState = typeof updater === 'function' ? updater(sortingState) : updater;
 			},
 			onRowSelectionChange: (updater) => {
-				rowSelection = typeof updater === 'function' ? updater(rowSelection) : updater;
+				selected = typeof updater === 'function' ? updater(selected) : updater;
 			},
 			onPaginationChange: (updater) => {
 				const next = typeof updater === 'function' ? updater({ pageIndex, pageSize }) : updater;
@@ -208,7 +203,8 @@
 							{#if header.id === '__select__'}
 								<Checkbox
 									checked={tableInstance.getIsAllRowsSelected()}
-									indeterminate={tableInstance.getIsSomeRowsSelected()}
+									indeterminate={!tableInstance.getIsAllRowsSelected() &&
+										tableInstance.getCoreRowModel().rows.some((row) => row.getIsSelected())}
 									onCheckedChange={() => tableInstance.toggleAllRowsSelected()}
 									aria-label="Select all rows"
 								/>

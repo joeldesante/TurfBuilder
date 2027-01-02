@@ -36,6 +36,10 @@ export interface ContactImportJob {
 	rows_processed: number;
 	/** Of those, rows that made no contact: a missing or invalid coordinate, or a required field left blank. */
 	rows_skipped: number;
+	/** Of those, rows that matched a contact and changed nothing. */
+	rows_duplicate: number;
+	/** Of those, rows that updated the contact they matched. */
+	rows_updated: number;
 	/** A message safe to show a person, set when the run failed. */
 	error: string | null;
 	created_at: string;

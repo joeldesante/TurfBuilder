@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ deleteContacts: vi.fn() }));
 
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+const body = { all: false, ids: ['11111111-1111-4111-8111-111111111111'] };
+
 vi.mock('$lib/server/services/contacts/contact-bulk.service', () => ({
 	deleteContacts: mocks.deleteContacts
 }));
 
 import { POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const body = { all: false, ids: ['11111111-1111-4111-8111-111111111111'] };
 
 function call(payload: unknown, locals: unknown = { user: { id: 'u1' } }) {
 	const request = new Request('http://localhost', {

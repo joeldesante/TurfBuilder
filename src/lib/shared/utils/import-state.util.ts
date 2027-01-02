@@ -16,12 +16,16 @@ export interface ImportViewState {
 	 * (`contact.latitude`) to the column's position from 0. Null when none was kept.
 	 */
 	mapping: ColumnMapping | null;
+	/** What duplicates are matched on, once someone has chosen. */
+	matchFields?: string[];
+	/** Kept only when duplicates are to be updated rather than skipped. */
+	onDuplicate?: 'update';
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The parameters this state uses, so they can be cleared without touching the rest of the address. */
-const KEYS = ['file', 'tab', 'schema', 'm'] as const;
+const KEYS = ['file', 'tab', 'schema', 'm', 'dm', 'dup'] as const;
 
 /**
  * The import state held in an address's query, or null when there is none (a
@@ -35,7 +39,11 @@ export function parseImportState(params: URLSearchParams): ImportViewState | nul
 	const schema = params.get('schema');
 	const mapping = params.get('m');
 
+	const matched = params.get('dm');
+
 	return {
+		...(matched === null ? {} : { matchFields: matched.split(',').filter(Boolean) }),
+		...(params.get('dup') === 'update' ? { onDuplicate: 'update' as const } : {}),
 		fileId,
 		tab: params.get('tab') === 'spreadsheet' ? 'spreadsheet' : 'mapping',
 		schemaId: schema && UUID.test(schema) ? schema : '',
@@ -85,6 +93,8 @@ export function importStateParams(
 				.join(',')
 		);
 	}
+	if (state.matchFields) next.set('dm', state.matchFields.join(','));
+	if (state.onDuplicate) next.set('dup', state.onDuplicate);
 	return next;
 }
 

@@ -3,20 +3,13 @@ import { withOrgTransaction } from '$lib/server/services/platform/database.servi
 import { requireActiveMembership } from '$lib/server/services/access/list-access.service';
 import { abacResource } from '$lib/server/services/access/abac.service';
 import { CONTACT_FROM, contactWhere } from '$lib/server/services/contacts/contact-schemas.service';
-import {
-	identifierSql,
-	line1Sql,
-	line2Sql
-} from '$lib/server/services/contacts/contact-columns.service';
-import { CONTACT_DATA_FIELDS } from '$lib/shared/utils/contact-data-fields.util';
-import { toCsv, type CsvValue } from '$lib/server/utils/csv.util';
 import { logger } from '$lib/server/utils/logger.util';
 import type { ContactSelection } from '$lib/shared/types/contact-selection.types';
 
 const contacts = abacResource('contact');
 
-/** The WHERE clause for a selection, over `CONTACT_FROM`. */
-function selectionWhere(orgId: string, selection: ContactSelection) {
+/** The WHERE clause for a selection, over `CONTACT_FROM`. Internal to services. @abac-public builds SQL; reads nothing */
+export function selectionWhere(orgId: string, selection: ContactSelection) {
 	const query = selection.all
 		? contactWhere(orgId, selection.schemaId, {
 				search: selection.search,
@@ -81,103 +74,5 @@ async function retireUnusedAddresses(
 		                     WHERE c.org_id = a.org_id AND c.address_entity_id = a.entity_id
 		                       AND c.valid_to IS NULL)`,
 		[orgId, addressEntityIds]
-	);
-}
-
-interface ExportRow {
-	schema_id: string | null;
-	schema_name: string | null;
-	identifier: string | null;
-	metadata: Record<string, CsvValue>;
-	address_line_1: string | null;
-	address_line_2: string | null;
-	city: string | null;
-	state_or_region: string | null;
-	postal_code: string | null;
-	country_code: string | null;
-	latitude: number | null;
-	longitude: number | null;
-}
-
-/**
- * The selected contacts as CSV, newest first: identifier, schema, one column per
- * field name, then the address and coordinates under the names the importer
- * reads. A contact with no schema has a column per key it was stored with.
- * 404 unless the caller is a member, 403 without `contact.read`.
- */
-export async function exportContacts(
-	userId: string,
-	orgId: string,
-	selection: ContactSelection
-): Promise<string> {
-	await requireActiveMembership(userId, orgId);
-	await contacts.require(userId, orgId, null, 'read');
-
-	return withOrgTransaction(orgId, async (client) => {
-		const { where, params } = selectionWhere(orgId, selection);
-		const { rows } = await client.query<ExportRow>(
-			`SELECT c.schema_id, cs.schema_name, c.metadata,
-			        ${identifierSql('c', 'cs', 'a')} AS identifier,
-			        ${line1Sql('a')} AS address_line_1,
-			        ${line2Sql('a')} AS address_line_2,
-			        a.locality AS city, a.region AS state_or_region, a.postcode AS postal_code,
-			        a.country_code::text AS country_code,
-			        ST_Y(a.coordinates) AS latitude, ST_X(a.coordinates) AS longitude
-			 ${CONTACT_FROM}
-			 WHERE ${where}
-			 ORDER BY c.valid_from DESC, c.id`,
-			params
-		);
-
-		const schemaIds = [...new Set(rows.flatMap((row) => row.schema_id ?? []))];
-		const fields = await client.query<{ id: string; schema_id: string; name: string }>(
-			`SELECT f.id, f.schema_id, f.name
-			 FROM universe.contact_schema_field f
-			 JOIN universe.contact_schema s ON s.id = f.schema_id AND s.org_id = f.org_id
-			 WHERE f.org_id = $1 AND f.schema_id = ANY($2::uuid[])
-			 ORDER BY s.position, s.schema_name, f.position`,
-			[orgId, schemaIds]
-		);
-
-		return buildCsv(rows, fields.rows);
-	});
-}
-
-function buildCsv(
-	rows: ExportRow[],
-	fields: { id: string; schema_id: string; name: string }[]
-): string {
-	// Fields of different schemas that share a name share a column.
-	const columns = new Map<string, { name: string; keys: Set<string> }>();
-	const addKey = (name: string, key: string) => {
-		const column = columns.get(name.toLowerCase()) ?? { name, keys: new Set<string>() };
-		column.keys.add(key);
-		columns.set(name.toLowerCase(), column);
-	};
-	for (const field of fields) addKey(field.name, field.id);
-	for (const row of rows) {
-		if (row.schema_id === null) {
-			for (const key of Object.keys(row.metadata)) addKey(key, key);
-		}
-	}
-
-	const headers = [
-		'Identifier',
-		'Schema',
-		...[...columns.values()].map((column) => column.name),
-		...CONTACT_DATA_FIELDS.map((field) => field.name)
-	];
-
-	return toCsv(
-		headers,
-		rows.map((row) => [
-			row.identifier,
-			row.schema_name,
-			...[...columns.values()].map((column) => {
-				const key = [...column.keys].find((k) => row.metadata[k] !== undefined);
-				return key === undefined ? null : row.metadata[key];
-			}),
-			...CONTACT_DATA_FIELDS.map((field) => row[field.key as keyof ExportRow] as CsvValue)
-		])
 	);
 }
