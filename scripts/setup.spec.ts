@@ -65,6 +65,15 @@ describe.concurrent('npm run setup flag validation', { timeout: 30_000 }, () => 
 		expect(out.stdout).toContain('--admin-email');
 	});
 
+	it('takes --grant-system on its own, and rejects a bad email', async () => {
+		const good = await setup({ 'grant-system': 'ada@example.org' });
+		expect(good.stderr).toContain(NOT_IN_DATABASE);
+
+		const bad = await setup({ 'grant-system': 'nope' });
+		expect(bad.code).toBe(2);
+		expect(bad.stderr).toContain('--grant-system: Enter a valid email address');
+	});
+
 	it('rejects an unknown flag with exit code 2', async () => {
 		const out = await setup({ ...BASE, nope: 'x' }, { stdin: GOOD_PASSWORD });
 

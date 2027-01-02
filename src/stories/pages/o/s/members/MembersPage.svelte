@@ -1,27 +1,14 @@
 <script lang="ts">
+	import { SvelteURLSearchParams } from 'svelte/reactivity';
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import Button from '$components/actions/button/Button.svelte';
-	import Pagination from '$components/data-display/pagination/Pagination.svelte';
+	import MemberTable, { type Member } from '$components/data-display/member-table/MemberTable.svelte';
 	import InviteLinksSection from './InviteLinksSection.svelte';
-	import TrashIcon from 'phosphor-svelte/lib/Trash';
-
-	interface Member {
-		id: string;
-		name: string;
-		email: string;
-		role_id: string | null;
-		role_name: string | null;
-	}
+	import { MEMBER_SORTS, type MemberSort } from '$lib/shared/types/member-sort.types';
 
 	interface InviteLink {
 		id: string;
 		created_at: string;
 		expires_at: string | null;
-	}
-
-	interface Role {
-		id: string;
-		name: string;
 	}
 
 	interface Props {
@@ -32,15 +19,16 @@
 		/** 1-based index of the page in `members`. */
 		page?: number;
 		pageSize?: number;
-		roles: Role[];
-		canRemoveMembers: boolean;
-		canManageRoles: boolean;
-		canInvite: boolean;
+		/** What the members are filtered by. */
+		search?: string;
+		sort?: MemberSort;
 		inviteLinks: InviteLink[];
 		slugInviteEnabled: boolean;
 		orgSlug: string;
-		onRemove: (userId: string) => Promise<void>;
-		onAssignRole: (userId: string, roleId: string | null) => Promise<void>;
+		/** The viewer, who is never offered their own removal. */
+		currentUserId?: string;
+		/** Removes the members with these user ids. */
+		onRemove: (userIds: string[]) => Promise<void>;
 		onCreateLink: (expiresAt: string | null) => Promise<void>;
 		onRevokeLink: (id: string) => Promise<void>;
 		onToggleSlugInvite: (enabled: boolean) => Promise<void>;
@@ -51,15 +39,13 @@
 		totalCount: totalCountProp,
 		page = 1,
 		pageSize = 100,
-		roles,
-		canRemoveMembers,
-		canManageRoles,
-		canInvite,
+		search = '',
+		sort = 'name',
 		inviteLinks,
 		slugInviteEnabled,
 		orgSlug,
+		currentUserId,
 		onRemove,
-		onAssignRole,
 		onCreateLink,
 		onRevokeLink,
 		onToggleSlugInvite
@@ -67,106 +53,56 @@
 
 	const totalCount = $derived(totalCountProp ?? members.length);
 
-	let removingId = $state<string | null>(null);
-	let assigningId = $state<string | null>(null);
+	const SORT_LABELS: Record<MemberSort, string> = {
+		name: 'Name',
+		newest: 'Newest members',
+		oldest: 'Oldest members'
+	};
 
-	async function handleRemove(userId: string) {
-		removingId = userId;
-		try {
-			await onRemove(userId);
-		} finally {
-			removingId = null;
-		}
+	/** The address of this list with its search and sort kept. */
+	function listHref(target: { page?: number; sort?: MemberSort }): string {
+		const params = new SvelteURLSearchParams();
+		if (search) params.set('q', search);
+		const order = target.sort ?? sort;
+		if (order !== 'name') params.set('sort', order);
+		if (target.page && target.page > 1) params.set('page', String(target.page));
+		return `?${params}`;
 	}
 
-	async function handleAssignRole(userId: string, roleId: string) {
-		assigningId = userId;
-		try {
-			await onAssignRole(userId, roleId === '' ? null : roleId);
-		} finally {
-			assigningId = null;
-		}
-	}
+	const memberHref = (member: Member) => `/o/${orgSlug}/s/members/${member.member_id}`;
 </script>
 
 <PageHeader title="Members" subheading="Manage who has access to this organization." />
 
-<div class="p-6 space-y-6 max-w-3xl">
-	<div class="rounded-lg border border-outline overflow-hidden">
-		<Pagination {page} {totalCount} {pageSize} noun="members" />
-		<table class="w-full text-sm">
-			<thead class="bg-surface-container text-on-surface-subtle text-left">
-				<tr>
-					<th class="px-4 py-3 font-medium">Name</th>
-					<th class="px-4 py-3 font-medium">Email</th>
-					<th class="px-4 py-3 font-medium">Role</th>
-					{#if canRemoveMembers}
-						<th class="px-4 py-3"></th>
-					{/if}
-				</tr>
-			</thead>
-			<tbody class="divide-y divide-outline">
-				{#each members as member}
-					<tr class="hover:bg-surface-container/50">
-						<td class="px-4 py-3 font-medium text-on-surface">
-							<a href="/o/{orgSlug}/s/members/{member.id}" class="hover:underline">{member.name}</a>
-						</td>
-						<td class="px-4 py-3 text-on-surface-subtle">{member.email}</td>
-						<td class="px-4 py-3">
-						{#if canManageRoles}
-							<select
-								class="text-sm bg-transparent border border-outline rounded px-2 py-1 text-on-surface disabled:opacity-50"
-								value={member.role_id ?? ''}
-								disabled={assigningId === member.id}
-								onchange={(e) => handleAssignRole(member.id, e.currentTarget.value)}
-							>
-								<option value="">— No role —</option>
-								{#each roles as role}
-									<option value={role.id}>{role.name}</option>
-								{/each}
-							</select>
-						{:else}
-							<span class="text-on-surface-subtle">{member.role_name ?? '—'}</span>
-						{/if}
-					</td>
-						{#if canRemoveMembers}
-							<td class="px-4 py-3 text-right">
-								<Button
-									variant="ghost"
-									size="sm"
-									iconOnly
-									aria-label="Remove member"
-									loading={removingId === member.id}
-									onclick={() => handleRemove(member.id)}
-								>
-									<TrashIcon />
-								</Button>
-							</td>
-						{/if}
-					</tr>
-				{:else}
-					<tr>
-						<td
-							colspan={canRemoveMembers ? 4 : 3}
-							class="px-4 py-8 text-center text-on-surface-subtle"
-						>
-							No members yet.
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-		<Pagination {page} {totalCount} {pageSize} noun="members" />
-	</div>
+<div class="p-6 space-y-6">
+	<MemberTable
+		title="All Members"
+		{members}
+		{totalCount}
+		{page}
+		{pageSize}
+		{search}
+		{sort}
+		sortItems={MEMBER_SORTS.map((option) => ({
+			label: SORT_LABELS[option],
+			href: listHref({ sort: option }),
+			active: option === sort
+		}))}
+		{memberHref}
+		empty="No members yet."
+		removeLabel="Remove member"
+		removeDescription="They lose access to this organization and their roles in it."
+		{onRemove}
+		canRemove={(member) => member.id !== currentUserId}
+		pageHref={(target) => listHref({ page: target })}
+	/>
 
-	{#if canInvite}
-		<InviteLinksSection
-			{inviteLinks}
-			{slugInviteEnabled}
-			{orgSlug}
-			onCreate={onCreateLink}
-			onRevoke={onRevokeLink}
-			onToggleSlug={onToggleSlugInvite}
-		/>
-	{/if}
+	<InviteLinksSection
+		{inviteLinks}
+		{slugInviteEnabled}
+		{orgSlug}
+		onCreate={onCreateLink}
+		onRevoke={onRevokeLink}
+		onToggleSlug={onToggleSlugInvite}
+	/>
 </div>

@@ -1,16 +1,16 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { parseBody } from '$lib/server/utils/request';
-import { deleteUserSchema, updateUserSchema } from '$lib/shared/schemas/platform-users';
-import { deleteUser, getUser, updateUser } from '$lib/server/services/platform-users.service';
-import { analytics } from '$lib/server/analytics';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { deleteUserSchema, updateUserSchema } from '$lib/shared/schemas/platform-users.schema';
+import { deleteUser, getUser, updateUser } from '$lib/server/services/platform/platform-users.service';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 
 /**
  * One user, with their sign-in methods, infra roles, and suspension.
  *
- * @auth infra access
- * @returns `PlatformUserDetail`. 400 for an invalid id, 401 when signed out, 403 without infra access, 404 for an unknown user
+ * @auth system grant of `platform_user:read`
+ * @returns `PlatformUserDetail`. 400 for an invalid id, 401 when signed out, 403 without the grant, 404 for an unknown user
  */
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);
@@ -20,12 +20,12 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 /**
  * Edits the given fields. A new email is unverified unless `emailVerified` is sent too.
  *
- * @auth infra users.manage
+ * @auth system grant of `platform_user:update`
  * @body name {string} - Optional
  * @body email {string} - Optional
  * @body username {string} - Optional
  * @body emailVerified {boolean} - Optional
- * @returns `PlatformUserDetail`. 400 for an invalid body, 403 without users.manage, 404 for an unknown user, 409 for a taken email or username or a deleted account
+ * @returns `PlatformUserDetail`. 400 for an invalid body, 403 without the grant, 404 for an unknown user, 409 for a taken email or username or a deleted account
  */
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);
@@ -37,9 +37,9 @@ export const PATCH: RequestHandler = async ({ params, locals, request }) => {
  * Deletes the account by anonymizing it: the user's records in orgs stay, their
  * name, email, and sign-in methods do not, and they leave every org.
  *
- * @auth infra users.manage
+ * @auth system grant of `platform_user:delete`
  * @body confirmEmail {string} - The account's email, typed to confirm
- * @returns 204. 400 when the email does not match or for yourself, 403 without users.manage, 404 for an unknown user, 409 when they are an org's only owner or the last admin
+ * @returns 204. 400 when the email does not match or for yourself, 403 without the grant, 404 for an unknown user, 409 when they are an org's only owner or the last admin
  */
 export const DELETE: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

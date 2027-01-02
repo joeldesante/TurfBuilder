@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer';
+	import { cn } from '$lib/shared/utils/cn.util';
+	import { joinChoices, splitChoices } from '$lib/shared/utils/survey-answer.util';
 	import SurveyAnswerOption from '../survey-answer-option/SurveyAnswerOption.svelte';
 	import Textarea from '../textarea/Textarea.svelte';
 
@@ -46,7 +47,7 @@
 		}
 	}
 
-	let computedClass = $derived(['flex flex-col gap-3', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col gap-3', className));
 </script>
 
 <div class={computedClass} {...restProps}>
@@ -92,6 +93,12 @@
 			{/each}
 		</div>
 	{:else}
-		<Textarea bind:value placeholder="Enter your response..." rows={3} {disabled} />
+		<Textarea
+			bind:value
+			placeholder="Enter your response..."
+			rows={3}
+			{disabled}
+			aria-label={questionText}
+		/>
 	{/if}
 </div>

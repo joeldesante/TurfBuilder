@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import ContactMadePicker from './ContactMadePicker.svelte';
-	import { defaultContactMade } from '$lib/shared/utils/filter-registry';
+	import { defaultContactMade } from '$lib/shared/utils/filter-registry.util';
 	import type { FilterSource } from '$lib/client/filter-source';
 
 	const BUCKET = '11111111-1111-4111-8111-111111111111';

@@ -1,8 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import FilterEditModal from './FilterEditModal.svelte';
-	import { getFilter, defaultContactMade } from '$lib/shared/utils/filter-registry';
-	import type { FilterOperation } from '$lib/shared/types/filters';
+	import { getFilter, defaultContactMade } from '$lib/shared/utils/filter-registry.util';
+	import type { FilterOperation } from '$lib/shared/types/filters.types';
 
 	const modal = (item: string, operation: FilterOperation, value: unknown, isNew = false) => ({
 		open: true,

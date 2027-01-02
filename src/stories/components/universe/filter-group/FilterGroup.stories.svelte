@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import FilterGroup from './FilterGroup.svelte';
-	import type { FilterGroup as FilterGroupValue } from '$lib/shared/types/filters';
+	import type { FilterGroup as FilterGroupValue } from '$lib/shared/types/filters.types';
 
 	const { Story } = defineMeta({
 		title: 'Components/Universe/FilterGroup',

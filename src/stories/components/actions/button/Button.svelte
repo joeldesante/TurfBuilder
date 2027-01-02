@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { Button } from 'bits-ui';
 	import SpinnerGapIcon from 'phosphor-svelte/lib/SpinnerGapIcon';
 	import { dev } from '$app/environment';
@@ -109,7 +110,7 @@
 	};
 
 	let computedClass = $derived(
-		[
+		cn(
 			baseClasses,
 			weightClasses[weight],
 			sizeClasses[size],
@@ -119,9 +120,7 @@
 			disabled ? 'opacity-50' : '',
 			disabled || loading ? 'pointer-events-none' : '',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 
@@ -129,7 +128,11 @@
 	{#if loading}
 		<SpinnerGapIcon class="animate-spin" aria-hidden="true" />
 	{/if}
-	{@render children()}
+	<!-- An icon-only button has only its icon to show, so the spinner takes the icon's place and the
+	     button keeps its size. Other buttons keep their label beside the spinner. -->
+	{#if !(loading && iconOnly)}
+		{@render children()}
+	{/if}
 {/snippet}
 
 {#if href && !disabled}

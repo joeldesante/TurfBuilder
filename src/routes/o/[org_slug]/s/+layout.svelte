@@ -1,6 +1,5 @@
 <script lang="ts">
-	import type { AppSettings } from '$lib/server/settings';
-	import type { User } from 'better-auth';
+	import type { LayoutData } from './$types';
 	import { page } from '$app/stores';
 	import { authClient } from '$lib/client';
 	import { goto } from '$app/navigation';
@@ -8,20 +7,11 @@
 	import Sidebar from '$components/layout/fragments/sidebar/Sidebar.svelte';
 	import { buildStaffNav, buildBucketNav } from './sidebar-nav';
 	import Button from '$components/actions/button/Button.svelte';
-	import ListIcon from 'phosphor-svelte/lib/List';
+	import ListIcon from 'phosphor-svelte/lib/ListIcon';
 	import BetaBanner from '$components/feedback/beta-banner/BetaBanner.svelte';
 	import SearchBox from '$components/data-inputs/searchbox/SearchBox.svelte';
 
-	const { children, data } = $props<{
-		children: () => any;
-		data: {
-			config: AppSettings;
-			user: User;
-			organization: { id: string; name: string; slug: string };
-			buckets: { id: string; name: string; slug: string }[];
-			betaBannerDismissed: boolean;
-		};
-	}>();
+	const { children, data }: { children: () => any; data: LayoutData } = $props();
 
 	let mobileOpen = $state(false);
 	let isSearchOpen = $state(false);
@@ -74,8 +64,28 @@
 		bucketRouteMatch && bucketRouteMatch[1] !== 'new' ? bucketRouteMatch[1] : null
 	);
 	const activeBucket = $derived(
-		activeBucketSlug ? data.buckets.find((b: { id: string; name: string; slug: string }) => b.slug === activeBucketSlug) ?? null : null
+		activeBucketSlug
+			? (data.buckets.find(
+					(b: { id: string; name: string; slug: string }) => b.slug === activeBucketSlug
+				) ?? null)
+			: null
 	);
+
+	// The bucket layout streams its location count, so the sidebar badge fills in once it arrives
+	// instead of holding up the page.
+	let locationCount = $state<number | null>(null);
+	let countSource: unknown = undefined;
+	$effect(() => {
+		const pending = $page.data.locationCount as Promise<number | null> | number | null | undefined;
+		// Moving between a bucket's pages keeps the same count; only a new one clears the badge.
+		if (pending === countSource) return;
+		countSource = pending;
+		locationCount = null;
+		// Only the latest count may land: a slow one for a bucket already left is dropped.
+		Promise.resolve(pending ?? null).then((count) => {
+			if (countSource === pending) locationCount = count;
+		});
+	});
 
 	const nav = $derived(
 		activeBucket
@@ -83,9 +93,10 @@
 					data.organization.slug,
 					activeBucket.slug,
 					activeBucket.filter,
-					$page.data.locationCount
+					locationCount,
+					{ ...data.navAccess, ...activeBucket.access }
 				)
-			: buildStaffNav(data.organization.slug, data.activePlugins, data.organization, data.buckets)
+			: buildStaffNav(data.organization.slug, data.activePlugins, data.buckets, data.navAccess)
 	);
 	const panelTitle = $derived(activeBucket ? activeBucket.name : undefined);
 
@@ -100,7 +111,10 @@
 	bind:this={searchDialog}
 	class="w-screen h-screen max-w-none max-h-none bg-scrim p-0 border-0 [animation:dialog-fade-in_75ms_ease] [&.closing]:[animation:dialog-fade-out_75ms_ease]"
 	onclick={handleDialogClick}
-	oncancel={(e) => { e.preventDefault(); closeSearch(); }}
+	oncancel={(e) => {
+		e.preventDefault();
+		closeSearch();
+	}}
 >
 	<div class="w-full h-full flex justify-center items-start pt-[20%]">
 		<div bind:this={searchContent} class="w-3/4">
@@ -115,13 +129,13 @@
 
 <div class="flex h-dvh">
 	<Sidebar
-		nav={nav}
+		{nav}
 		currentPath={$page.url.pathname}
 		username={data.user.name}
 		applicationName={data.config?.application_name ?? 'TurfBuilder'}
 		theme={themeStore.theme}
 		onthemechange={themeStore.setTheme}
-		panelTitle={panelTitle}
+		{panelTitle}
 		onpanelback={activeBucket ? handlePanelBack : undefined}
 		bind:mobileOpen
 		orgsHref="/orgs"

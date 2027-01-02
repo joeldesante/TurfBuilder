@@ -51,6 +51,21 @@ RUN npm run prepare
 
 CMD ["npx", "tsx", "scripts/backfill-addresses.ts"]
 
+# --- Import worker stage ---
+# Runs one contact import as a Kubernetes Job (see functions.service.ts). Only the
+# function's own code and dependencies, no app and no Chromium. Kept above the
+# production stage, which must stay last.
+FROM node:22-alpine AS import-worker
+LABEL org.opencontainers.image.source="https://github.com/joeldesante/turfbuilder"
+WORKDIR /app
+COPY functions/packages/imports/import-contacts/package*.json ./
+RUN npm ci --omit=dev
+COPY functions/packages/imports/import-contacts/ ./
+# The contact export Job runs from the same image; its packages are among the ones above.
+COPY functions/packages/exports/export-contacts/*.js ./export-contacts/
+USER 1000
+CMD ["node", "run-job.js"]
+
 # --- Production stage ---
 FROM node:22-alpine AS production
 WORKDIR /app
@@ -67,6 +82,7 @@ COPY --from=builder /app/build ./build
 COPY --from=builder /app/node_modules ./node_modules
 COPY migrations ./migrations
 COPY package.json package-lock.json* ./
+COPY policies.toml ./policies.toml
 
 ENV HOST=0.0.0.0
 ENV PORT=3000

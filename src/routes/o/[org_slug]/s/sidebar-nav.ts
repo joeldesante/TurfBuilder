@@ -1,29 +1,29 @@
 import type { SidebarNavEntry } from '$components/layout/fragments/sidebar/types';
-import { can } from '$lib/auth-helpers';
-import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFour';
-import PersonSimpleWalkIcon from 'phosphor-svelte/lib/PersonSimpleWalk';
+import type { NavAccess } from '$lib/shared/types/nav-access.types';
+import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
+import PersonSimpleWalkIcon from 'phosphor-svelte/lib/PersonSimpleWalkIcon';
 import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+import IdentificationBadgeIcon from 'phosphor-svelte/lib/IdentificationBadgeIcon';
 import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
-import MapPinAreaIcon from 'phosphor-svelte/lib/MapPinArea';
+import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
 import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
-import ShieldIcon from 'phosphor-svelte/lib/Shield';
-// import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePiece';
-import GlobeIcon from 'phosphor-svelte/lib/Globe';
-// import MagnifyingGlassIcon from 'phosphor-svelte/lib/MagnifyingGlass';
+import ListChecksIcon from 'phosphor-svelte/lib/ListChecksIcon';
+// import PuzzlePieceIcon from 'phosphor-svelte/lib/PuzzlePieceIcon';
+import GlobeIcon from 'phosphor-svelte/lib/GlobeIcon';
 import FilesIcon from 'phosphor-svelte/lib/FilesIcon';
-import StackIcon from 'phosphor-svelte/lib/Stack';
-import CircleIcon from 'phosphor-svelte/lib/Circle';
-import PlusIcon from 'phosphor-svelte/lib/Plus';
+import StackIcon from 'phosphor-svelte/lib/StackIcon';
+import CircleIcon from 'phosphor-svelte/lib/CircleIcon';
+import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
-import ListBulletsIcon from 'phosphor-svelte/lib/ListBullets';
-import FunnelIcon from 'phosphor-svelte/lib/Funnel';
-import DatabaseIcon from 'phosphor-svelte/lib/Database';
-// import HardDrivesIcon from 'phosphor-svelte/lib/HardDrives';
-import ChartPieSliceIcon from 'phosphor-svelte/lib/ChartPieSlice';
+import ListBulletsIcon from 'phosphor-svelte/lib/ListBulletsIcon';
+import FunnelIcon from 'phosphor-svelte/lib/FunnelIcon';
+import DatabaseIcon from 'phosphor-svelte/lib/DatabaseIcon';
+import GearIcon from 'phosphor-svelte/lib/GearIcon';
+// import HardDrivesIcon from 'phosphor-svelte/lib/HardDrivesIcon';
+import ChartPieSliceIcon from 'phosphor-svelte/lib/ChartPieSliceIcon';
 
 interface ActivePlugin {
 	navEntries: SidebarNavEntry[];
-	requiredPermission?: { resource: string; action: string };
 }
 
 interface BucketFilter {
@@ -36,16 +36,19 @@ interface Bucket {
 	name: string;
 	slug: string;
 	filter?: BucketFilter;
+	/** This bucket's own answers, over the org-wide ones. */
+	access?: Partial<NavAccess>;
 }
 
 export function buildBucketNav(
 	orgSlug: string,
 	bucketSlug: string,
 	filter?: BucketFilter,
-	locationCount?: number | null
+	locationCount?: number | null,
+	access?: NavAccess
 ): SidebarNavEntry[] {
 	const base = `/o/${orgSlug}/s/universe/buckets/${bucketSlug}`;
-	return [
+	const entries: SidebarNavEntry[] = [
 		{
 			kind: 'section',
 			section: {
@@ -79,15 +82,32 @@ export function buildBucketNav(
 				icon: FilesIcon,
 				items: [{ label: 'Lists', href: `${base}/lists`, icon: ListBulletsIcon }]
 			}
+		},
+		{
+			kind: 'section',
+			section: {
+				label: 'Manage',
+				icon: GearIcon,
+				items: [{ label: 'Settings', href: `${base}/settings`, icon: GearIcon }]
+			}
 		}
 	];
+	return permitted(entries, access, {
+		[`${base}/filters`]: 'bucketFilters',
+		[`${base}/people`]: 'people',
+		[`${base}/locations`]: 'locations',
+		[`${base}/scripts`]: 'scripts',
+		[`${base}/surveys`]: 'surveys',
+		[`${base}/lists`]: 'lists',
+		[`${base}/settings`]: 'bucketSettings'
+	});
 }
 
 export function buildStaffNav(
 	orgSlug: string,
 	plugins: ActivePlugin[] = [],
-	org?: App.Locals['organization'],
-	buckets: Bucket[] = []
+	buckets: Bucket[] = [],
+	access?: NavAccess
 ): SidebarNavEntry[] {
 	const coreNav: SidebarNavEntry[] = [
 		{
@@ -104,8 +124,6 @@ export function buildStaffNav(
 				label: 'Universe',
 				icon: GlobeIcon,
 				items: [
-					// Quick Search tab hidden from sidebar; page kept for later use.
-					// { label: 'Quick Search', href: `/o/${orgSlug}/s/universe/search`, icon: MagnifyingGlassIcon },
 					{
 						label: 'Buckets',
 						icon: StackIcon,
@@ -113,30 +131,38 @@ export function buildStaffNav(
 						items: [
 							...buckets.map((b) => ({
 								label: b.name,
-								href: `/o/${orgSlug}/s/universe/buckets/${b.slug}`,
+								href: `/o/${orgSlug}/s/universe/buckets/${b.slug}${bucketSection(b, access && { ...access, ...b.access })}`,
 								icon: CircleIcon
 							})),
-							{
-								label: 'Create New Bucket',
-								href: `/o/${orgSlug}/s/universe/buckets/new`,
-								icon: PlusIcon
-							}
+							...(access?.createBucket === false
+								? []
+								: [
+										{
+											label: 'Create New Bucket',
+											href: `/o/${orgSlug}/s/universe/buckets/new`,
+											icon: PlusIcon
+										}
+									])
 						]
 					},
 					{
 						label: 'Data',
 						icon: DatabaseIcon,
 						items: [
-							{ label: 'People', href: `/o/${orgSlug}/s/universe/data/people`, icon: UsersIcon },
 							{
-								label: 'Locations',
-								href: `/o/${orgSlug}/s/universe/data/locations`,
-								icon: MapPinIcon
+								label: 'Contacts',
+								href: `/o/${orgSlug}/s/universe/data/contacts`,
+								icon: UsersIcon
 							},
 							{
-								label: 'Pending Locations',
-								href: `/o/${orgSlug}/s/universe/data/locations/suggestions`,
-								icon: MapPinAreaIcon
+								label: 'Contact schemas',
+								href: `/o/${orgSlug}/s/universe/data/contact-schemas`,
+								icon: ListChecksIcon
+							},
+							{
+								label: 'Map Editor',
+								href: `/o/${orgSlug}/s/universe/data/map-editor`,
+								icon: MapTrifoldIcon
 							}
 						]
 					},
@@ -151,27 +177,70 @@ export function buildStaffNav(
 				icon: UsersIcon,
 				items: [
 					{ label: 'Members', href: `/o/${orgSlug}/s/members`, icon: UsersIcon },
-					{ label: 'Roles', href: `/o/${orgSlug}/s/settings/roles`, icon: ShieldIcon }
+					{ label: 'Roles', href: `/o/${orgSlug}/s/roles`, icon: IdentificationBadgeIcon }
 					// Integrations tab hidden from sidebar; page kept for later use.
 					// { label: 'Integrations', href: `/o/${orgSlug}/s/universe/data/integrations`, icon: HardDrivesIcon },
 					// Addons tab hidden from sidebar; page kept for later use.
-					// ...(can(org, 'plugin', 'manage')
-					// 	? [{ label: 'Addons', href: `/o/${orgSlug}/s/addons`, icon: PuzzlePieceIcon }]
-					// 	: [])
+					// { label: 'Addons', href: `/o/${orgSlug}/s/addons`, icon: PuzzlePieceIcon }
 				]
 			}
 		}
 	];
 
-	const pluginNav = plugins.flatMap((p) => {
-		if (
-			p.requiredPermission &&
-			!can(org, p.requiredPermission.resource, p.requiredPermission.action)
-		) {
-			return [];
-		}
-		return p.navEntries;
+	const pluginNav = plugins.flatMap((p) => p.navEntries);
+
+	const staff = `/o/${orgSlug}/s`;
+	const allowed = permitted(coreNav, access, {
+		[`${staff}/`]: 'dashboard',
+		[`${staff}/universe/data/contacts`]: 'contacts',
+		[`${staff}/universe/data/contact-schemas`]: 'contactSchemas',
+		[`${staff}/universe/data/map-editor`]: 'mapEditor',
+		[`${staff}/universe/metrics`]: 'metrics',
+		[`${staff}/members`]: 'members',
+		[`${staff}/roles`]: 'roles'
 	});
 
-	return [...coreNav, ...pluginNav];
+	return [...allowed, ...pluginNav];
+}
+
+/**
+ * The section a bucket's link opens. Locations when it has them, which is where
+ * the bucket's own address redirects (skipping the redirect saves loading the
+ * bucket twice), and for someone who cannot see those, the first one they can.
+ */
+function bucketSection(bucket: Bucket, access?: NavAccess): string {
+	if (!access || access.locations) return bucket.filter?.locations.enabled ? '/locations' : '';
+	const section = (['scripts', 'surveys', 'lists'] as const).find((key) => access[key]);
+	return section ? `/${section}` : '';
+}
+
+/**
+ * The entries without the links the user cannot open, and without the groups
+ * that leaves empty. `needs` names the access each link takes, by its address.
+ */
+function permitted(
+	entries: SidebarNavEntry[],
+	access: NavAccess | undefined,
+	needs: Record<string, keyof NavAccess>
+): SidebarNavEntry[] {
+	if (!access) return entries;
+
+	type Link = { href?: string; items?: Link[] };
+	const open = (link: Link): Link[] => {
+		if (link.items) {
+			const items = link.items.flatMap(open);
+			return items.length ? [{ ...link, items }] : [];
+		}
+		const key = link.href ? needs[link.href] : undefined;
+		return key && !access[key] ? [] : [link];
+	};
+
+	return entries.flatMap((entry): SidebarNavEntry[] => {
+		if (entry.kind === 'item') return open(entry.item as Link).length ? [entry] : [];
+		if (entry.kind === 'section') {
+			const items = (entry.section.items as Link[]).flatMap(open) as typeof entry.section.items;
+			return items.length ? [{ ...entry, section: { ...entry.section, items } }] : [];
+		}
+		return [entry];
+	});
 }

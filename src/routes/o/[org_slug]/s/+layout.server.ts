@@ -1,10 +1,10 @@
-import { redirect, error } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
-import { getActivePlugins } from '$lib/server/plugins';
-import { withOrgTransaction } from '$lib/server/database';
-import { listBucketNavigation } from '$lib/server/services/buckets.service';
+import { redirect } from '@sveltejs/kit';
+import { ruleRefusal } from '$lib/server/services/access/rules.service';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
+import { getBucketNavigation } from '$lib/server/services/contacts/buckets.service';
+import { getNavAccess } from '$lib/server/services/access/nav-access.service';
 import { BETA_BANNER_COOKIE } from '$components/feedback/beta-banner/BetaBanner.svelte';
-import { isEmailVerificationDisabled } from '$lib/server/utils/security';
+import { isEmailVerificationDisabled } from '$lib/server/utils/security.util';
 
 export async function load({ locals, parent, cookies }) {
 	const parentData = await parent();
@@ -17,31 +17,27 @@ export async function load({ locals, parent, cookies }) {
 		throw redirect(303, '/orgs');
 	}
 
-	if (!locals.user.emailVerified && !isEmailVerificationDisabled()) {
+	const verified = locals.user.emailVerified || isEmailVerificationDisabled();
+	if (ruleRefusal('verified_area:enter', { verified: !!verified })) {
 		throw redirect(303, '/auth/verify-email');
 	}
 
-	if (!can(locals.organization, 'system', 'access')) {
-		throw error(403, 'You do not have system access for this organization.');
-	}
-
-	const [activePlugins, buckets] = await Promise.all([
+	const [activePlugins, buckets, navAccess] = await Promise.all([
 		getActivePlugins(locals.organization.id),
-		withOrgTransaction(locals.organization.id, (client) =>
-			listBucketNavigation(client, locals.organization!.id)
-		)
+		getBucketNavigation(locals.user.id, locals.organization.id),
+		getNavAccess(locals.user.id, locals.organization.id)
 	]);
 
 	return {
 		...parentData,
 		organization: locals.organization,
 		buckets,
+		navAccess,
 		betaBannerDismissed: cookies.get(BETA_BANNER_COOKIE) === '1',
 		activePlugins: activePlugins.map((p) => ({
 			slug: p.manifest.slug,
 			name: p.manifest.name,
-			navEntries: p.manifest.navEntries?.(locals.organization!.slug) ?? [],
-			requiredPermission: p.manifest.requiredPermission
+			navEntries: p.manifest.navEntries?.(locals.organization!.slug) ?? []
 		}))
 	};
 }

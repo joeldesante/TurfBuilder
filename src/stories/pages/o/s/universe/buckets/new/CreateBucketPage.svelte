@@ -6,9 +6,9 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import type { FilterSource } from '$lib/client/filter-source';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { createBucketFormSchema } from '$lib/shared/schemas/buckets';
-	import { slugFromName } from '$lib/shared/utils/slug';
-	import type { BucketFilters } from '$lib/shared/types/filters';
+	import { createBucketFormSchema } from '$lib/shared/schemas/buckets.schema';
+	import { slugFromName } from '$lib/shared/utils/slug.util';
+	import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 	interface Props {
 		/** The organization whose buckets, lists, and surveys the filters offer. */
@@ -25,7 +25,7 @@
 		async (values) => {
 			await onCreate(values.name, slugFromName(values.name), values.filters);
 		},
-		{ filters: { v: 2, people: null, locations: null } }
+		{ filters: { v: 2, people: null, locations: { operator: 'AND', filters: [] } } }
 	);
 
 	const slug = $derived(slugFromName(form.values.name));

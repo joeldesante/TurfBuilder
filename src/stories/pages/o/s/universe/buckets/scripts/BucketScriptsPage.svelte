@@ -3,7 +3,7 @@
 	import EntityBrowserRow from '$components/data-display/entity-browser/EntityBrowserRow.svelte';
 	import Button from '$components/actions/button/Button.svelte';
 	import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 
 	interface Script {
 		id: string;

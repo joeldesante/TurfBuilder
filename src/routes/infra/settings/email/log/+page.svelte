@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import InfraEmailLogPage from '$pages/infra/settings/InfraEmailLogPage.svelte';
-	import type { EmailLogFilters } from '$lib/shared/types/activity';
+	import type { EmailLogFilters } from '$lib/shared/types/activity.types';
 
 	const { data } = $props();
 

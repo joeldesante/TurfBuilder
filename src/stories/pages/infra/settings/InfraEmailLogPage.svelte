@@ -5,8 +5,8 @@
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import Pagination from '$components/data-display/pagination/Pagination.svelte';
 	import EmailLogTable from '$components/data-display/email-log-table/EmailLogTable.svelte';
-	import type { Page } from '$lib/shared/utils/pagination';
-	import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity';
+	import type { Page } from '$lib/shared/utils/pagination.util';
+	import type { EmailLogEntry, EmailLogFilters } from '$lib/shared/types/activity.types';
 
 	interface Props {
 		page: Page<EmailLogEntry>;

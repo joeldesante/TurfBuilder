@@ -1,8 +1,8 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import FilterEditModal from './FilterEditModal.svelte';
-import { getFilter } from '$lib/shared/utils/filter-registry';
-import type { Filter } from '$lib/shared/types/filters';
+import { getFilter } from '$lib/shared/utils/filter-registry.util';
+import type { Filter } from '$lib/shared/types/filters.types';
 
 function setup(item: string, filter: Partial<Filter> = {}, extra: Record<string, unknown> = {}) {
 	const onsave = vi.fn();

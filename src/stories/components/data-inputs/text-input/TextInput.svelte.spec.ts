@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import TextInput from './TextInput.svelte';
 import InputGroupTextInput from '../../__tests__/InputGroupTextInput.svelte';
-import { createFormFieldContext, createInputGroupContext } from '../../__tests__/test-utils';
+import { createFormFieldContext } from '../../__tests__/test-utils';
 
 describe('TextInput', () => {
 	describe('standalone (no context)', () => {

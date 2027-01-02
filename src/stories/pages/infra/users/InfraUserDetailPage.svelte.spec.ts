@@ -3,7 +3,6 @@ import { page } from '@vitest/browser/context';
 import { describe, expect, test, vi } from 'vitest';
 import InfraUserDetailPage, { type UserActions } from './InfraUserDetailPage.svelte';
 import { memberships, sessions, userDetail } from './fixtures';
-import { INFRA_PERMISSIONS } from '$lib/shared/types/infra';
 
 function actions(overrides: Partial<UserActions> = {}): UserActions {
 	const done = vi.fn(async () => {});
@@ -29,7 +28,6 @@ function setup(props: Record<string, unknown> = {}) {
 			tab: 'overview',
 			memberships,
 			sessions,
-			permissions: [...INFRA_PERMISSIONS],
 			currentUserId: 'admin',
 			actions: actions(),
 			...props
@@ -155,12 +153,6 @@ describe('InfraUserDetailPage', () => {
 		});
 	});
 
-	test('offers no actions to a read-only admin', async () => {
-		setup({ permissions: ['access'] });
-
-		await expect.element(page.getByRole('button', { name: 'Actions' })).not.toBeInTheDocument();
-	});
-
 	test('does not offer to suspend or delete yourself', async () => {
 		setup({ currentUserId: userDetail.id });
 
@@ -186,6 +178,6 @@ describe('InfraUserDetailPage', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Riverside Canvass' }))
 			.toHaveAttribute('href', `/infra/orgs/${memberships[0].organizationId}`);
-		await expect.element(page.getByText('Administrator, owner')).toBeVisible();
+		await expect.element(page.getByRole('cell', { name: 'Owner', exact: true })).toBeVisible();
 	});
 });

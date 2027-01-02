@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import EmailLogTable from './EmailLogTable.svelte';
-import type { EmailLogEntry } from '$lib/shared/types/activity';
+import type { EmailLogEntry } from '$lib/shared/types/activity.types';
 
 const failed: EmailLogEntry = {
 	id: '1',

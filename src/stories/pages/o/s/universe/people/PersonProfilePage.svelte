@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
-	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeft';
+	import ArrowLeftIcon from 'phosphor-svelte/lib/ArrowLeftIcon';
 
 	export interface PersonProfile {
 		id: string;

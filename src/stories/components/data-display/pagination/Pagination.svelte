@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
-	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeft';
-	import CaretRightIcon from 'phosphor-svelte/lib/CaretRight';
+	import CaretLeftIcon from 'phosphor-svelte/lib/CaretLeftIcon';
+	import CaretRightIcon from 'phosphor-svelte/lib/CaretRightIcon';
 	import type { Snippet } from 'svelte';
-	import { pageLinks } from '$lib/shared/utils/pagination';
+	import { pageLinks } from '$lib/shared/utils/pagination.util';
 
 	interface Props {
 		/** 1-based number of the page being shown. */
@@ -17,11 +17,17 @@
 		children?: Snippet;
 		/** The link for a page. Defaults to `?page=N`; pass one that keeps the page's other query parameters, such as a search. */
 		href?: (page: number) => string;
+		/** For pages fetched without navigating: the controls are buttons that call this. */
+		onPage?: (page: number) => void;
 	}
 
-	const { page, totalCount, pageSize, noun = 'records', children, href }: Props = $props();
+	const { page, totalCount, pageSize, noun = 'records', children, href, onPage }: Props = $props();
 
-	const pageHref = (target: number) => (href ? href(target) : `?page=${target}`);
+	/** Where a control goes: a link, or a press that stays on this page. */
+	const go = (target: number) =>
+		onPage
+			? { onclick: () => onPage(target) }
+			: { href: href ? href(target) : `?page=${target}` };
 
 	const totalPages = $derived(Math.max(1, Math.ceil(totalCount / pageSize)));
 	const firstShown = $derived(totalCount === 0 ? 0 : (page - 1) * pageSize + 1);
@@ -48,7 +54,7 @@
 					iconOnly
 					aria-label="Previous page"
 					disabled={page <= 1}
-					href={pageHref(page - 1)}
+					{...go(page - 1)}
 				>
 					<CaretLeftIcon />
 				</Button>
@@ -60,7 +66,7 @@
 						<Button
 							variant={target === page ? 'outline' : 'ghost'}
 							size="sm"
-							href={pageHref(target)}
+							{...go(target)}
 							aria-label="Page {target}"
 							aria-current={target === page ? 'page' : undefined}
 						>
@@ -75,7 +81,7 @@
 					iconOnly
 					aria-label="Next page"
 					disabled={page >= totalPages}
-					href={pageHref(page + 1)}
+					{...go(page + 1)}
 				>
 					<CaretRightIcon />
 				</Button>

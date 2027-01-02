@@ -1,5 +1,5 @@
-import { parseId } from '$lib/server/list-access';
-import { requestedPage } from '$lib/shared/utils/pagination';
+import { parseId } from '$lib/server/services/access/list-access.service';
+import { requestedPage } from '$lib/shared/utils/pagination.util';
 import {
 	getUser,
 	listUserActivity,
@@ -7,8 +7,8 @@ import {
 	listUserEmails,
 	listUserMemberships,
 	listUserSessions
-} from '$lib/server/services/platform-users.service';
-import { getUserActivitySeries } from '$lib/server/services/platform-metrics.service';
+} from '$lib/server/services/platform/platform-users.service';
+import { getUserActivitySeries } from '$lib/server/services/reporting/platform-metrics.service';
 import type { UserTab } from '$pages/infra/users/InfraUserDetailPage.svelte';
 
 const TABS: UserTab[] = ['overview', 'organizations', 'sessions', 'activity', 'emails', 'audit'];

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { getPlugin } from '$plugins/registry';
-import { getActivePlugins } from '$lib/server/plugins';
+import { getActivePlugins } from '$lib/server/services/extensions/plugins.service';
 
 export async function load({ locals, params }) {
 	const plugin = getPlugin(params.slug);

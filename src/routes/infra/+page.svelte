@@ -6,4 +6,4 @@
 
 <svelte:head><title>Overview | Infrastructure</title></svelte:head>
 
-<InfraOverviewPage overview={data.overview} permissions={data.infraPermissions} />
+<InfraOverviewPage overview={data.overview} />

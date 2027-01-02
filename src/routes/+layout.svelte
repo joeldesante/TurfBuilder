@@ -1,9 +1,8 @@
 <script lang="ts">
 	import '../app.css';
 	import { onMount } from 'svelte';
-	import { CubeIcon, SunIcon, MoonIcon, DesktopIcon } from 'phosphor-svelte';
+	import { SunIcon, MoonIcon, DesktopIcon } from 'phosphor-svelte';
 	import { themeStore } from '$lib/theme.svelte';
-	import DropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import type { DropdownMenuEntry } from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import Toaster from '$components/feedback/toaster/Toaster.svelte';
 	import InfraQuickMenu from '$components/actions/infra-quick-menu/InfraQuickMenu.svelte';
@@ -13,7 +12,8 @@
 	import { api } from '$lib/client/api';
 	import { pageLoader } from '$lib/client/page-loader.svelte';
 	import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
-	import { fadesInto, hidesLoaderItself } from '$config/page-transitions';
+	import { entersLoaderRoute, fadesInto, hidesLoaderItself } from '$config/page-transitions';
+	import { LOGO_AT_ONCE } from '$lib/client/navigate-with-loader';
 	import { startAnalytics, identify, trackPageview } from '$lib/client/analytics';
 	let { children, data } = $props();
 
@@ -44,11 +44,22 @@
 	// Only a loader that was already up when the navigation began is this navigation's to put away.
 	// One a page raises itself while mounting (the org picker) is that page's to hide.
 	let loaderRaisedBeforeNavigation = false;
-	beforeNavigate(() => {
+	beforeNavigate((navigation) => {
+		// Slow parts of the app (a bucket) load behind the cover however they are reached: the
+		// sidebar, a link on a page, back and forward. See LOADER_INTO_ROUTE_PREFIXES.
+		if (
+			!pageLoader.active &&
+			navigation.type !== 'leave' &&
+			entersLoaderRoute(navigation.from, navigation.to)
+		) {
+			pageLoader.show(LOGO_AT_ONCE);
+		}
 		loaderRaisedBeforeNavigation = pageLoader.active;
 	});
 
 	afterNavigate((navigation) => {
+		// 'enter' is the first page of a full load; a loader raised on it cuts in instead of fading.
+		pageLoader.fullLoad = navigation.type === 'enter';
 		trackPageview(page.route.id);
 		// The new page is on screen now, so let the loader fade out over it.
 		// Unless the page hides it itself: the org picker keeps it up until its list has loaded.
@@ -64,7 +75,9 @@
 	});
 
 	async function stopImpersonating() {
-		const { userId } = await api<{ userId: string }>('/impersonations/current', { method: 'DELETE' });
+		const { userId } = await api<{ userId: string }>('/impersonations/current', {
+			method: 'DELETE'
+		});
 		// A full load, so every layout picks up the admin's own session again.
 		location.href = `/infra/users/${userId}`;
 	}
@@ -150,6 +163,7 @@
 
 <PageLoader
 	visible={pageLoader.active}
+	cutIn={pageLoader.cutIn}
 	logoDelayMs={pageLoader.logoDelayMs}
 	logoMinMs={pageLoader.logoMinMs}
 	slowMessageDelayMs={pageLoader.slowMessageDelayMs}

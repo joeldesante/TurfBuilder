@@ -2,8 +2,8 @@
 	import PageHeader from '$components/layout/fragments/page-header/PageHeader.svelte';
 	import EntityBrowserRow from '$components/data-display/entity-browser/EntityBrowserRow.svelte';
 	import Button from '$components/actions/button/Button.svelte';
-	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardText';
-	import PlusIcon from 'phosphor-svelte/lib/Plus';
+	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
+	import PlusIcon from 'phosphor-svelte/lib/PlusIcon';
 
 	interface Survey {
 		id: string;

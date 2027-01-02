@@ -1,16 +1,9 @@
-import { redirect } from '@sveltejs/kit';
-import { can } from '$lib/auth-helpers';
+import { getNavAccess } from '$lib/server/services/access/nav-access.service';
 
+export async function load({ parent, locals }) {
+	// The layout redirects anyone signed out or outside the organization.
+	await parent();
 
-
-export async function load({ locals, params }) {
-	
-	// Staff users go straight to the staff dashboard.
-	if (!can(locals.organization, 'system', 'access')) {
-		return;
-	}
-
-	if (locals.organization?.role) {
-		throw redirect(303, `/o/${params.org_slug}/s/`);
-	}
+	const navAccess = await getNavAccess(locals.user!.id, locals.organization!.id);
+	return { canOpenDashboard: navAccess.dashboard };
 }

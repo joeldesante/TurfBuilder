@@ -31,9 +31,9 @@
 	import { getMapStyle } from '$lib/map-style';
 	import MapMarker, { type Variant } from '$components/data-display/map-marker/MapMarker.svelte';
 	import MapPopup from '$components/data-display/map-popup/MapPopup.svelte';
-	import SidebarIcon from 'phosphor-svelte/lib/Sidebar';
+	import SidebarIcon from 'phosphor-svelte/lib/SidebarIcon';
 	import Spinner from '$components/feedback/spinner/Spinner.svelte';
-	import SmileyIcon from 'phosphor-svelte/lib/Smiley';
+	import SmileyIcon from 'phosphor-svelte/lib/SmileyIcon';
 	import CopyButton from '$components/actions/copy-button/CopyButton.svelte';
 
 	import 'maplibre-gl/dist/maplibre-gl.css';
@@ -293,10 +293,10 @@
 		locationsLoading = true;
 		locationsError = null;
 		try {
-			const res = await fetch(`/o/${org_slug}/s/api/universe/lists/${data.listId}/locations`);
+			const res = await fetch(`/api/v1/lists/${data.listId}/locations`);
 			if (!res.ok) {
 				const body = await res.json().catch(() => ({}));
-				locationsError = body.error ?? `Failed to load locations (${res.status})`;
+				locationsError = body.message ?? `Failed to load locations (${res.status})`;
 				return;
 			}
 			const locs: ListLocation[] = await res.json();
@@ -314,7 +314,7 @@
 	async function loadTurfs() {
 		turfsLoading = true;
 		try {
-			const res = await fetch(`/o/${org_slug}/s/api/universe/lists/${data.listId}/turfs`);
+			const res = await fetch(`/api/v1/lists/${data.listId}/turfs`);
 			if (!res.ok) return;
 			const data_: TurfEntry[] = await res.json();
 			turfs = data_;
@@ -326,7 +326,7 @@
 
 	async function fetchInitialBounds(): Promise<maplibregl.LngLatBounds | null> {
 		try {
-			const res = await fetch(`/o/${org_slug}/s/api/universe/lists/${data.listId}/locations`);
+			const res = await fetch(`/api/v1/lists/${data.listId}/locations`);
 			if (!res.ok) return null;
 			const locs: ListLocation[] = await res.json();
 			if (locs.length === 0) return null;

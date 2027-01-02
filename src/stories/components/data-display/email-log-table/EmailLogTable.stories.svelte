@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import EmailLogTable from './EmailLogTable.svelte';
-	import type { EmailLogEntry } from '$lib/shared/types/activity';
+	import type { EmailLogEntry } from '$lib/shared/types/activity.types';
 
 	const items: EmailLogEntry[] = [
 		{

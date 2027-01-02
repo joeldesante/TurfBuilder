@@ -245,9 +245,15 @@
 					<p class="font-medium text-on-surface">What is Markdown?</p>
 					<p class="text-on-surface-subtle leading-relaxed">
 						Markdown is a simple way to format text using plain characters. You type symbols
-						alongside your words — like putting <code class="cheat-inline-code">**</code> around
-						text to make it <strong>bold</strong> — and the app turns them into styled output automatically.
-						The preview pane on the right shows you what readers will see.
+						alongside your words (like putting <code class="cheat-inline-code">**</code> around text
+						to make it <strong>bold</strong>) and the app turns them into styled output
+						automatically.
+						<a
+							href="https://markdown.org/"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="text-primary underline">Learn more</a
+						>
 					</p>
 				</div>
 				<button

@@ -1,0 +1,86 @@
+{
+  "scopeName": "source.cel",
+  "name": "CEL",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#number" },
+    { "include": "#constant" },
+    { "include": "#variable" },
+    { "include": "#method" },
+    { "include": "#function" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": {
+      "name": "comment.line.double-slash.cel",
+      "match": "//.*$"
+    },
+    "string": {
+      "patterns": [
+        { "name": "string.quoted.triple.cel", "begin": "[rR]?\"\"\"", "end": "\"\"\"" },
+        { "name": "string.quoted.triple.cel", "begin": "[rR]?'''", "end": "'''" },
+        {
+          "name": "string.quoted.double.cel",
+          "begin": "[bB]?\"",
+          "end": "\"",
+          "patterns": [{ "name": "constant.character.escape.cel", "match": "\\\\." }]
+        },
+        {
+          "name": "string.quoted.single.cel",
+          "begin": "[bB]?'",
+          "end": "'",
+          "patterns": [{ "name": "constant.character.escape.cel", "match": "\\\\." }]
+        }
+      ]
+    },
+    "number": {
+      "patterns": [
+        { "name": "constant.numeric.hex.cel", "match": "\\b0[xX][0-9a-fA-F]+[uU]?\\b" },
+        { "name": "constant.numeric.float.cel", "match": "\\b\\d+\\.\\d+([eE][+-]?\\d+)?\\b|\\b\\d+[eE][+-]?\\d+\\b" },
+        { "name": "constant.numeric.integer.cel", "match": "\\b\\d+[uU]?\\b" }
+      ]
+    },
+    "constant": {
+      "patterns": [
+        { "name": "constant.language.cel", "match": "\\b(true|false|null)\\b" },
+        { "name": "keyword.operator.word.cel", "match": "\\bin\\b" }
+      ]
+    },
+    "variable": {
+      "name": "variable.language.cel",
+      "match": "\\b(subject|resource|action)\\b(?!\\s*\\()"
+    },
+    "method": {
+      "patterns": [
+        {
+          "name": "keyword.control.macro.cel",
+          "match": "(?<=\\.)(exists|exists_one|all|filter|map)(?=\\s*\\()"
+        },
+        {
+          "name": "support.function.builtin.cel",
+          "match": "(?<=\\.)(contains|startsWith|endsWith|matches|size|getFullYear|getMonth|getDayOfMonth|getDayOfWeek|getDayOfYear|getHours|getMinutes|getSeconds|getMilliseconds)(?=\\s*\\()"
+        },
+        { "name": "entity.name.function.cel", "match": "(?<=\\.)[A-Za-z_]\\w*(?=\\s*\\()" },
+        { "name": "variable.other.property.cel", "match": "(?<=\\.)[A-Za-z_]\\w*" }
+      ]
+    },
+    "function": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.cel",
+          "match": "\\b(size|has|int|uint|double|string|bytes|bool|timestamp|duration|type|dyn|matches)(?=\\s*\\()"
+        },
+        { "name": "entity.name.function.cel", "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()" }
+      ]
+    },
+    "operator": {
+      "patterns": [
+        { "name": "keyword.operator.logical.cel", "match": "&&|\\|\\||!(?!=)" },
+        { "name": "keyword.operator.comparison.cel", "match": "==|!=|<=|>=|<|>" },
+        { "name": "keyword.operator.arithmetic.cel", "match": "[-+*/%]" },
+        { "name": "keyword.operator.ternary.cel", "match": "[?:]" }
+      ]
+    }
+  }
+}

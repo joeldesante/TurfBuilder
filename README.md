@@ -63,6 +63,10 @@ Assuming everything worked as expected you should be able to access the applicat
 
 ---
 
+## R & R Studio Users
+
+You can directly interact with your TurfBuilder datasets with our [official R package](https://github.com/TurfBuilder/TurfBuilder-R). The official TurfBuilder R package allows you to use the R download endpoints found in the metrics section on your organizations dashboard. 
+
 ## Credits
 
 ### Developers

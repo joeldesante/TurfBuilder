@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Granularity } from '$lib/shared/types/charts';
+	import type { Granularity } from '$lib/shared/types/charts.types';
 	import type { DashboardRange } from '$lib/dashboard-range';
 
 	export interface RangeValue {

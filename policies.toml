@@ -1,0 +1,439 @@
+# Variables available in a policy `condition`:
+#
+#   subject   The actor making the request.
+#     subject.uuid       string        User id.
+#     subject.roles      list<string>  Role ids (UUIDs) the user holds.
+#     subject.rank       double        The weight of the most senior role held: with
+#                                      several roles, the lowest number wins (0 is
+#                                      highest). 'everyone' ranks nobody. Huge with
+#                                      no ranked role.
+#
+#     subject.owner      bool          Whether they own the organization.
+#     subject.admin      bool          Whether they hold the Administrator role.
+#     subject.everyone   string        Id of the Everyone role.
+#
+#   resource  The resource the action targets.
+#     resource.uuid      string        Resource id.
+#     resource.grantees  list<Grantee> Users and roles granted access to it.
+#       grantee.uuid               string        User or role id.
+#       grantee.type               string        "user" or "role".
+#       grantee.authorizedActions  list<string>  Actions this grantee may perform; "*" means all.
+#       grantee.deniedActions      list<string>  Actions set to Deny.
+#       grantee.inBucket           bool          Only counts inside one bucket.
+#       grantee.onResource         bool          About one resource, not the whole type.
+#     resource.attributes map<string, dyn>  Facts about this one resource, by type
+#                                           (ATTRIBUTE_LOADERS in abac.service.ts).
+#                                           Empty for a type-level check, so test
+#                                           with has() first.
+#       turf, list: expired  bool      expires_at has passed.
+#       role: weight         double    Its rank; 0 is highest.
+#       member: weight       double    Their most senior role's rank; absent
+#                                      with no ranked role.
+#             built_in       bool      Came with the organization.
+#             system_key     string    "admin", "everyone", or "".
+#             new_weight     double    Only when reordering: the weight of the
+#                                      place the role would move to.
+#
+#   action    string      The action being attempted (lowercase), e.g. "survey:delete".
+#
+# A policy applies when its `actions` contains the action or "*" and its
+# condition evaluates to true. Any matching "deny" wins; otherwise at least
+# one matching "allow" is required.
+
+[[policy]]
+name = "Subject may act upon resources they are granted"
+effect = "allow"
+actions = ["*"]
+condition = 'resource.grantees.exists(g, (g.uuid == subject.uuid) && (action in g.authorizedActions || "*" in g.authorizedActions))'
+
+[[policy]]
+name = "Subject may act upon resources they are granted through an assigned role"
+effect = "allow"
+actions = ["*"]
+condition = 'resource.grantees.exists(g, (g.uuid in subject.roles) && (action in g.authorizedActions || "*" in g.authorizedActions))'
+
+# Allow, Deny and Inherit. A grant can deny an action on the roles page or on a
+# bucket. How specific a grant is, most specific first:
+#
+#   0  about one resource
+#   1, 2, 3  inside a bucket: the member, their roles, Everyone
+#   4, 5, 6  across the organization: the member, their roles, Everyone
+#
+# The most specific level that says anything decides, and an allow there beats a
+# deny. So a deny holds only if nothing as specific, or more, allows the action.
+# A level that says nothing is inherited. Administrators are never denied.
+[[policy]]
+name = "Subject may not do what is set to Deny for them"
+effect = "deny"
+actions = ["*"]
+condition = '''
+!subject.admin && resource.grantees.exists(d,
+	(d.type == "user" ? d.uuid == subject.uuid : d.uuid in subject.roles)
+	&& action in d.deniedActions
+	&& !resource.grantees.exists(a,
+		(a.type == "user" ? a.uuid == subject.uuid : a.uuid in subject.roles)
+		&& (action in a.authorizedActions || "*" in a.authorizedActions)
+		&& (a.onResource ? 0 : (a.inBucket ? 1 : 4) + (a.type == "user" ? 0 : a.uuid == subject.everyone ? 2 : 1))
+			<= (d.onResource ? 0 : (d.inBucket ? 1 : 4) + (d.type == "user" ? 0 : d.uuid == subject.everyone ? 2 : 1))))
+'''
+
+# Joining a turf by its code grants turf:read and turf:canvass for good. Once
+# the turf expires those grants stop working. Organizers who still need the
+# turf (its history, its results) hold turf:access_expired, directly or through
+# a role, or a grant of every action.
+[[policy]]
+name = "Subject may not act upon an expired turf without turf:access_expired"
+effect = "deny"
+actions = ["turf:read", "turf:update", "turf:delete", "turf:canvass"]
+condition = '''
+has(resource.attributes.expired) && resource.attributes.expired == true
+&& !resource.grantees.exists(g,
+	(g.uuid == subject.uuid || g.uuid in subject.roles)
+	&& ("turf:access_expired" in g.authorizedActions || "*" in g.authorizedActions))
+'''
+
+# The same for lists: once a list expires, only those holding
+# list:access_expired (or a grant of every action) still reach it.
+[[policy]]
+name = "Subject may not act upon an expired list without list:access_expired"
+effect = "deny"
+actions = ["list:read", "list:update", "list:delete"]
+condition = '''
+has(resource.attributes.expired) && resource.attributes.expired == true
+&& !resource.grantees.exists(g,
+	(g.uuid == subject.uuid || g.uuid in subject.roles)
+	&& ("list:access_expired" in g.authorizedActions || "*" in g.authorizedActions))
+'''
+
+# Managing roles only reaches down: a role ranked above the subject's own cannot
+# be changed, moved or deleted, whatever they are granted. Their own rank and
+# everything below it is open to them.
+[[policy]]
+name = "Subject may not manage a role ranked above their own"
+effect = "deny"
+actions = ["role:update", "role:delete"]
+condition = '''
+has(resource.attributes.weight) && resource.attributes.weight < subject.rank
+&& !(has(resource.attributes.system_key) && resource.attributes.system_key == "everyone")
+'''
+
+# Nor may a role be moved up past them: one below the subject's rank cannot take
+# a place at or above it.
+[[policy]]
+name = "Subject may not move a role above their own most senior role"
+effect = "deny"
+actions = ["role:update"]
+condition = '''
+has(resource.attributes.new_weight)
+&& resource.attributes.weight > subject.rank && resource.attributes.new_weight <= subject.rank
+'''
+
+# For people it reaches only below: nobody ranked with or above the subject can
+# be removed from the organization. The organization's owner is exempt.
+[[policy]]
+name = "Subject may only remove members ranked below their own, unless they own the organization"
+effect = "deny"
+actions = ["member:delete"]
+condition = '''
+has(resource.attributes.weight) && resource.attributes.weight <= subject.rank
+&& !subject.owner
+'''
+
+# Adding or removing a role's members reaches further down still: only roles
+# below the subject's own, never their own rank. Nor may it be done to someone
+# ranked above them. The organization's owner is exempt from the first part, so
+# someone can still choose the Administrators.
+[[policy]]
+name = "Subject may only assign roles ranked below their own, unless they own the organization"
+effect = "deny"
+actions = ["role:assign"]
+condition = '''
+has(resource.attributes.weight) && resource.attributes.weight <= subject.rank
+&& !subject.owner
+'''
+
+# The owner stays an Administrator: they cannot take the built-in role from
+# themselves.
+[[policy]]
+name = "The owner may not remove themselves from the Administrator role"
+effect = "deny"
+actions = ["role:assign"]
+condition = '''
+subject.owner && has(resource.attributes.removing_self)
+&& has(resource.attributes.built_in) && resource.attributes.built_in
+'''
+
+[[policy]]
+name = "Subject may not change the roles of a member ranked above their own"
+effect = "deny"
+actions = ["role:assign"]
+condition = 'has(resource.attributes.member_weight) && resource.attributes.member_weight < subject.rank'
+
+# The Administrator and Everyone roles are part of every organization. Neither
+# can be deleted or renamed. Administrator cannot be changed at all; what
+# Everyone may do can be set like any other role's.
+[[policy]]
+name = "Subject may not delete a built-in role"
+effect = "deny"
+actions = ["role:delete"]
+condition = 'has(resource.attributes.built_in) && resource.attributes.built_in'
+
+[[policy]]
+name = "Subject may not change the Administrator role"
+effect = "deny"
+actions = ["role:update"]
+condition = '''
+has(resource.attributes.built_in) && resource.attributes.built_in
+&& !(has(resource.attributes.system_key) && resource.attributes.system_key == "everyone")
+'''
+
+[[policy]]
+name = "Subject may not rename a built-in role"
+effect = "deny"
+actions = ["role:update"]
+condition = '''
+has(resource.attributes.details) && has(resource.attributes.built_in)
+&& resource.attributes.built_in
+'''
+
+# A bucket's Access tab sets what roles and members may do in that bucket. It
+# reaches only below the subject's own rank, and not to their own access.
+# Everyone ranks nobody. The organization's owner is exempt.
+[[policy]]
+name = "Subject may only set bucket access for roles and members ranked below their own"
+effect = "deny"
+actions = ["role:update"]
+condition = '''
+has(resource.attributes.bucket_access) && !subject.owner
+&& (
+	(has(resource.attributes.weight) && resource.attributes.weight <= subject.rank
+		&& !(has(resource.attributes.system_key) && resource.attributes.system_key == "everyone"))
+	|| (has(resource.attributes.member_weight) && resource.attributes.member_weight <= subject.rank)
+	|| has(resource.attributes.own_access)
+)
+'''
+
+# Handing permissions out, by setting them on a role or a bucket or by giving
+# someone a role, is checked as `permission:change`. The request says what it
+# `gives`, and the engine adds which of those the subject `holds`.
+[[policy]]
+name = "Anyone who may manage what they are changing may change permissions"
+effect = "allow"
+actions = ["permission:change"]
+condition = 'true'
+
+[[policy]]
+name = "Subject may only give out permissions they hold"
+effect = "deny"
+actions = ["permission:change"]
+message = "You can only give out permissions you have yourself."
+condition = 'has(resource.attributes.gives) && resource.attributes.gives.exists(a, !(a in resource.attributes.holds))'
+
+# Edit and Delete follow View: while View is set to Deny, they cannot be allowed.
+[[policy]]
+name = "Subject may not change a permission whose parent is set to Deny"
+effect = "deny"
+actions = ["permission:change"]
+message = "Change the setting above this one first."
+status = 409
+condition = 'has(resource.attributes.parent_denied) && resource.attributes.parent_denied'
+
+# What an action cannot do without (`needs`, from the permission registry) is
+# denied to the subject by the same Allow, Deny and Inherit rules as above, so
+# denying View also denies Edit and Delete.
+[[policy]]
+name = "Subject may not do what needs something set to Deny for them"
+effect = "deny"
+actions = ["*"]
+condition = '''
+!subject.admin && has(resource.attributes.needs) && resource.attributes.needs.exists(n,
+	resource.grantees.exists(d,
+		(d.type == "user" ? d.uuid == subject.uuid : d.uuid in subject.roles)
+		&& n in d.deniedActions
+		&& !resource.grantees.exists(a,
+			(a.type == "user" ? a.uuid == subject.uuid : a.uuid in subject.roles)
+			&& (n in a.authorizedActions || "*" in a.authorizedActions)
+			&& (a.onResource ? 0 : (a.inBucket ? 1 : 4) + (a.type == "user" ? 0 : a.uuid == subject.everyone ? 2 : 1))
+				<= (d.onResource ? 0 : (d.inBucket ? 1 : 4) + (d.type == "user" ? 0 : d.uuid == subject.everyone ? 2 : 1)))))
+'''
+
+# An organization always keeps an Administrator.
+[[policy]]
+name = "The last Administrator may not be removed from the role"
+effect = "deny"
+actions = ["role:assign"]
+message = "Someone else must be an Administrator first."
+status = 409
+condition = '''
+has(resource.attributes.sole_holder) && resource.attributes.sole_holder
+&& has(resource.attributes.system_key) && resource.attributes.system_key == "admin"
+'''
+
+# The rules below rest on facts about something, not on what anyone is granted
+# (rules.service.ts). Each refuses when its fact is missing.
+
+[[policy]]
+name = "A rule allows unless one of its denials applies"
+effect = "allow"
+actions = [
+	"auth_endpoint:use",
+	"infra:open",
+	"staff_dashboard:open",
+	"turf_addition:change",
+	"turf_addition:create",
+	"organization:create",
+	"organization:enter",
+	"membership:remove_self",
+	"ownership:give_up",
+	"platform_account:suspend",
+	"platform_account:delete",
+	"impersonation:nest",
+	"impersonation:start",
+	"verified_area:enter",
+	"turf_addition:queue",
+	"turf_correction:queue",
+	"in_use:delete_survey",
+	"in_use:delete_contact_schema"
+]
+condition = 'true'
+
+[[policy]]
+name = "Nobody may use a suspended organization"
+effect = "deny"
+actions = ["organization:enter"]
+message = "This organization has been suspended. Contact support for help."
+condition = '!(has(resource.attributes.suspended) && resource.attributes.suspended == false)'
+
+[[policy]]
+name = "Organizations may be created only while the instance allows it"
+effect = "deny"
+actions = ["organization:create"]
+message = "Organization creation is currently disabled."
+condition = '!(has(resource.attributes.creation_allowed) && resource.attributes.creation_allowed == true)'
+
+[[policy]]
+name = "Locations may be added or corrected only on an open turf the volunteer is on"
+effect = "deny"
+actions = ["turf_addition:create"]
+message = "This turf is closed or you are no longer assigned to it."
+condition = '!(has(resource.attributes.turf_open) && resource.attributes.turf_open == true)'
+
+[[policy]]
+name = "An addition may be changed only before review, on an open turf"
+effect = "deny"
+actions = ["turf_addition:change"]
+message = "This addition can no longer be changed. It has been reviewed, or your turf has closed."
+condition = '!(has(resource.attributes.mine) && resource.attributes.mine == true && has(resource.attributes.unreviewed) && resource.attributes.unreviewed == true && has(resource.attributes.turf_open) && resource.attributes.turf_open == true)'
+
+[[policy]]
+name = "The infrastructure area needs a system grant for one of its pages"
+effect = "deny"
+actions = ["infra:open"]
+message = "You do not have permission to do this"
+condition = '!(has(resource.attributes.any_page) && resource.attributes.any_page == true)'
+
+[[policy]]
+name = "The staff dashboard needs access to something on the staff side"
+effect = "deny"
+actions = ["staff_dashboard:open"]
+message = "You do not have permission to do this"
+condition = '!(has(resource.attributes.any_access) && resource.attributes.any_access == true)'
+
+[[policy]]
+name = "Nobody may remove themselves from an organization"
+effect = "deny"
+actions = ["membership:remove_self"]
+message = "You cannot remove yourself from the organization."
+status = 400
+condition = '!(has(resource.attributes.self) && resource.attributes.self == false)'
+
+[[policy]]
+name = "An organization keeps at least one owner"
+effect = "deny"
+actions = ["ownership:give_up"]
+message = "This is the only owner. Transfer ownership to someone else first."
+status = 409
+condition = '!(has(resource.attributes.sole_owner) && resource.attributes.sole_owner == false)'
+
+[[policy]]
+name = "Admins may not suspend themselves"
+effect = "deny"
+actions = ["platform_account:suspend"]
+message = "You cannot suspend yourself."
+status = 400
+condition = '!(has(resource.attributes.self) && resource.attributes.self == false)'
+
+[[policy]]
+name = "Admins may not delete their own account from infra"
+effect = "deny"
+actions = ["platform_account:delete"]
+message = "You cannot delete your own account here."
+status = 400
+condition = '!(has(resource.attributes.self) && resource.attributes.self == false)'
+
+[[policy]]
+name = "No impersonating from inside an impersonation"
+effect = "deny"
+actions = ["impersonation:nest"]
+message = "Stop impersonating before starting again."
+condition = '!(has(resource.attributes.impersonating) && resource.attributes.impersonating == false)'
+
+[[policy]]
+name = "Nobody may impersonate themselves"
+effect = "deny"
+actions = ["impersonation:start"]
+message = "You cannot impersonate yourself."
+status = 400
+condition = '!(has(resource.attributes.self) && resource.attributes.self == false)'
+
+[[policy]]
+name = "Staff and infrastructure pages need a verified email"
+effect = "deny"
+actions = ["verified_area:enter"]
+condition = '!(has(resource.attributes.verified) && resource.attributes.verified == true)'
+
+[[policy]]
+name = "A volunteer may have 25 additions awaiting review on a turf"
+effect = "deny"
+actions = ["turf_addition:queue"]
+message = "You have too many locations awaiting review on this turf."
+status = 429
+condition = '!(has(resource.attributes.awaiting_review) && resource.attributes.awaiting_review < 25.0)'
+
+[[policy]]
+name = "A volunteer may have 25 corrections awaiting review on a turf"
+effect = "deny"
+actions = ["turf_correction:queue"]
+message = "You have too many corrections awaiting review on this turf."
+status = 429
+condition = '!(has(resource.attributes.awaiting_review) && resource.attributes.awaiting_review < 25.0)'
+
+[[policy]]
+name = "A survey a turf uses may not be deleted"
+effect = "deny"
+actions = ["in_use:delete_survey"]
+message = "A turf uses this survey"
+status = 409
+condition = '!(has(resource.attributes.in_use) && resource.attributes.in_use == false)'
+
+[[policy]]
+name = "A contact schema in use may not be deleted"
+effect = "deny"
+actions = ["in_use:delete_contact_schema"]
+message = "This schema is used by a contact."
+status = 409
+condition = '!(has(resource.attributes.in_use) && resource.attributes.in_use == false)'
+
+# better-auth serves its own organization endpoints under /api/auth. These are
+# the ones open at all; each is then checked like the app's own routes
+# (organization-endpoints-guard.service.ts). Deleting, and changing a member's
+# better-auth role (which is how ownership is held), happen only in /infra.
+[[policy]]
+name = "Only the listed better-auth organization endpoints may be used"
+effect = "deny"
+actions = ["auth_endpoint:use"]
+condition = '''
+!(has(resource.attributes.path) && resource.attributes.path in [
+	"/organization/create"
+])
+'''

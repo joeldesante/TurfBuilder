@@ -1,7 +1,7 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test } from 'vitest';
 import AuditLogTable from './AuditLogTable.svelte';
-import type { AuditEntry } from '$lib/shared/types/audit';
+import type { AuditEntry } from '$lib/shared/types/audit.types';
 
 const entry: AuditEntry = {
 	id: '2',

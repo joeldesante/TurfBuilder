@@ -4,17 +4,21 @@ const { listUserSessions, revokeUserSessions } = vi.hoisted(() => ({
 	listUserSessions: vi.fn(),
 	revokeUserSessions: vi.fn()
 }));
-vi.mock('$lib/server/services/platform-users.service', () => ({ listUserSessions, revokeUserSessions }));
+const ID = '22222222-2222-4222-8222-222222222222';
+vi.mock('$lib/server/services/platform/platform-users.service', () => ({
+	listUserSessions,
+	revokeUserSessions
+}));
 
 import { GET, DELETE } from './+server';
-
-const ID = '22222222-2222-4222-8222-222222222222';
 
 beforeEach(() => vi.clearAllMocks());
 
 describe('/api/v1/users/[user_id]/sessions', () => {
 	it('answers 401 when signed out', async () => {
-		await expect(GET({ params: { user_id: ID }, locals: {} } as never)).rejects.toMatchObject({ status: 401 });
+		await expect(GET({ params: { user_id: ID }, locals: {} } as never)).rejects.toMatchObject({
+			status: 401
+		});
 	});
 
 	it('lists the sessions', async () => {
@@ -35,7 +39,10 @@ describe('/api/v1/users/[user_id]/sessions', () => {
 
 	it('keeps the current session when revoking your own', async () => {
 		revokeUserSessions.mockResolvedValue(1);
-		await DELETE({ params: { user_id: ID }, locals: { user: { id: ID }, session: { id: 'mine' } } } as never);
+		await DELETE({
+			params: { user_id: ID },
+			locals: { user: { id: ID }, session: { id: 'mine' } }
+		} as never);
 		expect(revokeUserSessions).toHaveBeenCalledWith(ID, ID, 'mine');
 	});
 });

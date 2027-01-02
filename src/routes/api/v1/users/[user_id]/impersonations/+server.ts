@@ -1,16 +1,16 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { startImpersonation } from '$lib/server/services/impersonation.service';
-import { analytics } from '$lib/server/analytics';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { startImpersonation } from '$lib/server/services/access/impersonation.service';
+import { analytics } from '$lib/server/services/platform/analytics/analytics.service';
 
 /**
  * Signs the caller in as the user for an hour. The response sets the new
  * session cookie; the caller's own session is restored by
  * DELETE /api/v1/impersonations/current.
  *
- * @auth infra users.impersonate
- * @returns `{ userId, expiresAt }`. 400 for an invalid id or yourself, 403 without users.impersonate or for an infra admin, 404 for an unknown user, 409 for a deleted account
+ * @auth system grant of `platform_user:impersonate`
+ * @returns `{ userId, expiresAt }`. 400 for an invalid id or yourself, 403 without the grant or for an infra admin, 404 for an unknown user, 409 for a deleted account
  */
 export const POST: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

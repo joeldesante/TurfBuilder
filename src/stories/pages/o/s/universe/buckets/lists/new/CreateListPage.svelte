@@ -7,10 +7,10 @@
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { createListFormSchema } from '$lib/shared/schemas/lists';
-	import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters';
-	import { filtersFor } from '$lib/shared/utils/filter-registry';
-	import { SELECTABLE_ENTITIES } from '$lib/shared/utils/filters';
+	import { createListFormSchema } from '$lib/shared/schemas/lists.schema';
+	import type { FilterEntity, FilterGroup } from '$lib/shared/types/filters.types';
+	import { filtersFor } from '$lib/shared/utils/filter-registry.util';
+	import { SELECTABLE_ENTITIES } from '$lib/shared/utils/filters.util';
 
 	export interface CreateListPayload {
 		name: string;

@@ -2,7 +2,7 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import Heatmap from './Heatmap.svelte';
 	import { cohortCells, cohortCols, cohortRows } from '../fixtures';
-	import { formatBucket } from '$lib/shared/utils/chart-format';
+	import { formatBucket } from '$lib/shared/utils/chart-format.util';
 
 	const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 	const hours = Array.from({ length: 24 }, (_, h) => String(h));

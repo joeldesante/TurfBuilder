@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import FilterGroup from '$components/universe/filter-group/FilterGroup.svelte';
-	import type { FilterEntity, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters';
+	import type { FilterEntity, FilterGroup as FilterGroupValue } from '$lib/shared/types/filters.types';
 	import {
 		provideFilterEntity,
 		provideFilterSource
 	} from '$components/universe/filter-group/filter-source.svelte';
 	import { createFilterSource } from '$lib/client/filter-source';
 	import type { FilterSource } from '$lib/client/filter-source';
-	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry';
+	import type { FilterRegistryEntry } from '$lib/shared/types/filter-registry.types';
 
 	interface Props {
 		/**

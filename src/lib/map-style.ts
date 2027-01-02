@@ -5,17 +5,8 @@
 
 const POSITRON_URL = 'https://tiles.openfreemap.org/styles/positron';
 
-// Cache the base style so we only fetch it once
-let cachedBaseStyle: Record<string, unknown> | null = null;
-
-async function fetchBaseStyle(): Promise<Record<string, unknown>> {
-	if (!cachedBaseStyle) {
-		const res = await fetch(POSITRON_URL);
-		cachedBaseStyle = (await res.json()) as Record<string, unknown>;
-	}
-	return cachedBaseStyle;
-}
-
+// Cache each base style so it is only fetched once.
+const cachedBaseStyles = new Map<string, Record<string, unknown>>();
 // Light theme — clean zinc palette with emerald/blue accents
 const lightColors = {
 	background: '#fafafa', // zinc-50
@@ -67,6 +58,22 @@ const darkColors = {
 	text_water: '#93c5fd', // blue-300
 	text_halo: 'rgba(24,24,27,0.9)'
 };
+
+const SHIELD_LAYER_IDS = new Set([
+	'highway-shield-non-us',
+	'highway-shield-us-interstate',
+	'road_shield_us'
+]);
+
+async function fetchBaseStyle(url: string): Promise<Record<string, unknown>> {
+	let style = cachedBaseStyles.get(url);
+	if (!style) {
+		const res = await fetch(url);
+		style = (await res.json()) as Record<string, unknown>;
+		cachedBaseStyles.set(url, style);
+	}
+	return style;
+}
 
 type Colors = typeof lightColors;
 
@@ -188,10 +195,15 @@ function applyThemeToLayer(
 	return p;
 }
 
-const SHIELD_LAYER_IDS = new Set(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us']);
-
-export async function getMapStyle(isDark: boolean): Promise<Record<string, unknown>> {
-	const base = await fetchBaseStyle();
+/**
+ * The base style themed for light or dark. `styleUrl` replaces the OpenFreeMap
+ * positron style; the server passes MAP_STYLE_URL here when it is set.
+ */
+export async function getMapStyle(
+	isDark: boolean,
+	styleUrl: string = POSITRON_URL
+): Promise<Record<string, unknown>> {
+	const base = await fetchBaseStyle(styleUrl);
 	const colors = isDark ? darkColors : lightColors;
 
 	const layers = (base.layers as Array<Record<string, unknown>>).map((layer) => {
@@ -199,7 +211,10 @@ export async function getMapStyle(isDark: boolean): Promise<Record<string, unkno
 		const paint = applyThemeToLayer(id, (layer.paint as Record<string, unknown>) ?? {}, colors);
 
 		if (SHIELD_LAYER_IDS.has(id)) {
-			const layout = { ...((layer.layout as Record<string, unknown>) ?? {}), 'text-font': ['Noto Sans Bold'] };
+			const layout = {
+				...((layer.layout as Record<string, unknown>) ?? {}),
+				'text-font': ['Noto Sans Bold']
+			};
 			return { ...layer, paint, layout };
 		}
 

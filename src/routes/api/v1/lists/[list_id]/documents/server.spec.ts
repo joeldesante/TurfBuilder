@@ -1,15 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+// Hoisted so the mock factories, which vitest lifts above this file's consts,
+// can still reach them.
+const { mockClient, generateListDocument } = vi.hoisted(() => ({
+	mockClient: { query: vi.fn(), release: vi.fn() },
+	generateListDocument: vi.fn()
+}));
+
+const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { list_id: LIST };
+
+const staff = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
-}));
-
-// Hoisted so the mock factories, which vitest lifts above this file's consts,
-// can still reach them.
-const { mockClient, canOrg, generateListDocument } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() },
-	canOrg: vi.fn(),
-	generateListDocument: vi.fn()
 }));
 
 // A function expression, not an arrow: the Pool mock is called with `new`.
@@ -25,16 +31,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-vi.mock('$lib/server/permissions', () => ({ canOrg }));
-vi.mock('$lib/server/services/list-document.service', () => ({ generateListDocument }));
+vi.mock('$lib/server/services/lists/list-document.service', () => ({ generateListDocument }));
 
 import { GET, POST } from './+server';
-
-const ORG = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const LIST = 'f1b2c3d4-e5f6-7890-abcd-ef1234567890';
-
-const params = { list_id: LIST };
-const staff = { user: { id: 'u1' } };
 
 function call(p: Record<string, string>, locals: object, body?: unknown) {
 	const request = new Request('http://localhost/documents', {
@@ -91,7 +90,6 @@ function sqlRun(): string[] {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	canOrg.mockResolvedValue(true);
 	stubQueries(true);
 });
 
@@ -205,21 +203,7 @@ describe('POST list documents', () => {
 		expect(sqlRun()).not.toContainEqual(expect.stringContaining('INSERT INTO'));
 	});
 
-	it('checks the caller has staff access to the org', async () => {
-		await call(params, staff);
-
-		expect(canOrg).toHaveBeenCalledWith(mockClient, 'u1', ORG, 'system.access');
-	});
-
 	// Otherwise anyone could wipe another org's current document.
-	it('returns 403 without staff access and deletes nothing', async () => {
-		canOrg.mockResolvedValue(false);
-
-		expect(await status(params, staff)).toBe(403);
-		expect(generateListDocument).not.toHaveBeenCalled();
-		expect(sqlRun()).not.toContainEqual(expect.stringContaining('SET deleted_at'));
-	});
-
 	it('returns 404 when the list is not in the org and deletes nothing', async () => {
 		stubQueries(false);
 
@@ -241,12 +225,6 @@ describe('GET list documents', () => {
 		)!;
 		expect(select[1]).toEqual([LIST, ORG]);
 		expect(select[0]).toContain('deleted_at IS NULL');
-	});
-
-	it('returns 403 without staff access', async () => {
-		canOrg.mockResolvedValue(false);
-
-		await expect(GET({ params, locals: staff } as never)).rejects.toMatchObject({ status: 403 });
 	});
 
 	it('returns 404 when the list is not in the org', async () => {

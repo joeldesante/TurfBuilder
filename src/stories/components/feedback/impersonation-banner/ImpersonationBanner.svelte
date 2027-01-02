@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Button from '$components/actions/button/Button.svelte';
-	import EyeIcon from 'phosphor-svelte/lib/Eye';
+	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
 
 	interface Props {
 		/** The user being impersonated. */

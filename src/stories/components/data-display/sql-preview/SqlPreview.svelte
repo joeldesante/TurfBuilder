@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { formatSql } from '$lib/shared/utils/format-sql';
-	import { highlightSql, type SqlTokenKind } from '$lib/shared/utils/highlight-sql';
+	import { formatSql } from '$lib/shared/utils/format-sql.util';
+	import { highlightSql, type SqlTokenKind } from '$lib/shared/utils/highlight-sql.util';
 
 	interface Props {
 		/** A parameterized query, laid out and colored for reading. */

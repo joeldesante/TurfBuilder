@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import InfraAuditPage from '$pages/infra/audit/InfraAuditPage.svelte';
-	import type { AuditFilters } from '$lib/shared/types/audit';
+	import type { AuditFilters } from '$lib/shared/types/audit.types';
 
 	const { data } = $props();
 

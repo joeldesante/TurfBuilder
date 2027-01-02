@@ -1,15 +1,15 @@
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
 import {
 	getOrganization,
 	replaceOrganization,
 	updateOrganization
-} from '$lib/server/services/organizations.service';
-import { deleteOrg } from '$lib/server/services/platform-organizations.service';
-import { parseBody } from '$lib/server/utils/request';
-import { deleteOrgSchema } from '$lib/shared/schemas/platform-organizations';
+} from '$lib/server/services/organizations/organizations.service';
+import { deleteOrg } from '$lib/server/services/platform/platform-organizations.service';
+import { parseBody } from '$lib/server/utils/request.util';
+import { deleteOrgSchema } from '$lib/shared/schemas/platform-organizations.schema';
 
 const slugSchema = z
 	.string()
@@ -75,9 +75,9 @@ export const PATCH: RequestHandler = async ({ params, locals, request }) => {
 /**
  * Soft-deletes the organization. Members lose it; its data stays and an infra admin can restore it.
  *
- * @auth infra orgs.manage
+ * @auth system grant of `platform_organization:delete`
  * @body confirmSlug {string} - The organization's slug, typed to confirm
- * @returns 204. 400 when the slug does not match, 403 without orgs.manage, 404 for an unknown org, 409 when already deleted
+ * @returns 204. 400 when the slug does not match, 403 without the grant, 404 for an unknown org, 409 when already deleted
  */
 export const DELETE: RequestHandler = async ({ params, locals, request }) => {
 	const userId = requireUser(locals);

@@ -1,12 +1,12 @@
 import type { RequestHandler } from './$types';
-import { parseId, requireUser } from '$lib/server/list-access';
-import { removeMember } from '$lib/server/services/platform-organizations.service';
+import { parseId, requireUser } from '$lib/server/services/access/list-access.service';
+import { removeMember } from '$lib/server/services/organizations/members.service';
 
 /**
- * Removes someone from their organization.
+ * Removes someone from their organization. Staff cannot remove themselves.
  *
- * @auth infra orgs.manage
- * @returns 204. 400 for an invalid id, 403 without orgs.manage, 404 for an unknown member, 409 for the only owner
+ * @auth signed in
+ * @returns 204. 400 for an invalid id or when removing yourself, 401 when signed out, 404 for a member the caller cannot see, 409 for the only owner
  */
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	const userId = requireUser(locals);

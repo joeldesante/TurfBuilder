@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import type { Snippet } from 'svelte';
 	import { getContext, setContext } from 'svelte';
 
@@ -36,7 +37,7 @@
 	let isDisabled = $derived(disabled || (ctx?.disabled ?? false));
 
 	let computedClass = $derived(
-		[
+		cn(
 			'flex items-center rounded-sm border bg-surface',
 			'has-[:focus]:outline-2 has-[:focus]:outline-offset-2',
 			isDisabled && 'opacity-50 cursor-not-allowed',
@@ -44,9 +45,7 @@
 				? 'border-error has-[:focus]:outline-error'
 				: 'border-outline has-[:focus]:outline-primary',
 			className
-		]
-			.filter(Boolean)
-			.join(' ')
+		)
 	);
 </script>
 

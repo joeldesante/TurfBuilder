@@ -24,9 +24,9 @@
 	import Switch from '$components/data-inputs/switch/Switch.svelte';
 	import CodeEditor from '$components/data-inputs/code-editor/CodeEditor.svelte';
 	import { Form } from '$lib/client/formstorm/form.svelte';
-	import { SETTING_GROUPS, SYSTEM_SETTINGS, type SettingDefinition, type SettingGroup } from '$lib/shared/registries/system-settings';
-	import { formatDateTime } from '$lib/shared/utils/format-date';
-	import type { SystemSettingValue } from '$lib/shared/types/system-settings';
+	import { SETTING_GROUPS, SYSTEM_SETTINGS, type SettingDefinition, type SettingGroup } from '$lib/shared/registries/system-settings.registry';
+	import { formatDateTime } from '$lib/shared/utils/format-date.util';
+	import type { SystemSettingValue } from '$lib/shared/types/system-settings.types';
 
 	interface Props {
 		settings: SystemSettingValue[];

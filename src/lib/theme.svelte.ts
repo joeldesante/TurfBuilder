@@ -1,4 +1,5 @@
 export type Theme = 'system' | 'light' | 'dark';
+export const themeStore = createThemeStore();
 
 function createThemeStore() {
 	let theme = $state<Theme>('system');
@@ -38,5 +39,3 @@ function createThemeStore() {
 		init
 	};
 }
-
-export const themeStore = createThemeStore();

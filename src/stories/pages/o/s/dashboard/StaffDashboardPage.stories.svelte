@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import StaffDashboardPage from './StaffDashboardPage.svelte';
-	import type { DashboardPoint } from '$lib/server/services/dashboard.service';
+	import type { DashboardPoint } from '$lib/shared/types/dashboard.types';
 
 	const buckets = [
 		{ id: 'b1', slug: 'germantown-ave', name: 'Germantown Ave businesses' },
@@ -19,7 +19,8 @@
 			latitude: 40.035 + Math.floor(i / 10) * 0.0012,
 			status,
 			visits: status === 'unvisited' ? 0 : 1 + (i % 4),
-			lastVisitAt: status === 'unvisited' ? null : new Date(Date.now() - i * 86_400_000).toISOString()
+			lastVisitAt:
+				status === 'unvisited' ? null : new Date(Date.now() - i * 86_400_000).toISOString()
 		};
 	});
 
@@ -39,6 +40,13 @@
 		orgSlug: 'north-west-philly-alliance',
 		buckets,
 		mapPoints,
-		progress: { total: 60, visited: 40, conversations: 20, visits: 100, answeredVisits: 38, recentConversations: 12 }
+		progress: {
+			total: 60,
+			visited: 40,
+			conversations: 20,
+			visits: 100,
+			answeredVisits: 38,
+			recentConversations: 12
+		}
 	}}
 />

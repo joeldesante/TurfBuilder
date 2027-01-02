@@ -4,20 +4,19 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import TurfPreviewModal from './TurfPreviewModal.svelte';
 	import SurveySelectionModal from './SurveySelectionModal.svelte';
-	import UsersIcon from 'phosphor-svelte/lib/Users';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
-	import CalendarIcon from 'phosphor-svelte/lib/Calendar';
-	import ScissorsIcon from 'phosphor-svelte/lib/Scissors';
-	import EyeIcon from 'phosphor-svelte/lib/Eye';
-	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOut';
-	import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifold';
-	import FilePdfIcon from 'phosphor-svelte/lib/FilePdf';
-	import CaretDownIcon from 'phosphor-svelte/lib/CaretDown';
-	import ArrowClockwiseIcon from 'phosphor-svelte/lib/ArrowClockwise';
+	import UsersIcon from 'phosphor-svelte/lib/UsersIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
+	import CalendarIcon from 'phosphor-svelte/lib/CalendarIcon';
+	import ScissorsIcon from 'phosphor-svelte/lib/ScissorsIcon';
+	import EyeIcon from 'phosphor-svelte/lib/EyeIcon';
+	import ArrowSquareOutIcon from 'phosphor-svelte/lib/ArrowSquareOutIcon';
+	import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
+	import FilePdfIcon from 'phosphor-svelte/lib/FilePdfIcon';
+	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
+	import ArrowClockwiseIcon from 'phosphor-svelte/lib/ArrowClockwiseIcon';
 	import DropdownMenu from '$components/actions/dropdown-menu/DropdownMenu.svelte';
 	import { toast } from 'svelte-sonner';
 	import CopyButton from '$components/actions/copy-button/CopyButton.svelte';
-	import { untrack } from 'svelte';
 
 	export interface TurfEntry {
 		id: string;
@@ -55,6 +54,7 @@
 		orgSlug: string;
 		bucketName: string;
 		bucketSlug: string;
+		bucketId: string;
 		/** The URL of this list detail page, used to build the "Back" link on the entity detail page. */
 		listHref: string;
 		list: {
@@ -92,6 +92,7 @@
 		orgSlug,
 		bucketName,
 		bucketSlug,
+		bucketId,
 		listHref,
 		list,
 		entries,
@@ -279,7 +280,12 @@
 
 {#if activeTab === 'entries' || isPeople}
 	<div class="border-t border-outline-subtle">
-		<Pagination {page} totalCount={entryCount} {pageSize} noun={isPeople ? 'people' : 'locations'} />
+		<Pagination
+			{page}
+			totalCount={entryCount}
+			{pageSize}
+			noun={isPeople ? 'people' : 'locations'}
+		/>
 
 		{#if isPeople}
 			<div class="flex items-center gap-4 px-4 py-2">
@@ -351,7 +357,12 @@
 			{/each}
 		{/if}
 
-		<Pagination {page} totalCount={entryCount} {pageSize} noun={isPeople ? 'people' : 'locations'} />
+		<Pagination
+			{page}
+			totalCount={entryCount}
+			{pageSize}
+			noun={isPeople ? 'people' : 'locations'}
+		/>
 	</div>
 {:else}
 	<div class="border-t border-outline-subtle">
@@ -430,7 +441,6 @@
 	<TurfPreviewModal
 		turfId={previewTurf.id}
 		turfCode={previewTurf.code}
-		{orgSlug}
 		open={previewTurf !== null}
 		onClose={() => (previewTurf = null)}
 	/>
@@ -440,6 +450,7 @@
 	open={showSurveySelectionModal}
 	{orgSlug}
 	{bucketSlug}
+	{bucketId}
 	listId={list.id}
 	listName={list.name}
 	onClose={() => (showSurveySelectionModal = false)}

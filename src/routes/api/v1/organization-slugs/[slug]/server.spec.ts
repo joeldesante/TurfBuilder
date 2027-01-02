@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const svc = vi.hoisted(() => ({ isSlugAvailable: vi.fn() }));
-vi.mock('$lib/server/services/organizations.service', () => svc);
+vi.mock('$lib/server/services/organizations/organizations.service', () => svc);
 
 import { GET } from './+server';
 

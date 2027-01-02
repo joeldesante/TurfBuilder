@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import InfraOverviewPage from './InfraOverviewPage.svelte';
-	import { overview, permissions } from './fixtures';
+	import { overview } from './fixtures';
 
 	const { Story } = defineMeta({
 		title: 'Pages/Infra/Overview',
@@ -14,7 +14,7 @@
 	});
 </script>
 
-<Story name="Healthy" args={{ overview, permissions }} />
+<Story name="Healthy" args={{ overview }} />
 
 <Story
 	name="Needs attention"
@@ -22,11 +22,10 @@
 		overview: {
 			...overview,
 			status: { mailConfigured: false, storageConfigured: true, failedEmails24h: 4, failedDocuments24h: 1 }
-		},
-		permissions
+		}
 	}}
 />
 
-<Story name="Without audit access" args={{ overview: { ...overview, recentAudit: null }, permissions: ['access'] }} />
+<Story name="No recent changes" args={{ overview: { ...overview, recentAudit: null } }} />
 
-<Story name="New install" args={{ overview: { ...overview, users: 1, recentUsers: [], recentOrgs: [], growth: [], externalLinks: [] }, permissions }} />
+<Story name="New install" args={{ overview: { ...overview, users: 1, recentUsers: [], recentOrgs: [], growth: [], externalLinks: [] } }} />

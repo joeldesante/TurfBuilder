@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { ToggleGroup as ToggleGroupPrimitive } from 'bits-ui';
 	import { WarningIcon } from 'phosphor-svelte';
 
@@ -21,6 +22,7 @@
 		disabled?: boolean;
 		loop?: boolean;
 		rovingFocus?: boolean;
+		hideLabel?: boolean;
 		class?: string;
 		[key: string]: unknown;
 	}
@@ -38,6 +40,7 @@
 		disabled?: boolean;
 		loop?: boolean;
 		rovingFocus?: boolean;
+		hideLabel?: boolean;
 		class?: string;
 		[key: string]: unknown;
 	}
@@ -57,6 +60,7 @@
 		disabled = false,
 		loop = true,
 		rovingFocus = true,
+		hideLabel = false,
 		class: className = '',
 		...restProps
 	}: Props = $props();
@@ -66,7 +70,7 @@
 	let helperId = $derived(helperText ? `${groupId}-helper` : undefined);
 	let errorId = $derived(invalid ? `${groupId}-error` : undefined);
 
-	let computedClass = $derived(['flex flex-col gap-1.5', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col gap-1.5', className));
 
 	let itemListClass = $derived(
 		['flex gap-2', orientation === 'vertical' ? 'flex-col' : 'flex-row flex-wrap']
@@ -98,7 +102,7 @@
 	{disabled}
 	{...restProps}
 >
-	<legend class="text-sm font-medium text-on-surface mb-1.5">
+	<legend class={hideLabel ? 'sr-only' : 'text-sm font-medium text-on-surface mb-1.5'}>
 		{label}
 		{#if requirement === 'required'}
 			<span class="text-error text-xs font-normal">*</span>

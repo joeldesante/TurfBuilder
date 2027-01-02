@@ -1,18 +1,22 @@
 <script lang="ts">
-	import XIcon from 'phosphor-svelte/lib/X';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import Tooltip from '$components/feedback/tooltip/Tooltip.svelte';
 
 	interface Props {
 		tags: string[];
 		placeholder?: string;
 		disabled?: boolean;
 		onchange: (tags: string[]) => void;
+		/** Text shown on hovering a tag. */
+		tooltip?: (tag: string) => string;
 	}
 
 	const {
 		tags,
 		placeholder = 'Type and press Enter…',
 		disabled = false,
-		onchange
+		onchange,
+		tooltip
 	}: Props = $props();
 
 	let inputValue = $state('');
@@ -51,7 +55,11 @@
 		<span
 			class="inline-flex items-center gap-1 rounded-sm bg-surface-container-high px-2 py-0.5 text-xs font-mono text-on-surface"
 		>
-			{tag}
+			{#if tooltip}
+				<Tooltip text={tooltip(tag)}>{tag}</Tooltip>
+			{:else}
+				{tag}
+			{/if}
 			{#if !disabled}
 				<button
 					type="button"

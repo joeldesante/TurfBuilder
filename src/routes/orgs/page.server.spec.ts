@@ -1,54 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('$env/dynamic/private', () => ({
-	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
+const { isOrgCreationAllowed, listMyOrganizations } = vi.hoisted(() => ({
+	isOrgCreationAllowed: vi.fn(),
+	listMyOrganizations: vi.fn()
 }));
+const run = (user: { id: string } | null = { id: 'u1' }) =>
+	load({ locals: { user } } as unknown as Parameters<typeof load>[0]);
 
-// Hoisted so the mock factory, which vitest lifts above this file's consts,
-// can still reach it.
-const { mockClient } = vi.hoisted(() => ({
-	mockClient: { query: vi.fn(), release: vi.fn() }
-}));
-
-vi.mock('pg', () => ({
-	Pool: vi.fn(function () {
-		return {
-			connect: vi.fn().mockResolvedValue(mockClient),
-			on: vi.fn(),
-			end: vi.fn()
-		};
-	})
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({
+	isOrgCreationAllowed,
+	listMyOrganizations
 }));
 
 import { load } from './+page.server';
 
-const locals = {
-	user: { id: 'u1', name: 'Alice' },
-	organization: null
-};
-
-beforeEach(() => {
-	vi.clearAllMocks();
-	mockClient.query.mockResolvedValue({ rows: [] });
-});
+beforeEach(() => vi.clearAllMocks());
 
 describe('orgs page load', () => {
-	it('returns allowCreation=true when the setting is enabled', async () => {
-		mockClient.query.mockResolvedValue({ rows: [{ value: 'true' }] });
+	it("returns the caller's organizations and whether they may create one", async () => {
+		const organizations = [{ id: 'o1', name: 'One', slug: 'one' }];
+		listMyOrganizations.mockResolvedValue(organizations);
+		isOrgCreationAllowed.mockResolvedValue(true);
 
-		const result = await load({ locals } as any);
-		expect(result.allowCreation).toBe(true);
+		expect(await run()).toEqual({ organizations, allowCreation: true });
+		expect(listMyOrganizations).toHaveBeenCalledWith('u1');
 	});
 
-	it('returns allowCreation=false when the setting is missing', async () => {
-		mockClient.query.mockResolvedValue({ rows: [] });
-
-		const result = await load({ locals } as any);
-		expect(result.allowCreation).toBe(false);
-	});
-
-	it('releases the db client', async () => {
-		await load({ locals } as any);
-		expect(mockClient.release).toHaveBeenCalledTimes(1);
+	it('sends a signed-out visitor to sign in', async () => {
+		await expect(run(null)).rejects.toMatchObject({ location: '/auth/signin' });
+		expect(listMyOrganizations).not.toHaveBeenCalled();
 	});
 });

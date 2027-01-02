@@ -1,6 +1,6 @@
 import type { PostHog } from 'posthog-js';
-import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics';
-import { scrubMessage } from '$lib/shared/utils/scrub';
+import type { ClientAnalyticsConfig } from '$lib/shared/types/analytics.types';
+import { scrubMessage } from '$lib/shared/utils/scrub.util';
 
 /**
  * Browser analytics, behind the same on/off choice as the server (the

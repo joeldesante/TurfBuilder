@@ -44,12 +44,8 @@
 	}
 
 	export interface Props {
-		orgSlug: string;
 		suggestions: SuggestionRow[];
 		edits?: EditRow[];
-		canApprove?: boolean;
-		canReject?: boolean;
-		canReviewEdits?: boolean;
 		onApprove?: (id: string) => Promise<void>;
 		onReject?: (id: string) => Promise<void>;
 		onApproveEdit?: (id: string) => Promise<void>;
@@ -73,17 +69,13 @@
 	import Button from '$components/actions/button/Button.svelte';
 	import Badge from '$components/data-display/badge/Badge.svelte';
 	import ConfirmDialog from '$components/feedback/confirm-dialog/ConfirmDialog.svelte';
-	import CheckIcon from 'phosphor-svelte/lib/Check';
-	import XIcon from 'phosphor-svelte/lib/X';
-	import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquare';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
+	import XIcon from 'phosphor-svelte/lib/XIcon';
+	import ImageSquareIcon from 'phosphor-svelte/lib/ImageSquareIcon';
 
 	const {
-		orgSlug,
 		suggestions,
 		edits = [],
-		canApprove = false,
-		canReject = false,
-		canReviewEdits = false,
 		onApprove,
 		onReject,
 		onApproveEdit,
@@ -213,9 +205,9 @@
 					<ul class="mt-3 flex flex-wrap gap-2">
 						{#each suggestion.photo_keys as key (key)}
 							<li>
-								<a href="/o/{orgSlug}/uploads/{key}" target="_blank" rel="noreferrer">
+								<a href="/api/v1/photos/{key}" target="_blank" rel="noreferrer">
 									<img
-										src="/o/{orgSlug}/uploads/{key}"
+										src="/api/v1/photos/{key}"
 										alt="Photo submitted with {suggestion.name ?? 'this business'}"
 										class="size-24 rounded-md border border-outline-subtle object-cover"
 									/>
@@ -232,30 +224,27 @@
 			</div>
 
 			<div class="flex shrink-0 items-start gap-2">
-				{#if canApprove}
-					<Button
-						variant="primary"
-						size="sm"
-						loading={busyId === suggestion.id}
-						onclick={() => approve(suggestion)}
-					>
-						<CheckIcon />
-						Approve
-					</Button>
-				{/if}
-				{#if canReject}
-					<Button
-						variant="ghost"
-						size="sm"
-						onclick={() => {
-							rejecting = suggestion;
-							rejectError = null;
-						}}
-					>
-						<XIcon />
-						Reject
-					</Button>
-				{/if}
+				<Button
+					variant="primary"
+					size="sm"
+					loading={busyId === suggestion.id}
+					onclick={() => approve(suggestion)}
+				>
+					<CheckIcon />
+					Approve
+				</Button>
+
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						rejecting = suggestion;
+						rejectError = null;
+					}}
+				>
+					<XIcon />
+					Reject
+				</Button>
 			</div>
 		</div>
 	{:else}
@@ -312,9 +301,9 @@
 					<ul class="mt-3 flex flex-wrap gap-2">
 						{#each edit.photo_keys as key (key)}
 							<li>
-								<a href="/o/{orgSlug}/uploads/{key}" target="_blank" rel="noreferrer">
+								<a href="/api/v1/photos/{key}" target="_blank" rel="noreferrer">
 									<img
-										src="/o/{orgSlug}/uploads/{key}"
+										src="/api/v1/photos/{key}"
 										alt="Evidence submitted for {edit.current_name ?? 'this location'}"
 										class="size-24 rounded-md border border-outline-subtle object-cover"
 									/>
@@ -330,30 +319,28 @@
 				{/if}
 			</div>
 
-			{#if canReviewEdits}
-				<div class="flex shrink-0 items-start gap-2">
-					<Button
-						variant="primary"
-						size="sm"
-						loading={busyId === edit.id}
-						onclick={() => approveEdit(edit)}
-					>
-						<CheckIcon />
-						Apply
-					</Button>
-					<Button
-						variant="ghost"
-						size="sm"
-						onclick={() => {
-							rejectingEdit = edit;
-							rejectError = null;
-						}}
-					>
-						<XIcon />
-						Decline
-					</Button>
-				</div>
-			{/if}
+			<div class="flex shrink-0 items-start gap-2">
+				<Button
+					variant="primary"
+					size="sm"
+					loading={busyId === edit.id}
+					onclick={() => approveEdit(edit)}
+				>
+					<CheckIcon />
+					Apply
+				</Button>
+				<Button
+					variant="ghost"
+					size="sm"
+					onclick={() => {
+						rejectingEdit = edit;
+						rejectError = null;
+					}}
+				>
+					<XIcon />
+					Decline
+				</Button>
+			</div>
 		</div>
 	{:else}
 		<p class="px-4 py-8 text-center text-sm text-on-surface-subtle">

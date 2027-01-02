@@ -1,15 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { getPlatformMetric } = vi.hoisted(() => ({ getPlatformMetric: vi.fn() }));
-vi.mock('$lib/server/services/platform-metrics.service', () => ({ getPlatformMetric }));
+const signedIn = { user: { id: 'u1' } };
+
+const window = { range: '30d', granularity: 'day', from: 'a', to: 'b' };
+vi.mock('$lib/server/services/reporting/platform-metrics.service', () => ({ getPlatformMetric }));
 
 import { GET } from './+server';
 
-const signedIn = { user: { id: 'u1' } };
-const window = { range: '30d', granularity: 'day', from: 'a', to: 'b' };
-
 function get(metric: string, query = '', locals: unknown = signedIn) {
-	return GET({ params: { metric }, locals, url: new URL(`http://x/api/v1/metrics/${metric}${query}`) } as never);
+	return GET({
+		params: { metric },
+		locals,
+		url: new URL(`http://x/api/v1/metrics/${metric}${query}`)
+	} as never);
 }
 
 beforeEach(() => {

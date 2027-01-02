@@ -6,4 +6,4 @@
 
 <svelte:head><title>System health | Infrastructure</title></svelte:head>
 
-<InfraSystemPage health={data.health} permissions={data.infraPermissions} />
+<InfraSystemPage health={data.health} />

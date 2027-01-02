@@ -1,8 +1,8 @@
 <script lang="ts">
 	import ChartFrame from '../ChartFrame/ChartFrame.svelte';
 	import ChartTooltip from '../ChartTooltip/ChartTooltip.svelte';
-	import { formatValue } from '$lib/shared/utils/chart-format';
-	import type { MatrixCell, ValueFormat } from '$lib/shared/types/charts';
+	import { formatValue } from '$lib/shared/utils/chart-format.util';
+	import type { MatrixCell, ValueFormat } from '$lib/shared/types/charts.types';
 
 	interface Props {
 		title: string;

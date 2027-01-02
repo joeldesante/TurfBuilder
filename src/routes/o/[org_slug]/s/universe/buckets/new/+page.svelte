@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
 	import CreateBucketPage from '$pages/o/s/universe/buckets/new/CreateBucketPage.svelte';
-	import type { BucketFilters } from '$lib/shared/types/filters';
+	import type { BucketFilters } from '$lib/shared/types/filters.types';
 
 	const { data } = $props();
 

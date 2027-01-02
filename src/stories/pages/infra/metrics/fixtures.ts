@@ -1,4 +1,4 @@
-import type { MetricResult, PlatformMetrics } from '$lib/shared/types/metrics';
+import type { MetricResult, PlatformMetrics } from '$lib/shared/types/metrics.types';
 import { activeUsers, cohortCells, cohortCols, cohortRows, signInMethods, signups, topOrgs, visitsStack, wave } from '$components/data-display/charts/fixtures';
 
 const series = (title: string, s = signups, format: 'number' | 'percent' = 'number'): MetricResult => ({ kind: 'series', title, format, series: s });

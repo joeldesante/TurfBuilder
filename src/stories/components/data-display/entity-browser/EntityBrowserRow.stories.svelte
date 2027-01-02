@@ -2,7 +2,7 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import EntityBrowserRow from './EntityBrowserRow.svelte';
 	import ScrollIcon from 'phosphor-svelte/lib/ScrollIcon';
-	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardText';
+	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
 
 	const { Story } = defineMeta({
 		title: 'Components/Data Display/EntityBrowserRow',

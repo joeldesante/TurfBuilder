@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { DropdownMenu } from 'bits-ui';
 	import type { Snippet, Component } from 'svelte';
+	import CheckIcon from 'phosphor-svelte/lib/CheckIcon';
 
 	export interface DropdownMenuItem {
 		label: string;
@@ -10,6 +12,8 @@
 		disabled?: boolean;
 		variant?: 'default' | 'destructive';
 		active?: boolean;
+		/** Makes the item a checkbox, which leaves the menu open when pressed. */
+		checked?: boolean;
 	}
 
 	export type DropdownMenuEntry = DropdownMenuItem | { separator: true };
@@ -80,16 +84,27 @@
 			{side}
 			{align}
 			{sideOffset}
-			class={[
+			class={cn(
 				'z-50 min-w-48 rounded-lg border border-outline-subtle bg-surface p-1 shadow-md outline-none',
 				className
-			]
-				.filter(Boolean)
-				.join(' ')}
+			)}
 		>
 			{#each items as item}
 				{#if 'separator' in item}
 					<DropdownMenu.Separator class="my-1 h-px bg-outline-subtle mx-1" />
+				{:else if item.checked !== undefined}
+					<DropdownMenu.CheckboxItem
+						checked={item.checked}
+						closeOnSelect={false}
+						disabled={item.disabled}
+						onCheckedChange={() => item.onclick?.()}
+						class={itemClass(item)}
+					>
+						<span class="flex size-4 shrink-0 items-center justify-center">
+							{#if item.checked}<CheckIcon class="size-4" />{/if}
+						</span>
+						{item.label}
+					</DropdownMenu.CheckboxItem>
 				{:else if item.href}
 					<DropdownMenu.Item disabled={item.disabled} class={itemClass(item)}>
 						{#snippet child({ props })}

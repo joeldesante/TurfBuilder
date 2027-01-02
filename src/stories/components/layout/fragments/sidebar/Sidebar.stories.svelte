@@ -2,16 +2,16 @@
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import Sidebar from './Sidebar.svelte';
 	import type { SidebarNavEntry } from './types';
-	import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFour';
-	import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifold';
-	import UserIcon from 'phosphor-svelte/lib/User';
-	import MapPinIcon from 'phosphor-svelte/lib/MapPin';
-	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardText';
-	import WrenchIcon from 'phosphor-svelte/lib/Wrench';
-	import BellIcon from 'phosphor-svelte/lib/Bell';
-	import LockIcon from 'phosphor-svelte/lib/Lock';
+	import SquaresFourIcon from 'phosphor-svelte/lib/SquaresFourIcon';
+	import MapTrifoldIcon from 'phosphor-svelte/lib/MapTrifoldIcon';
+	import UserIcon from 'phosphor-svelte/lib/UserIcon';
+	import MapPinIcon from 'phosphor-svelte/lib/MapPinIcon';
+	import ClipboardTextIcon from 'phosphor-svelte/lib/ClipboardTextIcon';
+	import WrenchIcon from 'phosphor-svelte/lib/WrenchIcon';
+	import BellIcon from 'phosphor-svelte/lib/BellIcon';
+	import LockIcon from 'phosphor-svelte/lib/LockIcon';
 	import Button from '$components/actions/button/Button.svelte';
-	import ListIcon from 'phosphor-svelte/lib/List';
+	import ListIcon from 'phosphor-svelte/lib/ListIcon';
 
 	const sampleNav: SidebarNavEntry[] = [
 		{

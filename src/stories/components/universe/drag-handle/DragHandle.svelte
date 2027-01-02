@@ -1,5 +1,5 @@
 <script lang="ts">
-	import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVertical';
+	import DotsSixVerticalIcon from 'phosphor-svelte/lib/DotsSixVerticalIcon';
 
 	interface Props {
 		ondragstart: (event: DragEvent) => void;

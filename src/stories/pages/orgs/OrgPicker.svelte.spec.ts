@@ -1,18 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from '@vitest/browser/context';
-import { writable } from 'svelte/store';
-
-const { useListOrganizationsMock } = vi.hoisted(() => ({
-	useListOrganizationsMock: vi.fn()
-}));
-
-vi.mock('$lib/client', () => ({
-	authClient: {
-		useListOrganizations: useListOrganizationsMock
-	}
-}));
-
 import OrgPicker from './OrgPicker.svelte';
 import { pageLoader } from '$lib/client/page-loader.svelte';
 
@@ -21,108 +9,30 @@ const sampleOrgs = [
 	{ id: '2', name: 'South Side Organizers', slug: 'south-side-organizers' }
 ];
 
-function mockOrganizations(data: typeof sampleOrgs, isPending = false) {
-	useListOrganizationsMock.mockReturnValue(writable({ data, isPending }));
-}
-
 describe('OrgPicker', () => {
-	beforeEach(() => {
-		pageLoader.hide();
-		mockOrganizations(sampleOrgs);
-	});
+	beforeEach(() => pageLoader.hide());
 
 	it('renders the heading', async () => {
-		render(OrgPicker, { onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect: vi.fn() });
 		await expect
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Select Organization');
 	});
 
 	it('renders a button for each org', async () => {
-		render(OrgPicker, { onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect: vi.fn() });
 		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
 		await expect.element(page.getByText('South Side Organizers')).toBeVisible();
 	});
 
-	it('renders a loading state while organizations are pending', async () => {
-		mockOrganizations([], true);
-		render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 50 });
-		await expect.poll(() => pageLoader.active).toBe(true);
-		await expect.element(page.getByRole('heading', { level: 1 })).not.toBeInTheDocument();
-	});
-
-	it('never raises the loader when the organizations are already there', async () => {
-		render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 50 });
-		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
-		await new Promise((resolve) => setTimeout(resolve, 150));
-		expect(pageLoader.active).toBe(false);
-	});
-
-	it('does not raise the loader when the organizations arrive before the delay', async () => {
-		const store = writable({ data: [] as typeof sampleOrgs, isPending: true });
-		useListOrganizationsMock.mockReturnValue(store);
-		render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 300 });
-		store.set({ data: sampleOrgs, isPending: false });
-		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
-		await new Promise((resolve) => setTimeout(resolve, 400));
-		expect(pageLoader.active).toBe(false);
-	});
-
-	it('raises the loader when the organizations are slow, and puts it away when they arrive', async () => {
-		const store = writable({ data: [] as typeof sampleOrgs, isPending: true });
-		useListOrganizationsMock.mockReturnValue(store);
-		render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 50 });
-		await expect.poll(() => pageLoader.active).toBe(true);
-		store.set({ data: sampleOrgs, isPending: false });
-		await expect.poll(() => pageLoader.active).toBe(false);
-		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
-	});
-
-	it('keeps a loader raised before it mounted up until the organizations arrive', async () => {
-		const store = writable({ data: [] as typeof sampleOrgs, isPending: true });
-		useListOrganizationsMock.mockReturnValue(store);
+	it('puts away a loader raised before it mounted', async () => {
 		pageLoader.show();
-		render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 50 });
-		await new Promise((resolve) => setTimeout(resolve, 150));
-		expect(pageLoader.active).toBe(true);
-		store.set({ data: sampleOrgs, isPending: false });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect: vi.fn() });
 		await expect.poll(() => pageLoader.active).toBe(false);
-		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
-	});
-
-	it('puts away a loader raised before it mounted when the organizations are already there', async () => {
-		pageLoader.show();
-		render(OrgPicker, { onSelect: vi.fn() });
-		await expect.poll(() => pageLoader.active).toBe(false);
-		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
-	});
-
-	it('puts the loader away when it is left while the organizations are still loading', async () => {
-		mockOrganizations([], true);
-		const screen = render(OrgPicker, { onSelect: vi.fn(), loaderDelayMs: 50 });
-		await expect.poll(() => pageLoader.active).toBe(true);
-		screen.unmount();
-		expect(pageLoader.active).toBe(false);
-	});
-
-	it('shows an error, not the welcome message, when the organizations fail to load', async () => {
-		useListOrganizationsMock.mockReturnValue(
-			writable({ data: null, error: { status: 500 }, isPending: false })
-		);
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
-		await expect
-			.element(
-				page.getByText('Your organizations failed to load. Reload the page or try again later.')
-			)
-			.toBeVisible();
-		await expect.element(page.getByText('You are not yet in an organization.')).not.toBeInTheDocument();
-		await expect
-			.element(page.getByRole('link', { name: "I'm here to canvass" }))
-			.not.toBeInTheDocument();
 	});
 
 	it('has no account menu without a signed-in user', async () => {
-		render(OrgPicker, { onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect: vi.fn() });
 		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Account menu' }))
@@ -130,13 +40,11 @@ describe('OrgPicker', () => {
 	});
 
 	it.each([
-		['the organization list', sampleOrgs, null],
-		['the empty state', [], null],
-		['the load error', null, { status: 500 }]
-	])('offers sign out from the account menu on %s', async (_name, data, error) => {
-		useListOrganizationsMock.mockReturnValue(writable({ data, error, isPending: false }));
+		['the organization list', sampleOrgs],
+		['the empty state', []]
+	])('offers sign out from the account menu on %s', async (_name, organizations) => {
 		const onsignout = vi.fn();
-		render(OrgPicker, { onSelect: vi.fn(), email: 'alex@example.com', onsignout });
+		render(OrgPicker, { organizations, onSelect: vi.fn(), email: 'alex@example.com', onsignout });
 		await page.getByRole('button', { name: 'Account menu' }).click();
 		await expect.element(page.getByText('alex@example.com')).toBeVisible();
 		await page.getByRole('menuitem', { name: 'Sign Out' }).click();
@@ -145,6 +53,7 @@ describe('OrgPicker', () => {
 
 	it('labels the account menu avatar with the name, not the email', async () => {
 		render(OrgPicker, {
+			organizations: sampleOrgs,
 			onSelect: vi.fn(),
 			name: 'Ada Lovelace',
 			email: 'zed@example.com',
@@ -157,20 +66,20 @@ describe('OrgPicker', () => {
 
 	it('calls onSelect with the correct org when clicked', async () => {
 		const onSelect = vi.fn();
-		render(OrgPicker, { onSelect });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect });
 		await page.getByText('North West Philly Alliance').click();
 		expect(onSelect).toHaveBeenCalledWith(sampleOrgs[0]);
 	});
 
 	it('renders a start a new movement button when allowCreation is true', async () => {
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: true, onSelect: vi.fn() });
 		const create = page.getByRole('link', { name: 'Start a New Movement' });
 		await expect.element(create).toBeVisible();
 		expect(create.element().getAttribute('href')).toBe('/orgs/create');
 	});
 
 	it('puts the start a new movement button inline with the page title', async () => {
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: true, onSelect: vi.fn() });
 		const create = page.getByRole('link', { name: 'Start a New Movement' });
 		const title = page.getByRole('heading', { name: 'Select Organization' });
 		await expect.element(create).toBeVisible();
@@ -183,7 +92,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('offers a floating + on phones that opens create and join', async () => {
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: true, onSelect: vi.fn() });
 		const fab = page.getByRole('button', { name: 'Create or join an organization' });
 		await expect.element(fab).toBeVisible();
 		// Tailwind is not loaded in component tests, so check the classes that pin and scope it.
@@ -205,14 +114,15 @@ describe('OrgPicker', () => {
 	});
 
 	it('closes the floating menu when pressing outside it or Escape', async () => {
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: true, onSelect: vi.fn() });
 		const join = page.getByRole('link', { name: 'Join an organization' });
 		await page.getByRole('button', { name: 'Create or join an organization' }).click();
 		await expect.element(join).toBeVisible();
 		// Pressing inside the options leaves it open.
-		await page.getByRole('link', { name: 'Create an organization' }).element().dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true })
-		);
+		await page
+			.getByRole('link', { name: 'Create an organization' })
+			.element()
+			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await expect.element(join).toBeVisible();
 		document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 		await expect.element(join).not.toBeInTheDocument();
@@ -224,7 +134,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('offers only join in the floating menu when creation is not allowed', async () => {
-		render(OrgPicker, { allowCreation: false, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: false, onSelect: vi.fn() });
 		await page.getByRole('button', { name: 'Create or join an organization' }).click();
 		await expect.element(page.getByRole('link', { name: 'Join an organization' })).toBeVisible();
 		await expect
@@ -233,7 +143,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('hides the start a new movement button when allowCreation is false', async () => {
-		render(OrgPicker, { allowCreation: false, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, allowCreation: false, onSelect: vi.fn() });
 		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Start a New Movement' }))
@@ -241,16 +151,13 @@ describe('OrgPicker', () => {
 	});
 
 	it('shows a centered welcome message when the user is in no organizations', async () => {
-		mockOrganizations([]);
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: [], allowCreation: true, onSelect: vi.fn() });
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible();
 		await expect.element(page.getByText('You are not yet in an organization.')).toBeVisible();
-		await expect.poll(() => pageLoader.active).toBe(false);
 	});
 
 	it('offers two ways forward when the user is in no organizations', async () => {
-		mockOrganizations([]);
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: [], allowCreation: true, onSelect: vi.fn() });
 		await expect.element(page.getByRole('link', { name: "I'm here to canvass" })).toBeVisible();
 		const create = page.getByRole('link', { name: "I'm here to build" });
 		await expect.element(create).toBeVisible();
@@ -258,8 +165,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('hides the build option when creation is not allowed and the user is in no organizations', async () => {
-		mockOrganizations([]);
-		render(OrgPicker, { allowCreation: false, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: [], allowCreation: false, onSelect: vi.fn() });
 		await expect.element(page.getByRole('link', { name: "I'm here to canvass" })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: "I'm here to build" }))
@@ -267,7 +173,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('does not show the welcome message when the user has organizations', async () => {
-		render(OrgPicker, { onSelect: vi.fn() });
+		render(OrgPicker, { organizations: sampleOrgs, onSelect: vi.fn() });
 		await expect.element(page.getByText('North West Philly Alliance')).toBeVisible();
 		await expect
 			.element(page.getByText('You are not yet in an organization.'))
@@ -275,8 +181,7 @@ describe('OrgPicker', () => {
 	});
 
 	it('disables text selection on the welcome text and buttons', async () => {
-		mockOrganizations([]);
-		render(OrgPicker, { allowCreation: true, onSelect: vi.fn() });
+		render(OrgPicker, { organizations: [], allowCreation: true, onSelect: vi.fn() });
 		const heading = page.getByRole('heading', { level: 1, name: 'Welcome' });
 		await expect.element(heading).toBeVisible();
 		for (const target of [

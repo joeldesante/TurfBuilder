@@ -1,6 +1,33 @@
 import { render } from 'vitest-browser-svelte';
 import { expect, test, vi } from 'vitest';
 import EntityFilterEditor from './EntityFilterEditor.svelte';
+const CHURCH = 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1';
+
+const MEMBERS = 'c3c3c3c3-c3c3-43c3-83c3-c3c3c3c3c3c3';
+
+const OPEN = 'd4d4d4d4-d4d4-44d4-84d4-d4d4d4d4d4d4';
+
+const schemaSource = {
+	listBuckets: async () => [],
+	listLists: async () => [],
+	listSurveys: async () => [],
+	listQuestions: async () => [],
+	listSchemas: async () => [
+		{
+			id: CHURCH,
+			org_id: 'o',
+			schema_name: 'Church',
+			fields: [
+				{ id: MEMBERS, name: 'Members', type: 'number' as const, required: false },
+				{ id: OPEN, name: 'Open', type: 'boolean' as const, required: false }
+			],
+			identifier_field_id: null,
+			contact_count: 0,
+			created_at: '',
+			updated_at: ''
+		}
+	]
+};
 
 test('starts with an empty root group', async () => {
 	const { getByText, getByRole } = render(EntityFilterEditor);
@@ -45,7 +72,7 @@ test('adding a filter and saving it shows it as a sentence', async () => {
 	await getByRole('button', { name: 'Add filter', exact: true }).click();
 
 	await expect.element(getByRole('dialog')).not.toBeInTheDocument();
-	await expect.element(getByText(/Locations whose city is Austin/)).toBeVisible();
+	await expect.element(getByText(/Contacts whose city is Austin/)).toBeVisible();
 });
 
 test('cancelling a filter that was just added takes it back out', async () => {
@@ -73,7 +100,9 @@ test('nests a group that can be removed', async () => {
 
 test('reflects saved edits in the bound group', async () => {
 	const { getByRole, getByText } = render(EntityFilterEditor, {
-		props: { group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -85,7 +114,9 @@ test('reflects saved edits in the bound group', async () => {
 
 test('discards edits that are cancelled', async () => {
 	const { getByRole, getByText } = render(EntityFilterEditor, {
-		props: { group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -111,17 +142,20 @@ test('names the kind of record in the group mode', async () => {
 
 	await expect
 		.element(getByRole('button', { name: 'Group operator' }))
-		.toHaveTextContent('Locations where every condition below is true');
+		.toHaveTextContent('Contacts where every condition below is true');
 	await getByRole('button', { name: 'Group operator' }).click();
 	await expect
-		.element(getByRole('option', { name: 'Locations where no condition below is true' }))
+		.element(getByRole('option', { name: 'Contacts where no condition below is true' }))
 		.toBeInTheDocument();
 });
 
 test('reports the whole query after each change', async () => {
 	const onchange = vi.fn();
 	const { getByRole } = render(EntityFilterEditor, {
-		props: { onchange, group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] } }
+		props: {
+			onchange,
+			group: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: 'Dallas' }] }
+		}
 	});
 
 	await getByRole('button', { name: 'Edit filter' }).click();
@@ -132,4 +166,67 @@ test('reports the whole query after each change', async () => {
 		operator: 'AND',
 		filters: [{ item: 'city', operation: 'equals', value: 'Austin' }]
 	});
+});
+
+test('filters contacts by schema, and says so as a sentence with the schema name', async () => {
+	const onchange = vi.fn();
+	const { getByRole, getByText } = render(EntityFilterEditor, {
+		props: { entity: 'locations', source: schemaSource, onchange }
+	});
+
+	await getByRole('button', { name: 'Add Filter' }).click();
+	await getByRole('button', { name: /^Schema(?! Field)/ }).click();
+	await getByRole('button', { name: 'Schema', exact: true }).click();
+	await getByRole('option', { name: 'Church' }).click();
+	await getByRole('button', { name: 'Add filter', exact: true }).click();
+
+	expect(onchange).toHaveBeenLastCalledWith({
+		operator: 'AND',
+		filters: [{ item: 'contact_schema', operation: 'equals', value: { schemaId: CHURCH } }]
+	});
+	await expect.element(getByText(/Contacts whose schema is Church/)).toBeVisible();
+});
+
+test('filters by a schema field, offering only the comparisons its type allows', async () => {
+	const onchange = vi.fn();
+	const { getByRole } = render(EntityFilterEditor, {
+		props: { entity: 'locations', source: schemaSource, onchange }
+	});
+
+	await getByRole('button', { name: 'Add Filter' }).click();
+	await getByRole('button', { name: /^Schema Field/ }).click();
+	await getByRole('button', { name: 'Schema', exact: true }).click();
+	await getByRole('option', { name: 'Church' }).click();
+	await getByRole('button', { name: 'Field', exact: true }).click();
+	await getByRole('option', { name: 'Members' }).click();
+
+	await getByRole('button', { name: 'Operation' }).click();
+	await expect.element(getByRole('option', { name: 'is greater than' })).toBeVisible();
+	await expect.element(getByRole('option', { name: 'contains' })).not.toBeInTheDocument();
+	await getByRole('option', { name: 'is greater than' }).click();
+
+	await getByRole('spinbutton', { name: 'Value' }).fill('100');
+	await getByRole('button', { name: 'Add filter', exact: true }).click();
+
+	expect(onchange).toHaveBeenLastCalledWith({
+		operator: 'AND',
+		filters: [
+			{
+				item: 'schema_field',
+				operation: 'greater_than',
+				value: { schemaId: CHURCH, fieldId: MEMBERS, value: 100 }
+			}
+		]
+	});
+});
+
+test('cannot add a schema field filter until the schema, field, and value are all given', async () => {
+	const { getByRole } = render(EntityFilterEditor, {
+		props: { entity: 'locations', source: schemaSource }
+	});
+
+	await getByRole('button', { name: 'Add Filter' }).click();
+	await getByRole('button', { name: /^Schema Field/ }).click();
+
+	await expect.element(getByRole('button', { name: 'Add filter', exact: true })).toBeDisabled();
 });

@@ -35,7 +35,7 @@ Every chart has `role="img"` with a generated summary, a visually hidden data ta
 `time-series.service.ts` builds a zero-filled series from an allow-listed source. Use it with `POOL` for platform tables, or inside `withOrgTransaction` for organization tables:
 
 ```ts
-import { timeSeries } from '$lib/server/services/time-series.service';
+import { timeSeries } from '$lib/server/services/reporting/time-series.service';
 
 const points = await withOrgTransaction(orgId, (client) =>
   timeSeries(client, { source: 'canvass_visits', from, to, granularity: 'week', orgId })

@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { cn } from '$lib/shared/utils/cn.util';
 	import { RadioGroup as RadioGroupPrimitive } from 'bits-ui';
 	import { WarningIcon } from 'phosphor-svelte';
 
 	interface RadioItem {
 		value: string;
 		label: string;
+		/** A line or two under the label explaining the choice. */
+		description?: string;
 		disabled?: boolean;
 	}
 
@@ -49,7 +52,7 @@
 	let helperId = $derived(helperText ? `${groupId}-helper` : undefined);
 	let errorId = $derived(invalid ? `${groupId}-error` : undefined);
 
-	let computedClass = $derived(['flex flex-col space-y-2', className].filter(Boolean).join(' '));
+	let computedClass = $derived(cn('flex flex-col space-y-2', className));
 
 	let listClass = $derived(
 		['flex', orientation === 'vertical' ? 'flex-col gap-3' : 'flex-row flex-wrap gap-5']
@@ -89,13 +92,18 @@
 		<div class={listClass}>
 			{#each items as item (item.value)}
 				{@const itemId = `${groupId}-${item.value}`}
-				<div class="inline-flex items-center gap-2">
+				{@const descriptionId = item.description ? `${itemId}-description` : undefined}
+				<div
+					class={['inline-flex gap-2', item.description ? 'items-start' : 'items-center'].join(' ')}
+				>
 					<RadioGroupPrimitive.Item
 						id={itemId}
 						value={item.value}
 						disabled={item.disabled}
+						aria-describedby={descriptionId}
 						class={[
-							'size-5 shrink-0 rounded-full border inline-flex items-center justify-center',
+							item.description && 'mt-0.5',
+							'size-5 shrink-0 rounded-full border inline-flex items-center justify-center cursor-pointer',
 							'focus-visible:outline-2 focus-visible:outline-offset-2',
 							'disabled:opacity-50 disabled:cursor-not-allowed',
 							invalid ? 'border-error focus-visible:outline-error' : 'border-outline',
@@ -110,17 +118,22 @@
 							{/if}
 						{/snippet}
 					</RadioGroupPrimitive.Item>
-					<label
-						for={itemId}
-						class={[
-							'text-sm text-on-surface select-none',
-							item.disabled || disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-						]
-							.filter(Boolean)
-							.join(' ')}
-					>
-						{item.label}
-					</label>
+					<div class="flex flex-col gap-0.5">
+						<label
+							for={itemId}
+							class={[
+								'text-sm text-on-surface select-none',
+								item.disabled || disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+							]
+								.filter(Boolean)
+								.join(' ')}
+						>
+							{item.label}
+						</label>
+						{#if item.description}
+							<p id={descriptionId} class="text-xs text-on-surface-subtle">{item.description}</p>
+						{/if}
+					</div>
 				</div>
 			{/each}
 		</div>

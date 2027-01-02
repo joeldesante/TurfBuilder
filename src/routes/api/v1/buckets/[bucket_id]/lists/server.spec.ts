@@ -1,4 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const { listBucketLists, createBucketList } = vi.hoisted(() => ({
+	listBucketLists: vi.fn(),
+	createBucketList: vi.fn()
+}));
+
+const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
+
+const params = { bucket_id: BUCKET };
+
+const signedIn = { user: { id: 'u1' } };
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { DATABASE_URL: 'postgresql://test:test@localhost/test' }
@@ -11,18 +21,9 @@ vi.mock('pg', () => ({
 	})
 }));
 
-const { listBucketLists, createBucketList } = vi.hoisted(() => ({
-	listBucketLists: vi.fn(),
-	createBucketList: vi.fn()
-}));
-
-vi.mock('$lib/server/services/lists.service', () => ({ listBucketLists, createBucketList }));
+vi.mock('$lib/server/services/lists/lists.service', () => ({ listBucketLists, createBucketList }));
 
 import { GET, POST } from './+server';
-
-const BUCKET = 'b1b2c3d4-e5f6-7890-abcd-ef1234567890';
-const params = { bucket_id: BUCKET };
-const signedIn = { user: { id: 'u1' } };
 
 describe('GET /api/v1/buckets/[bucket_id]/lists', () => {
 	it('answers 401 when signed out', async () => {
@@ -73,7 +74,13 @@ describe('POST /api/v1/buckets/[bucket_id]/lists', () => {
 		['no name', { ...valid, name: ' ' }],
 		['an unknown entity type', { ...valid, entity_type: 'pets' }],
 		['an expiry that is not a date', { ...valid, expires_at: 'tomorrow' }],
-		['an incomplete filter', { ...valid, filters: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: '' }] } }],
+		[
+			'an incomplete filter',
+			{
+				...valid,
+				filters: { operator: 'AND', filters: [{ item: 'city', operation: 'equals', value: '' }] }
+			}
+		],
 		['the old filter form', { ...valid, filters: { matchType: 'ALL', conditions: [] } }]
 	])('answers 400 for %s, creating nothing', async (_name, body) => {
 		await expect(post(body)).rejects.toMatchObject({ status: 400 });
@@ -89,7 +96,10 @@ describe('POST /api/v1/buckets/[bucket_id]/lists', () => {
 	});
 
 	it('passes the list filters on', async () => {
-		const filters = { operator: 'AND', filters: [{ item: 'zip_code', operation: 'starts_with', value: '787' }] };
+		const filters = {
+			operator: 'AND',
+			filters: [{ item: 'zip_code', operation: 'starts_with', value: '787' }]
+		};
 
 		await post({ ...valid, filters });
 

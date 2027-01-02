@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const { listOrgs } = vi.hoisted(() => ({ listOrgs: vi.fn() }));
-vi.mock('$lib/server/services/platform-organizations.service', () => ({ listOrgs }));
-vi.mock('$lib/server/services/organizations.service', () => ({ createOrganization: vi.fn() }));
+vi.mock('$lib/server/services/platform/platform-organizations.service', () => ({ listOrgs }));
+vi.mock('$lib/server/services/organizations/organizations.service', () => ({ createOrganization: vi.fn() }));
 
 import { GET } from './+server';
 

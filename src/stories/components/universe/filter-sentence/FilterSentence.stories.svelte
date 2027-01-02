@@ -1,8 +1,8 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/addon-svelte-csf';
 	import FilterSentence from './FilterSentence.svelte';
-	import { describeFilter } from '$lib/shared/utils/filter-sentence';
-	import { getFilter } from '$lib/shared/utils/filter-registry';
+	import { describeFilter } from '$lib/shared/utils/filter-sentence.util';
+	import { getFilter } from '$lib/shared/utils/filter-registry.util';
 
 	const say = (item: string, operation: string, value: unknown) =>
 		describeFilter(
