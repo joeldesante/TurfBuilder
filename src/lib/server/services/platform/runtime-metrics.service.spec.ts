@@ -5,8 +5,7 @@ const STARTED = Symbol.for('turfbuilder.runtimeMetrics');
 
 vi.mock('$lib/server/utils/logger.util', () => ({ logger: { info, fatal: vi.fn() } }));
 vi.mock('$lib/server/services/platform/database.service', () => ({
-	POOL: { totalCount: 4, idleCount: 1, waitingCount: 2 },
-	AUTH_POOL: { totalCount: 1, idleCount: 1, waitingCount: 0 }
+	POOL: { totalCount: 4, idleCount: 1, waitingCount: 2 }
 }));
 
 beforeEach(() => {
@@ -32,8 +31,7 @@ describe('startRuntimeMetrics', () => {
 		const [fields, message] = lines[0];
 		expect(message).toBe('runtime metrics');
 		expect(fields).toMatchObject({
-			pool: { total: 4, idle: 1, waiting: 2 },
-			authPool: { total: 1, idle: 1, waiting: 0 }
+			pool: { total: 4, idle: 1, waiting: 2 }
 		});
 		expect(Object.keys(fields)).toEqual(
 			expect.arrayContaining(['cpuPercent', 'rssMb', 'heapUsedMb', 'eventLoopDelayP99Ms'])
