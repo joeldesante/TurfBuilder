@@ -4,7 +4,7 @@ import v8 from 'node:v8';
 import os from 'node:os';
 import { readFileSync } from 'node:fs';
 import { logger } from '$lib/server/utils/logger.util';
-import { POOL, AUTH_POOL } from '$lib/server/services/platform/database.service';
+import { POOL } from '$lib/server/services/platform/database.service';
 
 /**
  * Periodic process health line, for tracing CPU and memory spikes in the log
@@ -127,7 +127,6 @@ export function startRuntimeMetrics(): void {
 				externalMb: toMb(mem.external),
 				arrayBuffersMb: toMb(mem.arrayBuffers),
 				pool: poolStats(POOL),
-				authPool: poolStats(AUTH_POOL),
 				uptimeSeconds: Math.round(process.uptime())
 			},
 			'runtime metrics'
