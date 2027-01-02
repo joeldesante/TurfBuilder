@@ -63,13 +63,18 @@ import {
 } from '$lib/server/types/abac-entities.types';
 import type { Grant } from '$lib/server/types/abac.types';
 
+/** Grant rows as the database returns them: each says which type it is about. */
+function typed(rows: unknown[]) {
+	return rows.map((row) => ({ resource_type: '*', ...(row as object) }));
+}
+
 /**
  * Answers the grant query with `grants`, the role query with `roleIds`, and
  * the turf or list attribute query with `expired` (no row when undefined).
  */
 function stub(grants: Grant[], roleIds: string[] = [], expired?: boolean) {
 	mockClient.query.mockImplementation((sql: string) => {
-		if (sql.includes('FROM public.abac_grant')) return Promise.resolve({ rows: grants });
+		if (sql.includes('FROM public.abac_grant')) return Promise.resolve({ rows: typed(grants) });
 		if (sql.includes('FROM public.abac_role_member')) {
 			return Promise.resolve({ rows: roleIds.map((role_id) => ({ role_id })) });
 		}
@@ -128,11 +133,38 @@ describe('require', () => {
 		await expect(surveys.require(USER, ORG, null, 'create')).rejects.toMatchObject({ status: 403 });
 	});
 
-	it('reads grants on the resource, its type and every type', async () => {
+	it('reads only the grants to the user and the roles they hold', async () => {
+		stub([], [ROLE]);
 		await surveys.require(USER, ORG, SURVEY, 'read').catch(() => {});
 		const [sql, values] = queriesOf('FROM public.abac_grant')[0];
-		expect(sql).toContain(`resource_type IN ($2, '*')`);
-		expect(values).toEqual([ORG, 'survey', SURVEY, null]);
+		expect(sql).toContain(`grantee_type = 'user' AND grantee_id = $2`);
+		expect(values).toEqual([ORG, USER, [ROLE]]);
+	});
+
+	const granted = (about: Partial<Grant>) =>
+		({
+			resource_type: 'survey',
+			grantee_type: 'user',
+			grantee_id: USER,
+			actions: ['survey:update'],
+			...about
+		}) as Grant;
+
+	it.each([
+		['its type', {}, true],
+		['every type', { resource_type: '*' }, true],
+		['the resource', { resource_id: SURVEY }, true],
+		['another type', { resource_type: 'list' }, false],
+		['another resource', { resource_id: LIST }, false],
+		['a bucket it is not in', { bucket_id: LIST }, false]
+	])('counts a grant on %s: %o', async (_name, about, expected) => {
+		stub([granted(about)]);
+		expect(await surveys.can(USER, ORG, SURVEY, 'update')).toBe(expected);
+	});
+
+	it('matches an id written in capitals, as a URL may have it', async () => {
+		stub([granted({ resource_id: SURVEY })]);
+		expect(await surveys.can(USER, ORG, SURVEY.toUpperCase(), 'update')).toBe(true);
 	});
 });
 
@@ -143,7 +175,9 @@ describe('rank over several roles', () => {
 	function holds(weight: number) {
 		mockClient.query.mockImplementation(async (sql: string) => {
 			if (sql.includes('FROM public.abac_grant')) {
-				return { rows: [{ grantee_type: 'role', grantee_id: ROLE, actions: ['role:update'] }] };
+				return {
+					rows: typed([{ grantee_type: 'role', grantee_id: ROLE, actions: ['role:update'] }])
+				};
 			}
 			if (sql.includes('FROM public.abac_role_member')) {
 				return {
@@ -173,6 +207,20 @@ describe('rank over several roles', () => {
 });
 
 describe('memo', () => {
+	it('loads once for checks on different types made together', async () => {
+		request.locals = {};
+		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['*'] }]);
+
+		await Promise.all([
+			surveys.can(USER, ORG, null, 'read'),
+			lists.can(USER, ORG, null, 'update'),
+			turfs.can(USER, ORG, null, 'read')
+		]);
+
+		expect(queriesOf('FROM public.abac_grant')).toHaveLength(1);
+		expect(queriesOf('FROM public.abac_role_member')).toHaveLength(1);
+	});
+
 	it('loads grants and roles once per request', async () => {
 		request.locals = {};
 		stub([{ grantee_type: 'user', grantee_id: USER, actions: ['*'] }]);
@@ -430,7 +478,9 @@ describe('removing a member', () => {
 	function holds(weight: number | null) {
 		mockClient.query.mockImplementation(async (sql: string) => {
 			if (sql.includes('FROM public.abac_grant')) {
-				return { rows: [{ grantee_type: 'role', grantee_id: ROLE, actions: ['member:delete'] }] };
+				return {
+					rows: typed([{ grantee_type: 'role', grantee_id: ROLE, actions: ['member:delete'] }])
+				};
 			}
 			if (sql.includes('FROM auth.member m\n')) return { rows: [{ weight }] };
 			if (sql.includes('FROM public.abac_role_member')) {
@@ -549,7 +599,7 @@ describe('allow, deny and inherit', () => {
 	/** Whether someone holding ROLE, OTHER and Everyone may read lists in the bucket. */
 	function may(grants: unknown[], admin = false) {
 		mockClient.query.mockImplementation(async (sql: string) => {
-			if (sql.includes('FROM public.abac_grant')) return { rows: grants };
+			if (sql.includes('FROM public.abac_grant')) return { rows: typed(grants) };
 			if (sql.includes('FROM public.abac_role_member')) {
 				return {
 					rows: [
@@ -604,23 +654,37 @@ describe('inside a bucket', () => {
 			return { rows: [] };
 		});
 	}
-	const bucketAsked = () => queriesOf('FROM public.abac_grant')[0][1][3];
+	/** Whether a grant that only counts inside BUCKET reaches the check. */
+	async function reaches(type: string, verb: string, check: () => Promise<boolean>) {
+		const grant = {
+			resource_type: type,
+			grantee_type: 'user',
+			grantee_id: USER,
+			actions: [`${type}:${verb}`],
+			bucket_id: BUCKET
+		};
+		const answer = mockClient.query.getMockImplementation()!;
+		mockClient.query.mockImplementation(async (sql: string) =>
+			sql.includes('FROM public.abac_grant') ? { rows: [grant] } : answer(sql)
+		);
+		return check();
+	}
 
-	it('reads the grants of the bucket a resource is in', async () => {
+	it('counts the grants of the bucket a resource is in', async () => {
 		inBucket();
-		await surveys.can(USER, ORG, SURVEY, 'read');
-		expect(bucketAsked()).toBe(BUCKET);
+		const check = () => surveys.can(USER, ORG, SURVEY, 'read');
+		expect(await reaches('survey', 'read', check)).toBe(true);
 	});
 
 	it('takes the bucket from the check when it is about no one resource', async () => {
-		await lists.can(USER, ORG, null, 'create', { bucket_id: BUCKET });
-		expect(bucketAsked()).toBe(BUCKET);
+		const check = () => lists.can(USER, ORG, null, 'create', { bucket_id: BUCKET });
+		expect(await reaches('list', 'create', check)).toBe(true);
 	});
 
 	it('finds the bucket of the list a check is about', async () => {
 		inBucket();
-		await turfs.can(USER, ORG, null, 'create', { list_id: LIST });
-		expect(bucketAsked()).toBe(BUCKET);
+		const check = () => turfs.can(USER, ORG, null, 'create', { list_id: LIST });
+		expect(await reaches('turf', 'create', check)).toBe(true);
 	});
 });
 
@@ -659,7 +723,7 @@ describe('rules moved out of the services', () => {
 	function holding(actions: string[], denied: string[] = []) {
 		mockClient.query.mockImplementation(async (sql: string) => {
 			if (sql.includes('FROM public.abac_grant')) {
-				return { rows: [{ grantee_type: 'user', grantee_id: USER, actions, denied }] };
+				return { rows: typed([{ grantee_type: 'user', grantee_id: USER, actions, denied }]) };
 			}
 			return { rows: [] };
 		});
