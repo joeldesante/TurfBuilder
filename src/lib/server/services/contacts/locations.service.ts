@@ -199,7 +199,7 @@ async function lockLocation(
 	entityId: string
 ): Promise<LockedLocation | null> {
 	const result = await client.query(
-		`SELECT c.id AS contact_id, c.type, c.metadata, c.photo_keys,
+		`SELECT c.id AS contact_id, c.type, c.photo_keys,
 		        a.id AS address_id, a.entity_id AS address_entity_id,
 		        a.premises_name, a.premises_number, a.thoroughfare_name, a.thoroughfare_type,
 		        a.thoroughfare_pre_qualifier, a.thoroughfare_post_qualifier,
@@ -218,7 +218,6 @@ async function lockLocation(
 	return {
 		contactId: row.contact_id,
 		type: row.type,
-		metadata: row.metadata,
 		addressEntityId: row.address_entity_id,
 		addressId: row.address_id,
 		address: {
@@ -318,7 +317,7 @@ export async function createLocationVersion(
 		{
 			type: current.type,
 			addressEntityId,
-			metadata: { ...current.metadata, name: fields.name ?? '' },
+			metadata: { name: fields.name ?? '' },
 			photoKeys: fields.photo_keys ?? []
 		},
 		authoredBy,

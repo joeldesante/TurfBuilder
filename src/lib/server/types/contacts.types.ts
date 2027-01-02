@@ -25,3 +25,11 @@ export interface CurrentContact {
 	metadata: Record<string, unknown>;
 	photo_keys: string[];
 }
+
+/** A version being replaced, with the field its schema labels contacts by. */
+export interface PreviousContactVersion {
+	id: string;
+	metadata: Record<string, unknown>;
+	schema_id: string | null;
+	identifier_field_id: string | null;
+}

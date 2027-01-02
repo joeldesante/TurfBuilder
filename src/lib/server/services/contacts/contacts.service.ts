@@ -1,6 +1,10 @@
 import type { PoolClient } from 'pg';
 import { validateContactMetadata } from '$lib/shared/contact-types';
-import type { ContactFields, CurrentContact } from '$lib/server/types/contacts.types';
+import type {
+	ContactFields,
+	CurrentContact,
+	PreviousContactVersion
+} from '$lib/server/types/contacts.types';
 
 export class ContactError extends Error {}
 
@@ -91,8 +95,28 @@ export async function insertContact(
 }
 
 /**
+ * The metadata of a contact after its name is set to the one in `metadata`.
+ * With a schema the name is stored under the identifier field's id, and the
+ * values of the other fields are kept. With no name the key is left out.
+ */
+function renamed(
+	previous: PreviousContactVersion | undefined,
+	metadata: Record<string, unknown>
+): Record<string, unknown> {
+	if (!previous?.schema_id) return metadata;
+
+	const next = { ...previous.metadata };
+	delete next.name;
+	const key = previous.identifier_field_id ?? 'name';
+	if (metadata.name) next[key] = metadata.name;
+	else delete next[key];
+	return next;
+}
+
+/**
  * Closes the current version of a contact and inserts a successor with the
- * given (complete) fields. Moving a contact to another address is a new
+ * given (complete) fields. A contact with a schema keeps its other values: only
+ * its name changes (see `renamed`). Moving a contact to another address is a new
  * version pointing at the new address.
  *
  * @returns the superseded version id (null if there was no live version) and
@@ -108,10 +132,12 @@ export async function createContactVersion(
 ): Promise<{ oldVersionId: string | null; newVersionId: string }> {
 	const metadata = await checkFields(client, orgId, fields);
 
-	const previous = await client.query<{ id: string }>(
-		`UPDATE universe.org_contact SET valid_to = now()
-		  WHERE entity_id = $1 AND org_id = $2 AND valid_to IS NULL
-		  RETURNING id`,
+	const previous = await client.query<PreviousContactVersion>(
+		`UPDATE universe.org_contact c SET valid_to = now()
+		  WHERE c.entity_id = $1 AND c.org_id = $2 AND c.valid_to IS NULL
+		  RETURNING c.id, c.metadata, c.schema_id,
+		            (SELECT cs.identifier_field_id FROM universe.contact_schema cs
+		              WHERE cs.id = c.schema_id AND cs.org_id = c.org_id) AS identifier_field_id`,
 		[entityId, orgId]
 	);
 
@@ -120,7 +146,7 @@ export async function createContactVersion(
 		orgId,
 		entityId,
 		fields,
-		metadata,
+		renamed(previous.rows[0], metadata),
 		authoredBy,
 		source
 	);

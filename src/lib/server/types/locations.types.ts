@@ -15,7 +15,6 @@ export interface LocationVersion {
 export interface LockedLocation {
 	contactId: string;
 	type: string;
-	metadata: Record<string, unknown>;
 	addressEntityId: string;
 	addressId: string;
 	address: AddressFields;
