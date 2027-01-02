@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { env } from '$env/dynamic/private';
 import { POOL } from '$lib/server/services/platform/database.service';
-import { fillTemplate } from '$lib/shared/utils/email-template.util';
+import { fillHtmlTemplate, fillTemplate } from '$lib/shared/utils/email-template.util';
 import { logger } from '$lib/server/utils/logger.util';
 import type { EmailTemplate, MailSettings, Transport } from '$lib/server/types/mail.types';
 const SENDERS: Record<Transport, typeof sendDirect> = {
@@ -209,14 +209,14 @@ export async function deliverEmail(
 	return sent ? 'sent' : 'skipped';
 }
 
-/** Fills a template's {{variables}}. Unknown variables become empty. */
+/** Fills a template's {{variables}}, escaped in the HTML body. Unknown variables become empty. */
 export function renderTemplate(
 	template: EmailTemplate,
 	variables: Record<string, string>
 ): { subject: string; html: string } {
 	return {
 		subject: fillTemplate(template.subject, variables),
-		html: fillTemplate(template.html_body, variables)
+		html: fillHtmlTemplate(template.html_body, variables)
 	};
 }
 

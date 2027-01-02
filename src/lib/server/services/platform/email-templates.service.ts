@@ -3,7 +3,7 @@ import { POOL, withTransaction } from '$lib/server/services/platform/database.se
 import { deliverEmail, isMailConfigured } from '$lib/server/services/platform/mail.service';
 import { audit } from '$lib/server/services/platform/audit.service';
 import { EMAIL_TEMPLATES_BY_KEY } from '$lib/shared/registries/email-templates.registry';
-import { fillTemplate } from '$lib/shared/utils/email-template.util';
+import { fillHtmlTemplate, fillTemplate } from '$lib/shared/utils/email-template.util';
 import type { EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
 import type {
 	EmailTemplateDetail,
@@ -124,7 +124,7 @@ export async function sendTemplateTest(
 	if (!to) throw error(404, 'Your account has no email address.');
 
 	const subject = `[Test] ${fillTemplate(body.subject ?? template.subject, template.sample)}`;
-	const html = fillTemplate(body.htmlBody ?? template.htmlBody, template.sample);
+	const html = fillHtmlTemplate(body.htmlBody ?? template.htmlBody, template.sample);
 	try {
 		await deliverEmail(to, key, subject, html);
 	} catch (e) {

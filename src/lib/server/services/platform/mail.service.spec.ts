@@ -39,7 +39,7 @@ vi.mock('@aws-sdk/client-sesv2', () => ({
 	})
 }));
 
-import { deliverEmail, isMailConfigured } from './mail.service';
+import { deliverEmail, isMailConfigured, renderTemplate } from './mail.service';
 import { clearSettingsCache } from '$lib/server/services/platform/system-settings.service';
 
 beforeEach(() => {
@@ -133,5 +133,19 @@ describe('the other transports', () => {
 
 		expect(await deliverEmail('a@x.org', 'test', 'Hi', '<p>Hi</p>')).toBe('skipped');
 		expect(await isMailConfigured()).toBe(false);
+	});
+});
+
+describe('renderTemplate', () => {
+	it('escapes variables in the body but not in the plain text subject', () => {
+		const rendered = renderTemplate(
+			{ subject: 'Hi {{username}}', html_body: '<p>Hi {{username}}</p>' },
+			{ username: '<h1>A & B</h1>' }
+		);
+
+		expect(rendered).toEqual({
+			subject: 'Hi <h1>A & B</h1>',
+			html: '<p>Hi &lt;h1&gt;A &amp; B&lt;/h1&gt;</p>'
+		});
 	});
 });

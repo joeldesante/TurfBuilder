@@ -6,7 +6,7 @@
 	import FormField from '$components/data-inputs/form-field/FormField.svelte';
 	import TextInput from '$components/data-inputs/text-input/TextInput.svelte';
 	import CodeEditor from '$components/data-inputs/code-editor/CodeEditor.svelte';
-	import { fillTemplate, unknownVariables } from '$lib/shared/utils/email-template.util';
+	import { fillHtmlTemplate, fillTemplate, unknownVariables } from '$lib/shared/utils/email-template.util';
 	import { Form } from '$lib/client/formstorm/form.svelte';
 	import { emailTemplateBodySchema, type EmailTemplateBody } from '$lib/shared/schemas/email-templates.schema';
 	import type { EmailTemplateDetail } from '$lib/shared/types/email-templates.types';
@@ -46,7 +46,7 @@
 	);
 	const unknown = $derived(unknownVariables([form.values.subject, form.values.htmlBody], template.variables));
 	const previewSubject = $derived(fillTemplate(form.values.subject, template.sample));
-	const previewHtml = $derived(fillTemplate(form.values.htmlBody, template.sample));
+	const previewHtml = $derived(fillHtmlTemplate(form.values.htmlBody, template.sample));
 
 	async function save() {
 		notice = null;

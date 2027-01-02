@@ -12,6 +12,7 @@ import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activ
 import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin.service';
 import { organizationStatusGuard } from '$lib/server/services/access/organization-status-guard.service';
 import { passkeyForHosts } from '$lib/server/utils/passkey.util';
+import { checkSignUpName } from '$lib/server/utils/sign-up-name.util';
 
 // Derived from buildAuth's own inferred return type rather than
 // `ReturnType<typeof betterAuth>`, which loses the plugins (organization,
@@ -71,6 +72,7 @@ async function buildAuth() {
 		databaseHooks: {
 			user: {
 				create: {
+					before: async (user) => checkSignUpName(user.name),
 					after: async (user) => {
 						await recordEvent('user.signed_up', {
 							userId: user.id,
