@@ -1,8 +1,27 @@
 const VARIABLE = /\{\{(\w+)\}\}/g;
 
-/** Fills a template's {{variables}}. Unknown variables become empty. */
+const HTML_ESCAPES: Record<string, string> = {
+	'&': '&amp;',
+	'<': '&lt;',
+	'>': '&gt;',
+	'"': '&quot;',
+	"'": '&#39;'
+};
+
+/** Fills the {{variables}} of plain text, such as a subject. Unknown variables become empty. */
 export function fillTemplate(text: string, variables: Record<string, string>): string {
 	return text.replace(VARIABLE, (_, key: string) => variables[key] ?? '');
+}
+
+/**
+ * Fills the {{variables}} of an HTML body. Values are escaped, in text and in
+ * quoted attributes alike: some, such as a person's name, are typed by people
+ * who should not be able to add markup to our emails.
+ */
+export function fillHtmlTemplate(html: string, variables: Record<string, string>): string {
+	return html.replace(VARIABLE, (_, key: string) =>
+		(variables[key] ?? '').replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
+	);
 }
 
 /** The distinct {{variables}} a piece of template text uses, in order of first use. */
