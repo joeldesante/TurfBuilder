@@ -11,7 +11,7 @@ import { logger } from '$lib/server/utils/logger.util';
 export const POOL = new Pool({
 	connectionString: env.DATABASE_URL,
 	options: '-c search_path=public,auth',
-	max: 10,
+	max: 5,
 	connectionTimeoutMillis: 10000
 });
 
