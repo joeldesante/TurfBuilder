@@ -3,13 +3,16 @@ import { Pool, type PoolClient } from 'pg';
 import { env } from '$env/dynamic/private';
 import { logger } from '$lib/server/utils/logger.util';
 
+/**
+ * The app's only pool, so `max` caps the connections of one pod. `auth` is on
+ * the search path because better-auth names its tables without a schema;
+ * `public` comes first, so never give a public table the name of an auth one.
+ */
 export const POOL = new Pool({
-	connectionString: env.DATABASE_URL
-});
-
-export const AUTH_POOL = new Pool({
 	connectionString: env.DATABASE_URL,
-	options: '-c search_path=auth'
+	options: '-c search_path=public,auth',
+	max: 10,
+	connectionTimeoutMillis: 10000
 });
 
 /** Queries and transactions slower than this are logged. LOG_SLOW_QUERY_MS overrides. */
@@ -21,7 +24,7 @@ const uuidSchema = z.uuid();
  * (values travel separately), so the text is safe to log; it is collapsed and
  * cut short so one line stays small.
  */
-function logSlowQueries(pool: Pool, poolName: string) {
+function logSlowQueries(pool: Pool) {
 	pool.on('connect', (client) => {
 		const original = client.query.bind(client) as (...args: unknown[]) => unknown;
 		(client as { query: unknown }).query = (...args: unknown[]) => {
@@ -35,7 +38,6 @@ function logSlowQueries(pool: Pool, poolName: string) {
 					const text = typeof first === 'string' ? first : (first as { text?: string })?.text;
 					logger.warn(
 						{
-							pool: poolName,
 							durationMs,
 							outcome,
 							sql: text?.replace(/\s+/g, ' ').trim().slice(0, 160)
@@ -50,8 +52,7 @@ function logSlowQueries(pool: Pool, poolName: string) {
 	});
 }
 
-logSlowQueries(POOL, 'app');
-logSlowQueries(AUTH_POOL, 'auth');
+logSlowQueries(POOL);
 
 POOL.on('error', (err) => {
 	logger.error({ err }, 'Unexpected Database Error');

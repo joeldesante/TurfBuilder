@@ -256,7 +256,7 @@ try {
 ### Rules
 
 - Use `POOL` for all application queries
-- Use `AUTH_POOL` only when querying `auth.*` tables directly (it sets `search_path=auth`)
+- `POOL` is the only pool; its search path is `public,auth`. Still write `auth.` in your own SQL
 - Always use parameterized queries — never string interpolation
 - Every query touching `survey`, `turf`, or any org-scoped table must include `AND organization_id = $N`
 - Defense in depth: both the application-layer `organization_id` filter AND PostgreSQL RLS via `app.current_org_id` are required
