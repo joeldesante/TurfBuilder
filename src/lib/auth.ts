@@ -6,7 +6,7 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { getRequestEvent } from '$app/server';
 import { organization } from 'better-auth/plugins';
 import { admin } from 'better-auth/plugins';
-import { AUTH_POOL } from '$lib/server/services/platform/database.service';
+import { POOL } from '$lib/server/services/platform/database.service';
 import { getSetting } from '$lib/server/services/platform/system-settings.service';
 import { recordEvent, touchActiveDay } from '$lib/server/services/platform/activity.service';
 import { infraImpersonation } from '$lib/server/services/access/infra-impersonation-plugin.service';
@@ -56,7 +56,7 @@ async function buildAuth() {
 
 	const instance = betterAuth({
 		baseURL,
-		database: AUTH_POOL,
+		database: POOL,
 		emailAndPassword: {
 			enabled: true,
 			sendResetPassword: async ({ user, url }) => {

@@ -1,5 +1,5 @@
 // @abac-public-file the access check itself
-import type { HeldRoles } from '$lib/server/types/abac.types';
+import type { OrgAccess } from '$lib/server/types/abac.types';
 import { isActionAllowed, judge, loadAbacPolicies } from '$lib/server/utils/abac-policies.util';
 import { error } from '@sveltejs/kit';
 import type { PoolClient } from 'pg';
@@ -95,32 +95,6 @@ function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
 	// A failed load is not kept, so a retry in the same request queries again.
 	value.catch(() => memo.delete(key));
 	return value;
-}
-
-/**
- * Grants on this resource and on every resource of its type (or of every type),
- * with those of the bucket the check is inside, if any.
- */
-function loadGrants(
-	orgId: string,
-	type: string,
-	resourceId: string | null,
-	bucketId: string | null
-): Promise<AbacGrantRow[]> {
-	return memoized(`grants:${orgId}:${type}:${resourceId ?? '*'}:${bucketId ?? '-'}`, () =>
-		withOrgTransaction(orgId, async (client) => {
-			const result = await client.query<AbacGrantRow>(
-				`SELECT grantee_type, grantee_id, resource_type, actions, denied, resource_id, bucket_id
-				 FROM public.abac_grant
-				 WHERE organization_id = $1
-				   AND resource_type IN ($2, '*')
-				   AND (resource_id IS NULL OR resource_id = $3)
-				   AND (bucket_id IS NULL OR bucket_id = $4)`,
-				[orgId, type, resourceId, bucketId]
-			);
-			return result.rows;
-		})
-	);
 }
 
 /**
@@ -240,13 +214,16 @@ async function loadMemberRank(
 }
 
 /**
- * The roles the user holds in the org, and the rank they give. Every member
- * holds 'everyone', which ranks nobody.
+ * Everything the user's checks in the org are decided from: the roles they hold,
+ * with the rank those give (every member holds 'everyone', which ranks nobody),
+ * and every grant to them or to one of those roles. Loaded once per request on
+ * one connection, however many types are checked. Policies only ever look at
+ * the subject's own grants, so no others are read.
  */
-function loadRoles(orgId: string, userId: string): Promise<HeldRoles> {
-	return memoized(`roles:${orgId}:${userId}`, () =>
+function loadAccess(orgId: string, userId: string): Promise<OrgAccess> {
+	return memoized(`access:${orgId}:${userId}`, () =>
 		withOrgTransaction(orgId, async (client) => {
-			const result = await client.query<{
+			const roles = await client.query<{
 				role_id: string;
 				weight: number;
 				system_key: string | null;
@@ -261,17 +238,54 @@ function loadRoles(orgId: string, userId: string): Promise<HeldRoles> {
 				 WHERE m.organization_id = $1 AND m.user_id = $2`,
 				[orgId, userId]
 			);
-			const weights = result.rows.flatMap((row) =>
+			const ids = roles.rows.map((row) => row.role_id);
+			const grants = await client.query<AbacGrantRow>(
+				`SELECT grantee_type, grantee_id, resource_type, actions, denied, resource_id, bucket_id
+				 FROM public.abac_grant
+				 WHERE organization_id = $1
+				   AND ((grantee_type = 'user' AND grantee_id = $2)
+				     OR (grantee_type = 'role' AND grantee_id = ANY($3)))`,
+				[orgId, userId, ids]
+			);
+			const weights = roles.rows.flatMap((row) =>
 				row.system_key !== 'everyone' && typeof row.weight === 'number' ? [row.weight] : []
 			);
 			return {
-				ids: result.rows.map((row) => row.role_id),
-				rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights),
-				owner: result.rows.some((row) => row.owner === true),
-				everyoneId: result.rows.find((row) => row.system_key === 'everyone')?.role_id ?? '',
-				admin: result.rows.some((row) => row.system_key === 'admin')
+				held: {
+					ids,
+					rank: Math.min(Number.MAX_SAFE_INTEGER, ...weights),
+					owner: roles.rows.some((row) => row.owner === true),
+					everyoneId: roles.rows.find((row) => row.system_key === 'everyone')?.role_id ?? '',
+					admin: roles.rows.some((row) => row.system_key === 'admin')
+				},
+				grants: grants.rows
 			};
 		})
+	);
+}
+
+/**
+ * The grants that bear on one check: those on every resource of its type (or of
+ * every type), those on this one resource, and those of the bucket the check is
+ * inside. Types the action cannot do without count only across their type.
+ */
+function grantsFor(
+	grants: AbacGrantRow[],
+	type: string,
+	needs: string[],
+	resourceId: string | null,
+	bucketId: string | null
+): AbacGrantRow[] {
+	const types = new Set(['*', type, ...needs.map((needed) => needed.split(':')[0])]);
+	// The database writes uuids in lower case; an id from a URL may not be.
+	const resource = resourceId?.toLowerCase();
+	const bucket = bucketId?.toLowerCase();
+	return grants.filter(
+		(grant) =>
+			types.has(grant.resource_type!) &&
+			(!grant.resource_id ||
+				(grant.resource_id === resource && [type, '*'].includes(grant.resource_type!))) &&
+			(!grant.bucket_id || grant.bucket_id === bucket)
 	);
 }
 
@@ -283,19 +297,14 @@ async function decide(
 	action: string,
 	context: Record<string, unknown> = {}
 ): Promise<AbacJudgement> {
-	const [held, attributes] = await Promise.all([
-		loadRoles(orgId, userId),
+	const [{ held, grants: all }, attributes] = await Promise.all([
+		loadAccess(orgId, userId),
 		loadAttributes(orgId, type, resourceId)
 	]);
 	const bucketId = await bucketOf(orgId, type, resourceId, attributes, context);
 	// What the action cannot do without may be of another type, with its own grants.
 	const needs = requiredActions(action);
-	const types = new Set([type, ...needs.map((needed) => needed.split(':')[0])]);
-	const grants = (
-		await Promise.all(
-			[...types].map((each) => loadGrants(orgId, each, each === type ? resourceId : null, bucketId))
-		)
-	).flatMap((rows, i) => (i === 0 ? rows : rows.filter((row) => row.resource_type !== '*')));
+	const grants = grantsFor(all, type, needs, resourceId, bucketId);
 
 	const facts = new Map([...attributes, ...Object.entries(context), ['needs', needs]]);
 	// Handing permissions out: which of them the subject has, for the policies to compare.
@@ -486,6 +495,7 @@ export async function setGrantActions(
 		   AND bucket_id IS NOT DISTINCT FROM $5::uuid AND grantee_type = $6 AND grantee_id = $3`;
 	const actions = verbs.map((verb) => `${type}:${verb}`);
 	const values = [orgId, type, grantee.id, actions, bucketId, grantee.type];
+	requestMemo()?.clear();
 
 	// The delete goes first: a grant may not be left saying nothing.
 	await client.query(

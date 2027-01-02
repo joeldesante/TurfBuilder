@@ -191,3 +191,10 @@ export interface HeldRoles {
 	everyoneId: string;
 	admin: boolean;
 }
+
+/** What a user's checks in one org are decided from. */
+export interface OrgAccess {
+	held: HeldRoles;
+	/** Every grant to the user or to a role they hold. */
+	grants: AbacGrantRow[];
+}
