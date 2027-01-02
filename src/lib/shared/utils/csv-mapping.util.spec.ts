@@ -26,7 +26,8 @@ describe('mapTargets', () => {
 			'contact.city',
 			'contact.state_or_region',
 			'contact.postal_code',
-			'contact.country_code'
+			'contact.country_code',
+			'contact.contact_id'
 		]);
 		expect(targets.slice(-3).map((t) => t.id)).toEqual(['f1', 'f2', 'f3']);
 		expect(targets.slice(-3).every((t) => !t.contactData)).toBe(true);

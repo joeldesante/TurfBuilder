@@ -13,7 +13,8 @@ import type {
 } from '$lib/server/types/functions.types';
 /** The DigitalOcean package each function is deployed in (functions/project.yml). */
 const PACKAGES: Record<FunctionName, string> = {
-	'import-contacts': 'imports'
+	'import-contacts': 'imports',
+	'export-contacts': 'exports'
 };
 
 const START_TIMEOUT_MS = 10_000;
@@ -23,9 +24,17 @@ const WAIT_TIMEOUT_MS = 60_000;
 /** Where Kubernetes mounts the pod's service account, in every pod. */
 const SERVICE_ACCOUNT_DIR = '/var/run/secrets/kubernetes.io/serviceaccount';
 
-/** How each function runs as a Kubernetes Job: the job name's prefix, and the argument that makes it unique. */
-const JOBS: Record<FunctionName, { prefix: string; idArg: string }> = {
-	'import-contacts': { prefix: 'import', idArg: 'jobId' }
+/**
+ * How each function runs as a Kubernetes Job: the job name's prefix, the argument that makes
+ * it unique, and its entrypoint in the job image (the image's own command when unset).
+ */
+const JOBS: Record<FunctionName, { prefix: string; idArg: string; command?: string[] }> = {
+	'import-contacts': { prefix: 'import', idArg: 'jobId' },
+	'export-contacts': {
+		prefix: 'export',
+		idArg: 'exportId',
+		command: ['node', 'export-contacts/run-job.js']
+	}
 };
 
 /**
@@ -130,7 +139,7 @@ export function buildJob(
 	config: Pick<KubernetesConfig, 'namespace' | 'image' | 'secretName' | 'environment'>,
 	extraEnv: Record<string, string> = {}
 ) {
-	const { prefix, idArg } = JOBS[name];
+	const { prefix, idArg, command } = JOBS[name];
 	const id = String(args[idArg] ?? '').toLowerCase();
 	// A Job name is a DNS label: lowercase letters, digits and dashes, at most 63 characters.
 	if (!/^[a-z0-9][a-z0-9-]{0,35}$/.test(id)) {
@@ -169,6 +178,7 @@ export function buildJob(
 						{
 							name: 'import',
 							image: config.image,
+							...(command ? { command } : {}),
 							imagePullPolicy: 'Always',
 							env: [
 								...Object.entries(args).map(([key, value]) => ({

@@ -61,6 +61,8 @@ WORKDIR /app
 COPY functions/packages/imports/import-contacts/package*.json ./
 RUN npm ci --omit=dev
 COPY functions/packages/imports/import-contacts/ ./
+# The contact export Job runs from the same image; its packages are among the ones above.
+COPY functions/packages/exports/export-contacts/*.js ./export-contacts/
 USER 1000
 CMD ["node", "run-job.js"]
 

@@ -40,8 +40,12 @@ async function insertVersion(
 ): Promise<string> {
 	const version = await client.query<{ id: string }>(
 		`INSERT INTO universe.org_contact
-			(org_id, entity_id, type, address_entity_id, metadata, photo_keys, authored_by, source)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			(org_id, entity_id, type, address_entity_id, metadata, photo_keys, authored_by, source,
+			 schema_id)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+		         -- A new version keeps the schema of the one before it.
+		         (SELECT schema_id FROM universe.org_contact
+		           WHERE org_id = $1 AND entity_id = $2 ORDER BY valid_from DESC LIMIT 1))
 		 RETURNING id`,
 		[
 			orgId,

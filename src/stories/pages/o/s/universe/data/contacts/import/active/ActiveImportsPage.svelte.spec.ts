@@ -12,6 +12,8 @@ const job = (over: Partial<ContactImportJob> = {}): ContactImportJob => ({
 	rows_total: 1000,
 	rows_processed: 250,
 	rows_skipped: 0,
+	rows_duplicate: 0,
+	rows_updated: 0,
 	error: null,
 	created_at: '2026-11-15T18:00:00.000Z',
 	started_at: '2026-11-15T18:01:00.000Z',

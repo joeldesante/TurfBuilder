@@ -158,6 +158,9 @@ Location photos are private objects. The browser asks for an upload link, sends 
 | GET | /api/v1/organizations | access |
 | DELETE | /api/v1/organizations/[organization_id] | orgs.manage |
 | POST | /api/v1/organizations/[organization_id]/restorations | orgs.manage |
+| POST | /api/v1/organizations/[organization_id]/contact-deletions | contact:delete |
+| POST | /api/v1/organizations/[organization_id]/contact-exports | contact:read |
+| GET | /api/v1/contact-exports/[export_id] | contact:read |
 | PUT, DELETE | /api/v1/organizations/[organization_id]/suspension | orgs.manage |
 | PUT | /api/v1/organizations/[organization_id]/ownership | orgs.manage |
 | GET | /api/v1/organizations/[organization_id]/invitations | access |

@@ -5,6 +5,7 @@
  */
 export interface FunctionArgs {
 	'import-contacts': { orgId: string; jobId: string };
+	'export-contacts': { orgId: string; exportId: string };
 }
 
 export type FunctionName = keyof FunctionArgs;

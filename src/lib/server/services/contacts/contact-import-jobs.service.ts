@@ -30,12 +30,15 @@ const MAX_COLUMNS = 10_000;
 
 export const StartContactImportJobSchema = z.object({
 	schemaId: z.uuid('Choose a schema'),
-	mapping: z.record(z.string().min(1), z.number().int().min(0).max(MAX_COLUMNS))
+	mapping: z.record(z.string().min(1), z.number().int().min(0).max(MAX_COLUMNS)),
+	matchFields: z.array(z.string().min(1)).max(200).default([]),
+	onDuplicate: z.enum(['skip', 'update']).default('skip')
 });
 /** Counts are cast so they come back as numbers, not strings. */
 const COLUMNS = `j.id, j.file_id, f.file_name, j.status,
 	j.rows_total::float8 AS rows_total, j.rows_processed::float8 AS rows_processed,
-	j.rows_skipped::float8 AS rows_skipped, j.error,
+	j.rows_skipped::float8 AS rows_skipped, j.rows_duplicate::float8 AS rows_duplicate,
+	j.rows_updated::float8 AS rows_updated, j.error,
 	j.created_at, j.started_at, j.updated_at, j.finished_at`;
 
 const FROM = `universe.contact_import_job j JOIN universe.contact_import_file f ON f.id = j.file_id`;
@@ -51,6 +54,8 @@ function toJob(row: JobRow): ContactImportJob {
 		rows_total: row.rows_total,
 		rows_processed: row.rows_processed,
 		rows_skipped: row.rows_skipped,
+		rows_duplicate: row.rows_duplicate,
+		rows_updated: row.rows_updated,
 		error: row.error,
 		created_at: row.created_at.toISOString(),
 		started_at: iso(row.started_at),
@@ -76,6 +81,7 @@ export async function startContactImportJob(
 	await requireActiveMembership(userId, orgId);
 	await imports.require(userId, orgId, importId, 'read');
 	await contacts.require(userId, orgId, null, 'create');
+	if (input.onDuplicate === 'update') await contacts.require(userId, orgId, null, 'update');
 
 	const job = await withOrgTransaction(orgId, async (client) => {
 		const file = await client.query<{ row_count: number | null }>(
@@ -107,6 +113,16 @@ export async function startContactImportJob(
 		});
 		if (!checked.success) throw error(400, checked.error.issues[0].message);
 
+		// A row can only be matched by something the mapping fills.
+		const matchable = new Set(
+			Object.keys(input.mapping).filter((id) => schemaFields.some((f) => f.id === id))
+		);
+		if (input.mapping['contact.contact_id'] !== undefined) matchable.add('contact_id');
+		matchable.add('address');
+		if (input.matchFields.some((field) => !matchable.has(field))) {
+			throw error(400, 'Duplicates can only be matched on fields that have a column');
+		}
+
 		const running = await client.query(
 			`SELECT 1 FROM universe.contact_import_job
 			 WHERE file_id = $1 AND org_id = $2 AND status IN ('queued', 'running')`,
@@ -116,8 +132,8 @@ export async function startContactImportJob(
 
 		const created = await client.query<{ id: string }>(
 			`INSERT INTO universe.contact_import_job
-			   (org_id, file_id, schema_id, mapping, rows_total, created_by)
-			 VALUES ($1, $2, $3, $4::jsonb, $5, $6)
+			   (org_id, file_id, schema_id, mapping, rows_total, created_by, match_fields, on_duplicate)
+			 VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7::text[], $8)
 			 RETURNING id`,
 			[
 				orgId,
@@ -125,7 +141,9 @@ export async function startContactImportJob(
 				input.schemaId,
 				JSON.stringify(input.mapping),
 				file.rows[0].row_count,
-				userId
+				userId,
+				input.matchFields,
+				input.onDuplicate
 			]
 		);
 		const row = await client.query<JobRow>(

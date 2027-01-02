@@ -80,6 +80,7 @@ test('lists the coordinates first, then the address from the street to the count
 		'State or region',
 		'Postal code',
 		'Country code',
+		'Contact ID',
 		'name',
 		'phone',
 		'staff'

@@ -14,21 +14,25 @@ describe('CONTACT_DATA_FIELDS', () => {
 		expect(required).toEqual(['latitude', 'longitude']);
 	});
 
-	it('lists the address from the street to the country', () => {
+	it('lists the address from the street to the country, then the contact id', () => {
 		expect(CONTACT_DATA_FIELDS.filter((f) => !f.required).map((f) => f.key)).toEqual([
 			'address_line_1',
 			'address_line_2',
 			'city',
 			'state_or_region',
 			'postal_code',
-			'country_code'
+			'country_code',
+			'contact_id'
 		]);
 	});
 
 	it('only names fields a location really has, so a mapping can be saved', () => {
 		const shape = Object.keys(LocationFieldsSchema.shape);
 
-		for (const field of CONTACT_DATA_FIELDS) expect(shape).toContain(field.key);
+		// The contact id is not saved on a location: it only finds the contact a row came from.
+		for (const field of CONTACT_DATA_FIELDS.filter((f) => f.key !== 'contact_id')) {
+			expect(shape).toContain(field.key);
+		}
 	});
 
 	it('agrees with the location schema on which of them are required', () => {

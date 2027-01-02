@@ -5,6 +5,8 @@
 	import { toast } from 'svelte-sonner';
 	import { api, errorMessage } from '$lib/client/api';
 	import type { FilterGroup } from '$lib/shared/types/filters.types';
+	import type { ContactSelection } from '$lib/shared/types/contact-selection.types';
+	import { downloadContacts } from '$lib/client/contact-export';
 
 	const { data } = $props();
 
@@ -29,6 +31,31 @@
 				org_slug: data.organization.slug
 			})
 		);
+	}
+
+	async function handleDelete(selection: ContactSelection) {
+		try {
+			const { deleted } = await api<{ deleted: number }>(
+				`/organizations/${data.organization.id}/contact-deletions`,
+				{ method: 'POST', body: selection }
+			);
+			toast.success(
+				`${deleted.toLocaleString()} ${deleted === 1 ? 'contact' : 'contacts'} deleted.`
+			);
+			await invalidateAll();
+		} catch (e) {
+			toast.error(errorMessage(e, 'The contacts could not be deleted.'));
+			throw e;
+		}
+	}
+
+	async function handleDownload(selection: ContactSelection) {
+		try {
+			toast.info('Preparing your CSV. Stay on this page until it downloads.');
+			await downloadContacts(data.organization.id, selection);
+		} catch (e) {
+			toast.error(errorMessage(e, 'The download could not be prepared.'));
+		}
 	}
 
 	async function handleReorder(ids: string[]) {
@@ -67,4 +94,6 @@
 	pageSize={data.pageSize}
 	onReorder={handleReorder}
 	onImport={handleImport}
+	onDelete={handleDelete}
+	onDownload={handleDownload}
 />

@@ -81,7 +81,9 @@ export const CONTACT_DATA_FIELDS: readonly ContactDataField[] = [
 		'postcode',
 		'zip5'
 	]),
-	field('country_code', 'Country code', 'text', false, ['country', 'countryiso', 'iso2'])
+	field('country_code', 'Country code', 'text', false, ['country', 'countryiso', 'iso2']),
+	// Not part of where a contact is: it finds the contact a row came from, when matching on it.
+	field('contact_id', 'Contact ID', 'text', false, [])
 ];
 
 /** Whether an id is a contact data field's, and not a schema field's. */

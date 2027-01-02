@@ -54,11 +54,18 @@
 		importId: string;
 		schemaId: string;
 		mapping: ColumnMapping;
+		matchFields: string[];
+		onDuplicate: 'skip' | 'update';
 	}) {
 		try {
 			await api(`/contact-imports/${input.importId}/jobs`, {
 				method: 'POST',
-				body: { schemaId: input.schemaId, mapping: input.mapping }
+				body: {
+					schemaId: input.schemaId,
+					mapping: input.mapping,
+					matchFields: input.matchFields,
+					onDuplicate: input.onDuplicate
+				}
 			});
 		} catch (e) {
 			toast.error(errorMessage(e, 'The import could not be started.'));

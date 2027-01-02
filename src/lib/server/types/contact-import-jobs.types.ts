@@ -12,6 +12,8 @@ export interface JobRow {
 	rows_total: number | null;
 	rows_processed: number;
 	rows_skipped: number;
+	rows_duplicate: number;
+	rows_updated: number;
 	error: string | null;
 	created_at: Date;
 	started_at: Date | null;

@@ -312,3 +312,14 @@ describe('invokeFunction with the kubernetes provider', () => {
 		);
 	});
 });
+
+describe('the export job', () => {
+	it('runs the export entrypoint in the job image', () => {
+		const job = buildJob('export-contacts', { orgId: 'o', exportId: JOB_ID }, k8s);
+		const [container] = job.spec.template.spec.containers;
+
+		expect(job.metadata.name.startsWith(`export-${JOB_ID}-`)).toBe(true);
+		expect(container.command).toEqual(['node', 'export-contacts/run-job.js']);
+		expect(container.env).toContainEqual({ name: 'EXPORT_ID', value: JOB_ID });
+	});
+});
